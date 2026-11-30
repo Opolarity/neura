@@ -21,7 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, SquarePen, Eye } from "lucide-react";
-import { formatDateDisplay } from "@/shared/utils/date";
+import { formatDateDisplay, formatTime } from "@/shared/utils/date";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { useNavigate } from "react-router-dom";
 import { ComponentPermission } from "@/shared/components/component-permission";
@@ -180,9 +180,14 @@ const Sales = () => {
                     </TableCell>
                     <TableCell className="font-medium">#{sale.id}</TableCell>
                     <TableCell>
-                      {sale.date
-                        ? formatDateDisplay(sale.date)
-                        : "-"}
+                      {sale.date ? (
+                        <>
+                          <div>{formatDateDisplay(sale.date)}</div>
+                          <div>{formatTime(sale.date)}</div>
+                        </>
+                      ) : (
+                        "-"
+                      )}
                     </TableCell>
                     <TableCell>{sale.documentNumber}</TableCell>
                     <TableCell className="max-w-[150px] truncate">

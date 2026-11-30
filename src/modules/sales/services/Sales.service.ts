@@ -16,6 +16,8 @@ export const fetchSalesList = async (
   if (filters.saleType) params.sale_type = String(filters.saleType);
   if (filters.startDate) params.start_date = filters.startDate;
   if (filters.endDate) params.end_date = filters.endDate;
+  if (filters.startTime) params.start_time = filters.startTime;
+  if (filters.endTime) params.end_time = filters.endTime;
   if (filters.consignament !== null && filters.consignament !== undefined) params.consignament = String(filters.consignament);
   if (filters.paymentStatus) params.payment_status = filters.paymentStatus;
   if (filters.order) params.order = filters.order;

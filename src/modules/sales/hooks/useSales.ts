@@ -41,6 +41,8 @@ export const useSales = () => {
     saleType: null,
     startDate: null,
     endDate: null,
+    startTime: null,
+    endTime: null,
     consignament: null,
     paymentStatus: null,
     order: "date_desc",
@@ -198,6 +200,8 @@ export const useSales = () => {
       saleType: null,
       startDate: null,
       endDate: null,
+      startTime: null,
+      endTime: null,
       consignament: null,
       paymentStatus: null,
       order: "date_desc",
@@ -223,6 +227,8 @@ export const useSales = () => {
     filters.saleType !== null ||
     filters.startDate !== null ||
     filters.endDate !== null ||
+    filters.startTime !== null ||
+    filters.endTime !== null ||
     filters.consignament !== null ||
     filters.paymentStatus !== null;
 

@@ -46,6 +46,8 @@ export const countSalesBySituation = async (situationId: number): Promise<number
     saleType: null,
     startDate: null,
     endDate: null,
+    startTime: null,
+    endTime: null,
     consignament: null,
     paymentStatus: null,
     order: "date_desc",

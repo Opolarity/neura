@@ -7,6 +7,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -49,6 +50,10 @@ const SalesFilterModal = ({
     filters.startDate ?? null
   );
   const [endDate, setEndDate] = useState<string | null>(filters.endDate ?? null);
+  const [startTime, setStartTime] = useState<string | null>(
+    filters.startTime ?? null
+  );
+  const [endTime, setEndTime] = useState<string | null>(filters.endTime ?? null);
 
   useEffect(() => {
     setSituationId(filters.situationId);
@@ -57,6 +62,8 @@ const SalesFilterModal = ({
     setPaymentStatus(filters.paymentStatus ?? null);
     setStartDate(filters.startDate ?? null);
     setEndDate(filters.endDate ?? null);
+    setStartTime(filters.startTime ?? null);
+    setEndTime(filters.endTime ?? null);
   }, [filters, isOpen]);
 
   const handleDateChange = ({ startDate, endDate }: DateRangeValue) => {
@@ -72,6 +79,8 @@ const SalesFilterModal = ({
       paymentStatus,
       startDate,
       endDate,
+      startTime,
+      endTime,
     });
   };
 
@@ -82,6 +91,8 @@ const SalesFilterModal = ({
     setPaymentStatus(null);
     setStartDate(null);
     setEndDate(null);
+    setStartTime(null);
+    setEndTime(null);
     onClear();
   };
 
@@ -195,6 +206,33 @@ const SalesFilterModal = ({
                 endDate={endDate}
                 onChange={handleDateChange}
               />
+
+              {/* Time Range */}
+              <div className="grid gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label htmlFor="sales-start-time">Hora Desde</Label>
+                    <Input
+                      id="sales-start-time"
+                      type="time"
+                      value={startTime ?? ""}
+                      onChange={(e) => setStartTime(e.target.value || null)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <Label htmlFor="sales-end-time">Hora Hasta</Label>
+                    <Input
+                      id="sales-end-time"
+                      type="time"
+                      value={endTime ?? ""}
+                      onChange={(e) => setEndTime(e.target.value || null)}
+                    />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Hora de la venta, en cada día del rango de fechas.
+                </p>
+              </div>
             </div>
           </ScrollArea>
         </div>
