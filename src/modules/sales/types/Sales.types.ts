@@ -44,6 +44,9 @@ export interface SalesFilters {
   saleType: number | null;
   startDate: string | null;
   endDate: string | null;
+  // "HH:MM" en hora de Lima; se aplica a cada día, no al rango de fechas.
+  startTime: string | null;
+  endTime: string | null;
   consignament: boolean | null;
   paymentStatus: SalePaymentStatus | null;
   order: string;
