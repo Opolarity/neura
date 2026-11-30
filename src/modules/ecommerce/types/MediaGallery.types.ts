@@ -30,4 +30,8 @@ export interface MediaGalleryFilters {
   size: number;
   startDate: string | null;
   endDate: string | null;
+  /** Parte del nombre del archivo. */
+  search?: string | null;
+  /** Solo imágenes o solo videos (selector de medios del editor de sitio). */
+  kind?: "image" | "video" | null;
 }

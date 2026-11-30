@@ -49,6 +49,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 // ── Types ──────────────────────────────────────────────
 
@@ -432,11 +433,10 @@ function EditableBenefitsSettings() {
                                     </div>
                                     <div className="flex flex-col gap-1.5">
                                         <Label className="text-[11px] font-bold text-foreground/80">Imagen (URL)</Label>
-                                        <Input
+                                        <MediaUrlField
                                             value={benefit.img}
-                                            onChange={(e) => updateBenefit(index, "img", e.target.value)}
+                                            onChange={(url) => updateBenefit(index, "img", url)}
                                             placeholder="/images/benefit.svg"
-                                            className="h-8 text-[12px] md:text-[12px]"
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">

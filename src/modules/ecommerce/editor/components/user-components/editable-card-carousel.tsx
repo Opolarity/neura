@@ -50,6 +50,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 // ── Types ──────────────────────────────────────────────
 
@@ -529,10 +530,9 @@ function EditableCardCarouselSettings() {
 
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-[11px] text-foreground/80">Imagen de fondo</Label>
-                    <Input
-                      className="h-8 text-[12px] md:text-[12px]"
+                    <MediaUrlField
                       value={card.backgroundImage}
-                      onChange={(e) => updateCard(index, "backgroundImage", e.target.value)}
+                      onChange={(url) => updateCard(index, "backgroundImage", url)}
                     />
                   </div>
 

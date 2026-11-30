@@ -31,6 +31,7 @@ import {
   type SpacingLegacy,
 } from "@/modules/ecommerce/editor/components/spacing-section";
 import { RADIUS_CORNER_KEYS, type BorderStyle } from "@/modules/ecommerce/editor/components/box-measures";
+import { MediaUrlField } from "../media-picker/media-url-field";
 
 interface EditableImageProps {
   src: string;
@@ -222,11 +223,10 @@ function EditableImageSettings() {
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label className="text-[11px] text-foreground/80">URL de la imagen</Label>
-            <Input
-              className="h-8 text-[12px] md:text-[12px]"
+            <MediaUrlField
               value={src}
-              onChange={(e) =>
-                setProp((props: EditableImageProps) => (props.src = e.target.value))
+              onChange={(url) =>
+                setProp((props: EditableImageProps) => (props.src = url))
               }
             />
           </div>

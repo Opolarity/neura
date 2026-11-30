@@ -17,7 +17,6 @@
 import { useState, useEffect, useId, type ReactNode } from "react";
 import { useNode, useEditor } from "@craftjs/core";
 import { Palette, Image as ImageIcon, Video, Blend, GripVertical, Trash2, Plus } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,6 +38,7 @@ import {
   reorderById,
   useDragReorder,
 } from "@/modules/ecommerce/editor/components/user-components/drag-reorder";
+import { MediaUrlField } from "./media-picker/media-url-field";
 
 /** Una parada del degradado: el color y en qué punto del recorrido cae (0-100). */
 export interface GradientStop {
@@ -723,14 +723,12 @@ export function AppearanceFields({
         <div className="flex flex-col gap-3">
           <ResponsiveField label="Imagen">
             {(_, id) => (
-              <Input
-                id={id}
-                type="url"
-                className="h-8 text-[12px] md:text-[12px]"
+              <MediaUrlField
                 // Vacio hereda, y el apoyo dice que es lo que se va a ver.
-                placeholder={heredadoDe("backgroundImageUrl") || "https://ejemplo.com/imagen.jpg"}
+                id={id}
                 value={(bag[appearanceKeyOf("backgroundImageUrl", modo)] as string) ?? ""}
-                onChange={(e) => setModo("backgroundImageUrl", e.target.value)}
+                onChange={(url) => setModo("backgroundImageUrl", url)}
+                placeholder={heredadoDe("backgroundImageUrl") || "https://ejemplo.com/imagen.jpg"}
               />
             )}
           </ResponsiveField>
@@ -744,16 +742,15 @@ export function AppearanceFields({
                 icono del modo: para quitarlo en el celular se le cambia ahi
                 el tipo de fondo. */}
             <Label className="text-[11px] text-foreground/80">Video</Label>
-            <Input
-              type="url"
-              className="h-8 text-[12px] md:text-[12px]"
-              placeholder="https://ejemplo.com/video.mp4"
+            <MediaUrlField
               value={(bag.backgroundVideoUrl as string) ?? ""}
-              onChange={(e) =>
+              onChange={(url) =>
                 write((props) => {
-                  props.backgroundVideoUrl = e.target.value;
+                  props.backgroundVideoUrl = url;
                 })
               }
+              kind="video"
+              placeholder="https://ejemplo.com/video.mp4"
             />
             <p className="text-[11px] text-foreground/60">
               Usa un enlace directo a un archivo MP4 o WebM.

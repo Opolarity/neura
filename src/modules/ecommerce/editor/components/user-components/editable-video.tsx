@@ -1,5 +1,4 @@
 import { useNode } from "@craftjs/core"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useVisibilityStyle } from "@/modules/ecommerce/editor/hooks/use-visibility-style"
 import { useEditorVideo } from "@/modules/ecommerce/editor/hooks/use-editor-video"
@@ -14,6 +13,7 @@ import {
 import type { BorderStyle } from "@/modules/ecommerce/editor/components/box-measures"
 import { SettingsSection } from "@/modules/ecommerce/editor/components/settings-section"
 import { SelectableNode } from "@/modules/ecommerce/editor/components/selectable-node"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 interface EditableVideoProps {
     src: string
@@ -136,15 +136,15 @@ function EditableVideoSettings() {
             <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1.5">
                     <Label className="text-[11px] text-foreground/80">URL del video</Label>
-                    <Input
-                        className="h-8 text-[12px] md:text-[12px]"
+                    <MediaUrlField
                         value={src}
-                        onChange={(e) =>
+                        onChange={(url) =>
                             setProp(
                                 (props: EditableVideoProps) =>
-                                    (props.src = e.target.value)
+                                    (props.src = url)
                             )
                         }
+                        kind="video"
                     />
                 </div>
 
