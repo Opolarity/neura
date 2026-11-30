@@ -52,6 +52,7 @@ import {
 } from "@/modules/ecommerce/editor/components/typography-section";
 import type { BorderStyle, MeasureSpec } from "@/modules/ecommerce/editor/components/box-measures";
 import type { PropertyUnit } from "@/modules/ecommerce/editor/components/user-components/property-unit-select";
+import { MediaUrlField } from "../media-picker/media-url-field";
 
 export type DropdownOptionContent = {
   title?: string;
@@ -642,12 +643,9 @@ function EditableHoverableDropdownSettings() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-[11px] text-foreground/80">URL imagen</Label>
-                    <Input
-                      className="h-8 text-[12px] md:text-[12px]"
+                    <MediaUrlField
                       value={option.content.image ?? ""}
-                      placeholder="https://..."
-                      onFocus={(e) => e.target.select()}
-                      onChange={(e) => updateOptionContent(i, "image", e.target.value)}
+                      onChange={(url) => updateOptionContent(i, "image", url)}
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">

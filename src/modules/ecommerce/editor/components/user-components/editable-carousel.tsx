@@ -42,6 +42,7 @@ import {
   duplicateAt,
   useDragReorder,
 } from "./drag-reorder"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 interface BannerSlide {
   id?: string
@@ -449,11 +450,10 @@ function EditableCarouselSettings() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-[11px] font-bold text-foreground/80">Imagen de fondo</Label>
-                    <Input
-                      className="h-8 text-[12px] md:text-[12px]"
+                    <MediaUrlField
                       value={banner.backgroundImage}
-                      onChange={(e) =>
-                        updateBanner(index, "backgroundImage", e.target.value)
+                      onChange={(url) =>
+                        updateBanner(index, "backgroundImage", url)
                       }
                     />
                   </div>

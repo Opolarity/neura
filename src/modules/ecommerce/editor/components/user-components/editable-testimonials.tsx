@@ -48,6 +48,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 // ── Types ──────────────────────────────────────────────
 
@@ -462,11 +463,9 @@ function EditableTestimonialsSettings() {
                                     </div>
                                     <div className="flex flex-col gap-1.5">
                                         <Label className="text-[11px] font-bold text-foreground/80">Imagen (URL)</Label>
-                                        <Input
+                                        <MediaUrlField
                                             value={test.img}
-                                            onChange={(e) => updateTestimonial(index, "img", e.target.value)}
-                                            placeholder="https://..."
-                                            className="h-8 text-[12px] md:text-[12px]"
+                                            onChange={(url) => updateTestimonial(index, "img", url)}
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">

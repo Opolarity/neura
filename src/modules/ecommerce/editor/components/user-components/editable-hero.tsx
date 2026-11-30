@@ -40,6 +40,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 interface Slide {
   id?: string
@@ -402,10 +403,9 @@ function EditableHeroSettings() {
                   </div>
                   <div className="flex flex-col gap-1.5">
                     <Label className="text-[11px] font-bold text-foreground/80">Imagen URL</Label>
-                    <Input
+                    <MediaUrlField
                       value={slide.image}
-                      onChange={(e) => updateSlide(index, "image", e.target.value)}
-                      className="h-8 text-[12px] md:text-[12px]"
+                      onChange={(url) => updateSlide(index, "image", url)}
                     />
                   </div>
                   <div className="flex flex-col gap-1.5">

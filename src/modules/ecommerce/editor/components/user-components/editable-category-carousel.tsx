@@ -58,6 +58,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 // ── Types ──────────────────────────────────────────────
 
@@ -509,20 +510,16 @@ function EditableCategoryCarouselSettings() {
                                     </div>
                                     <div className="flex flex-col gap-1.5">
                                         <Label className="text-[11px] font-bold text-foreground/80">URL Imagen (desktop)</Label>
-                                        <Input
-                                            className="h-8 text-[12px] md:text-[12px]"
+                                        <MediaUrlField
                                             value={slide.src}
-                                            onChange={(e) => updateSlide(index, "src", e.target.value)}
-                                            placeholder="URL imagen"
+                                            onChange={(url) => updateSlide(index, "src", url)}
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">
                                         <Label className="text-[11px] font-bold text-foreground/80">URL Imagen mobile (opcional)</Label>
-                                        <Input
-                                            className="h-8 text-[12px] md:text-[12px]"
+                                        <MediaUrlField
                                             value={slide.srcMobile || ""}
-                                            onChange={(e) => updateSlide(index, "srcMobile", e.target.value)}
-                                            placeholder="URL imagen mobile"
+                                            onChange={(url) => updateSlide(index, "srcMobile", url)}
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">

@@ -55,6 +55,7 @@ import {
 import { TypographySection, useTypographyCss } from "@/modules/ecommerce/editor/components/typography-section"
 import type { BorderStyle } from "@/modules/ecommerce/editor/components/box-measures"
 import { SelectableNode } from "@/modules/ecommerce/editor/components/selectable-node"
+import { MediaUrlField } from "../media-picker/media-url-field"
 
 // ── Types ──────────────────────────────────────────────
 
@@ -467,11 +468,9 @@ function EditableImageCarouselSettings() {
                                     </div>
                                     <div className="flex flex-col gap-1.5">
                                         <Label className="text-[11px] font-bold text-foreground/80">URL Imagen</Label>
-                                        <Input
-                                            className="h-8 text-[12px] md:text-[12px]"
+                                        <MediaUrlField
                                             value={img.src}
-                                            onChange={(e) => updateImage(index, "src", e.target.value)}
-                                            placeholder="URL imagen"
+                                            onChange={(url) => updateImage(index, "src", url)}
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">
