@@ -155,7 +155,6 @@ export const saveScheduleApi = async (s: SchedulePayload): Promise<void> => {
       weekday: d.weekday,
       start_time: d.startTime,
       end_time: d.endTime,
-      break_minutes: d.breakMinutes,
     })),
   });
 };

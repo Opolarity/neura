@@ -54,7 +54,6 @@ const adaptDay = (d: any): TimesheetDay => ({
   })),
   punches: n(d.punches),
   workedMinutes: n(d.worked_minutes),
-  breakMinutes: n(d.break_minutes),
   scheduledMinutes: nOrNull(d.scheduled_minutes),
   lateMinutes: n(d.late_minutes),
   overtimeMinutes: n(d.overtime_minutes),
@@ -155,7 +154,6 @@ export const adaptSchedule = (s: any): Schedule => ({
     weekday: n(d.weekday),
     startTime: String(d.start_time ?? ""),
     endTime: String(d.end_time ?? ""),
-    breakMinutes: n(d.break_minutes),
   })),
 });
 

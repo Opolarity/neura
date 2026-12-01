@@ -49,7 +49,6 @@ export function generateTimesheetExcel(data: Timesheet) {
       Marcas: d.punches,
       Minutos: d.workedMinutes,
       Horas: minutesToHours(d.workedMinutes),
-      "Refrigerio (min)": d.breakMinutes,
       "Programado (h)": d.scheduledMinutes !== null ? minutesToHours(d.scheduledMinutes) : "",
       "Tardanza (min)": d.lateMinutes,
       "Horas extra": minutesToHours(d.overtimeMinutes),
