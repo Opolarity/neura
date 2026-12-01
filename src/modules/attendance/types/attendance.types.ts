@@ -66,7 +66,6 @@ export interface TimesheetDay {
   segments: TimesheetSegment[];
   punches: number;
   workedMinutes: number;
-  breakMinutes: number;
   scheduledMinutes: number | null;
   lateMinutes: number;
   overtimeMinutes: number;
@@ -237,7 +236,6 @@ export interface ScheduleDay {
   weekday: number;
   startTime: string;
   endTime: string;
-  breakMinutes: number;
 }
 
 export interface Schedule {
