@@ -23,7 +23,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ServiceProgressTarget } from "../../hooks/useServiceProgress";
 import { unitKey, unitsOf, useMultiServiceProgress } from "../../hooks/useMultiServiceProgress";
-import { SITUACION_ENVIO } from "../../hooks/useServiceProgress";
+import { SITUACION_ENVIO, SITUACION_RECIBIDO } from "../../hooks/useServiceProgress";
 import { ServiceHistoryDialog, ServiceHistoryTarget } from "./ServiceHistoryDialog";
 import {
   openProductionRemisionGuide,
@@ -153,11 +153,21 @@ export const MultiServiceProgressDialog = ({
   const todas =
     advanceable.length > 0 && selectedCount === advanceable.length;
 
+  // El botón nombra el paso según la situación destino, igual que el diálogo
+  // de una sola prenda: «Enviar» cuando la mercadería sale hacia el taller,
+  // «Recibir» cuando vuelve, y «Avanzar» mientras no se ha elegido una de esas.
+  const verbo =
+    selectedSituation?.code === SITUACION_ENVIO
+      ? "Enviar"
+      : selectedSituation?.code === SITUACION_RECIBIDO
+        ? "Recibir"
+        : "Avanzar";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Avanzar {processName}</DialogTitle>
+          <DialogTitle>Avance de {processName}</DialogTitle>
           <DialogDescription>
             Marca las prendas que salieron y registra cuánto salió de cada una.
             En gris va lo que salió del proceso anterior: escríbelo o
@@ -266,7 +276,7 @@ export const MultiServiceProgressDialog = ({
                             onCheckedChange={(value) =>
                               toggle(service.id, value === true)
                             }
-                            aria-label={`Avanzar ${nombre}`}
+                            aria-label={`Marcar ${nombre}`}
                           />
                         ) : (
                           <span />
@@ -393,9 +403,9 @@ export const MultiServiceProgressDialog = ({
                 Guardando...
               </>
             ) : selectedCount === 1 ? (
-              "Avanzar 1 prenda"
+              `${verbo} 1 prenda`
             ) : (
-              `Avanzar ${selectedCount} prendas`
+              `${verbo} ${selectedCount} prendas`
             )}
           </Button>
         </DialogFooter>
