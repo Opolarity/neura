@@ -13,7 +13,6 @@ interface DayRow {
   enabled: boolean;
   startTime: string;
   endTime: string;
-  breakMinutes: string;
 }
 
 interface ScheduleFormDialogProps {
@@ -30,7 +29,6 @@ const defaultDays = (): DayRow[] =>
     enabled: weekday <= 5,
     startTime: "08:00",
     endTime: "17:00",
-    breakMinutes: "60",
   }));
 
 /** Horario por día de la semana; un día sin marcar es libre. Salida antes que entrada = turno de noche. */
@@ -54,7 +52,6 @@ export const ScheduleFormDialog = ({ open, onOpenChange, schedule, saving, onSav
               enabled: !!d,
               startTime: d?.startTime ?? "08:00",
               endTime: d?.endTime ?? "17:00",
-              breakMinutes: String(d?.breakMinutes ?? 60),
             };
           })
         : defaultDays(),
@@ -82,7 +79,6 @@ export const ScheduleFormDialog = ({ open, onOpenChange, schedule, saving, onSav
         weekday: d.weekday,
         startTime: d.startTime,
         endTime: d.endTime,
-        breakMinutes: Math.max(0, Number(d.breakMinutes) || 0),
       })),
     });
     if (ok) onOpenChange(false);
@@ -113,7 +109,7 @@ export const ScheduleFormDialog = ({ open, onOpenChange, schedule, saving, onSav
           </div>
           <div className="space-y-2">
             {days.map((d) => (
-              <div key={d.weekday} className="grid grid-cols-[130px_1fr_1fr_120px] items-center gap-3">
+              <div key={d.weekday} className="grid grid-cols-[130px_1fr_1fr] items-center gap-3">
                 <label className="flex items-center gap-2 text-sm font-medium">
                   <Checkbox checked={d.enabled} onCheckedChange={(v) => setDay(d.weekday, { enabled: v === true })} />
                   {WEEKDAY_LABELS[d.weekday]}
@@ -132,19 +128,10 @@ export const ScheduleFormDialog = ({ open, onOpenChange, schedule, saving, onSav
                   value={d.endTime}
                   onChange={(e) => setDay(d.weekday, { endTime: e.target.value })}
                 />
-                <Input
-                  type="number"
-                  min="0"
-                  aria-label={`Refrigerio ${WEEKDAY_LABELS[d.weekday]} en minutos`}
-                  title="Refrigerio en minutos"
-                  disabled={!d.enabled}
-                  value={d.breakMinutes}
-                  onChange={(e) => setDay(d.weekday, { breakMinutes: e.target.value })}
-                />
               </div>
             ))}
             <p className="text-xs text-muted-foreground">
-              Columnas: entrada, salida y refrigerio (min). El refrigerio se descuenta si el trabajador no lo marca.
+              Columnas: entrada y salida. Salida antes que entrada = turno de noche.
             </p>
           </div>
         </div>
