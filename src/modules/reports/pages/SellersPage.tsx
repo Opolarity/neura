@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyWithReload } from '@/lib/staleChunkReload';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2 } from 'lucide-react';
 import { toast } from '@/shared/hooks/use-toast';
@@ -14,7 +15,7 @@ import { toastError } from '@/shared/utils/toastError';
 import { ReportGuideSheet } from '../components/shared/ReportGuideSheet';
 import { sellersGuide } from '../guides/reportGuides';
 
-const SellersDashboard = lazy(() =>
+const SellersDashboard = lazyWithReload(() =>
   import('../components/sellers/SellersDashboard').then((m) => ({ default: m.SellersDashboard })),
 );
 

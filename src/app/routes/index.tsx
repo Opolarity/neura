@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyWithReload } from "@/lib/staleChunkReload";
 import { createBrowserRouter } from "react-router-dom";
 import DashboardLayout from "@/layouts/DashboardLayout";
 import Dashboard from "@/modules/dashboard/pages/Dashboard";
@@ -20,12 +21,12 @@ import AttendanceKioskPage from "@/modules/attendance/pages/AttendanceKioskPage"
 
 // El editor visual del ecommerce va aparte: trae craft.js, CodeMirror y los
 // iconos de Font Awesome, que no tienen por qué cargarse con el resto del ERP.
-const EditorPage = lazy(() => import("@/modules/ecommerce/editor/pages/EditorPage"));
+const EditorPage = lazyWithReload(() => import("@/modules/ecommerce/editor/pages/EditorPage"));
 // El editor de plantillas de impresión también trae craft.js.
-const PrintTemplateEditorPage = lazy(
+const PrintTemplateEditorPage = lazyWithReload(
   () => import("@/modules/print-templates/editor/pages/PrintTemplateEditorPage")
 );
-const PrintTemplateViewPage = lazy(
+const PrintTemplateViewPage = lazyWithReload(
   () => import("@/modules/print-templates/editor/pages/PrintTemplateViewPage")
 );
 

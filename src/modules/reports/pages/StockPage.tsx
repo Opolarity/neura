@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyWithReload } from '@/lib/staleChunkReload';
 import { Download, Loader2 } from 'lucide-react';
 import { toast } from '@/shared/hooks/use-toast';
 import { Button } from '@/components/ui/button';
@@ -14,7 +15,7 @@ import { toastError } from '@/shared/utils/toastError';
 import { ReportGuideSheet } from '../components/shared/ReportGuideSheet';
 import { inventoryGuide } from '../guides/reportGuides';
 
-const InventoryDashboard = lazy(() =>
+const InventoryDashboard = lazyWithReload(() =>
   import('../components/inventory/InventoryDashboard').then((m) => ({ default: m.InventoryDashboard })),
 );
 

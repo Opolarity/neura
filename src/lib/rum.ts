@@ -40,6 +40,7 @@ if (endpoint && projectKey) {
 export {
   captureError,
   captureEvent,
+  flush,
   measure,
   setTenant,
   setUser,

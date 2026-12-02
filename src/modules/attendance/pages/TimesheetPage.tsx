@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { lazyWithReload } from "@/lib/staleChunkReload";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +20,7 @@ import {
   filterTimesheet,
 } from "../utils/timesheetStats";
 
-const TimesheetDashboard = lazy(() =>
+const TimesheetDashboard = lazyWithReload(() =>
   import("../components/timesheet/TimesheetDashboard").then((m) => ({ default: m.TimesheetDashboard })),
 );
 

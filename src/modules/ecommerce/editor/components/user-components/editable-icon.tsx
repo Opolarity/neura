@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react"
+import { Suspense } from "react"
+import { lazyWithReload } from "@/lib/staleChunkReload"
 import { useEditor } from "@craftjs/core"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { cn } from "@/shared/utils/utils"
@@ -38,7 +39,7 @@ import { useVisibilityStyle } from "@/modules/ecommerce/editor/hooks/use-visibil
 
 // El panel trae el buscador con el catalogo entero de FontAwesome (~515 KB gz):
 // cargado aparte, abrir el editor no lo descarga. Ver editable-icon-settings.tsx.
-const LazyEditableIconSettings = lazy(() =>
+const LazyEditableIconSettings = lazyWithReload(() =>
   import("./editable-icon-settings").then((m) => ({ default: m.EditableIconSettings })),
 )
 
