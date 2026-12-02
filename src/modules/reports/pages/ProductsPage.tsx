@@ -1,4 +1,5 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, useMemo, useState } from 'react';
+import { lazyWithReload } from '@/lib/staleChunkReload';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2 } from 'lucide-react';
 import { toast } from '@/shared/hooks/use-toast';
@@ -20,7 +21,7 @@ import { toastError } from '@/shared/utils/toastError';
 import { ReportGuideSheet } from '../components/shared/ReportGuideSheet';
 import { productsGuide } from '../guides/reportGuides';
 
-const ProductsDashboard = lazy(() =>
+const ProductsDashboard = lazyWithReload(() =>
   import('../components/products/ProductsDashboard').then((m) => ({ default: m.ProductsDashboard })),
 );
 

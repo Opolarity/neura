@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyWithReload } from '@/lib/staleChunkReload';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2 } from 'lucide-react';
 import { toast } from '@/shared/hooks/use-toast';
@@ -19,10 +20,10 @@ import { toastError } from '@/shared/utils/toastError';
 import { ReportGuideSheet } from '../components/shared/ReportGuideSheet';
 import { priceRulesGuide } from '../guides/reportGuides';
 
-const PriceRulesDashboard = lazy(() =>
+const PriceRulesDashboard = lazyWithReload(() =>
   import('../components/price-rules/PriceRulesDashboard').then((m) => ({ default: m.PriceRulesDashboard })),
 );
-const PriceRulePerformance = lazy(() =>
+const PriceRulePerformance = lazyWithReload(() =>
   import('../components/price-rules/PriceRulePerformance').then((m) => ({ default: m.PriceRulePerformance })),
 );
 

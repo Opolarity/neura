@@ -7,7 +7,8 @@
 // Trae la clase CSS, un identificador opcional y un campo de CSS libre (un
 // editor de codigo con autocompletado, ver css-code-editor.tsx).
 
-import { lazy, Suspense, useId, useRef, type ReactNode } from "react"
+import { Suspense, useId, useRef, type ReactNode } from "react"
+import { lazyWithReload } from "@/lib/staleChunkReload"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { FieldLabel } from "@/modules/ecommerce/editor/components/field-label"
@@ -18,7 +19,7 @@ import { SettingsSection } from "@/modules/ecommerce/editor/components/settings-
 // listado del editor (por compileCustomCss, via popup-presets), que va en la
 // carga inicial del ERP. Cargado aparte, se descarga la primera vez que se abre
 // la seccion Avanzado. El hueco mientras carga mide lo mismo que el editor.
-const CssCodeEditor = lazy(() =>
+const CssCodeEditor = lazyWithReload(() =>
   import("@/modules/ecommerce/editor/components/css-code-editor").then((m) => ({
     default: m.CssCodeEditor,
   })),

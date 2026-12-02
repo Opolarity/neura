@@ -1,4 +1,5 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, useState } from 'react';
+import { lazyWithReload } from '@/lib/staleChunkReload';
 import { useQuery } from '@tanstack/react-query';
 import { Download, Loader2 } from 'lucide-react';
 import { toast } from '@/shared/hooks/use-toast';
@@ -18,7 +19,7 @@ import { toastError } from '@/shared/utils/toastError';
 import { ReportGuideSheet } from '../components/shared/ReportGuideSheet';
 import { financialGuide } from '../guides/reportGuides';
 
-const FinancialDashboard = lazy(() =>
+const FinancialDashboard = lazyWithReload(() =>
   import('../components/financial/FinancialDashboard').then((m) => ({ default: m.FinancialDashboard })),
 );
 

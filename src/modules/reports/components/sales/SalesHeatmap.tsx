@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ComposableMap, Geographies, Geography } from 'react-simple-maps';
 import { feature as topoFeature } from 'topojson-client';
+import { withStaleChunkReload } from '@/lib/staleChunkReload';
 import { ChevronLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -161,7 +162,7 @@ export function SalesHeatmap({ filters }: SalesHeatmapProps) {
     let cancelled = false;
     // Ruta relativa y no el alias @: Vite necesita el prefijo ./ o ../ para
     // resolver estaticamente un import dinamico con plantilla.
-    import(`../../../../assets/geo/districts/${deptKey}.json`)
+    withStaleChunkReload(() => import(`../../../../assets/geo/districts/${deptKey}.json`))
       .then((mod) => {
         if (!cancelled) setDistTopo({ key: deptKey, topo: (mod.default ?? mod) as unknown as Topology });
       })

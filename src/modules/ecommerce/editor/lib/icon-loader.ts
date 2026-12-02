@@ -6,6 +6,7 @@
 // sin esperarlo. Lo ya resuelto queda en memoria para el resto de la sesion.
 
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
+import { withStaleChunkReload } from "@/lib/staleChunkReload"
 
 /** El icono que se pinta cuando el guardado no existe o viene vacio. */
 export const DEFAULT_ICON_KEY = "fas:star"
@@ -17,7 +18,7 @@ let catalogo: Promise<IconCatalog> | null = null
 
 function cargarCatalogo(): Promise<IconCatalog> {
   if (!catalogo) {
-    catalogo = import("@/modules/ecommerce/editor/lib/icon-catalog").catch((error) => {
+    catalogo = withStaleChunkReload(() => import("@/modules/ecommerce/editor/lib/icon-catalog")).catch((error) => {
       // Un fallo de red no se guarda: el siguiente montaje lo vuelve a pedir.
       catalogo = null
       throw error
