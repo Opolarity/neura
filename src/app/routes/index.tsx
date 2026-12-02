@@ -18,6 +18,8 @@ import ReportsLayout from "@/modules/reports/pages/ReportsLayout";
 import CrmCanvasLayout from "@/modules/crm/layouts/CrmCanvasLayout";
 import SplashPage from "@/shared/components/splash/SplashPage";
 import AttendanceKioskPage from "@/modules/attendance/pages/AttendanceKioskPage";
+// prueba-config: se quita de develop al terminar las pruebas.
+import PruebaRecargaPage from "@/modules/prueba-recarga/PruebaRecargaPage";
 
 // El editor visual del ecommerce va aparte: trae craft.js, CodeMirror y los
 // iconos de Font Awesome, que no tienen por qué cargarse con el resto del ERP.
@@ -79,6 +81,11 @@ export const router = createBrowserRouter([
     path: "/asistencia",
     errorElement: <RouteError />,
     element: <AttendanceKioskPage />,
+  },
+  // prueba-config: página pública de pruebas de recarga; se quita al terminar.
+  {
+    path: "/prueba-recarga",
+    element: <PruebaRecargaPage />,
   },
   // Link del kiosco para compartir: activa este equipo sin sesion y deja la
   // URL en /asistencia. Un token viejo o falso muestra el aviso.
