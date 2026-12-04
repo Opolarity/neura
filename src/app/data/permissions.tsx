@@ -189,7 +189,8 @@ export const APP_PERMISSIONS_CONFIG = [
         code: "inventory.group", name: "Inventario", node: [
           { name: "Lista de inventario", path: "/inventory", code: "inventory.list", element: <Inventory />, showSidebar: true, node: [] },
           { name: "Movimientos de inventario", path: "/inventory/movements", code: "inventory_movements.list", element: <InventoryMovements />, showSidebar: true, node: [] },
-          { name: "Crear movimiento", path: "/inventory/movements/create", code: "inventory_movements.create", element: <CreateMovement />, showSidebar: true, node: [] },
+          // Fuera del menú: se entra desde el botón de Movimientos de productos.
+          { name: "Crear movimiento", path: "/inventory/movements/create", code: "inventory_movements.create", element: <CreateMovement />, showSidebar: false, node: [] },
           { name: "Código de barras", path: "/bar-codes", code: "barcodes.list", element: <BarcodesPage />, showSidebar: true, node: [] },
           { name: "Solicitudes de movimiento", path: "/inventory/movement-requests", code: "inventory_movement_requests.list", element: <MovementRequests />, showSidebar: true, node: [] },
           { name: "Crear solicitud", path: "/inventory/movement-requests/create", code: "inventory_movement_requests.create", element: <CreateMovementRequest />, showSidebar: false, node: [] },

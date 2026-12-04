@@ -1,5 +1,9 @@
 import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Link } from "react-router-dom";
+import { Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { ComponentPermission } from "@/shared/components/component-permission";
 
 import { useMovements } from "../hooks/useMovements";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
@@ -35,6 +39,14 @@ const Movements = () => {
     <div className="h-full min-h-0 flex flex-col gap-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Movimientos de inventario</h1>
+        <ComponentPermission codeIn={["inventory_movements.create"]}>
+          <Button asChild>
+            <Link to="/inventory/movements/create">
+              <Plus className="w-4 h-4" />
+              Crear movimiento
+            </Link>
+          </Button>
+        </ComponentPermission>
       </div>
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
