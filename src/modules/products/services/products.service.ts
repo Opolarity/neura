@@ -94,17 +94,52 @@ const updateLiveProducts = async (
   };
 };
 
+/**
+ * Web cuya franja se edita. Cada una tiene sus columnas en products: la mayorista
+ * (S-393) no cae a la minorista, así que un producto puede tener una, otra o las dos.
+ */
+export type PromoWeb = "retail" | "wholesale";
+
+const PROMO_COLUMNS: Record<PromoWeb, { text: string; bg: string; color: string }> = {
+  retail: {
+    text: "promotional_text",
+    bg: "promotional_bg_color",
+    color: "promotional_text_color",
+  },
+  wholesale: {
+    text: "wholesale_promotional_text",
+    bg: "wholesale_promotional_bg_color",
+    color: "wholesale_promotional_text_color",
+  },
+};
+
 export const updatePromotionalTextApi = async (
   productIds: number[],
+  web: PromoWeb,
   promotionalText: string,
   promotionalBgColor: string,
   promotionalTextColor: string,
-): Promise<MassiveUpdateResult> =>
-  updateLiveProducts(productIds, {
-    promotional_text: promotionalText,
-    promotional_bg_color: promotionalBgColor,
-    promotional_text_color: promotionalTextColor,
+): Promise<MassiveUpdateResult> => {
+  const cols = PROMO_COLUMNS[web];
+  return updateLiveProducts(productIds, {
+    [cols.text]: promotionalText,
+    [cols.bg]: promotionalBgColor,
+    [cols.color]: promotionalTextColor,
   });
+};
+
+/** Quita la franja de una web en los productos elegidos; la de la otra web queda. */
+export const removePromotionalTextApi = async (
+  productIds: number[],
+  web: PromoWeb,
+): Promise<MassiveUpdateResult> => {
+  const cols = PROMO_COLUMNS[web];
+  return updateLiveProducts(productIds, {
+    [cols.text]: null,
+    [cols.bg]: null,
+    [cols.color]: null,
+  });
+};
 export const updateSizeImagesApi = async (
   productIds: number[],
   sizesImageUrl: string | null,

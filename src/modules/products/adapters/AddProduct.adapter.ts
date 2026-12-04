@@ -6,10 +6,18 @@ import type {
   CreateProductRequest,
   UpdateProductRequest,
   ProductTag,
-  ProductBrand
+  ProductBrand,
+  WholesalePromo,
 } from '../types/AddProduct.types';
 import type { Category, TermGroup, Term, PriceList, Warehouse, VariationPrice, VariationStock, StockType } from '@/types';
 import { getTodayDate, toLimaDateInput, limaIsoToDateTimeLocal } from "@/shared/utils/date";
+
+// Producto sin franja mayorista: texto vacío y los colores por defecto del form.
+export const EMPTY_WHOLESALE_PROMO: WholesalePromo = {
+  text: '',
+  bgColor: '#ffffff',
+  textColor: '#000000',
+};
 
 export const AddProductAdapter = {
   /**
@@ -84,6 +92,7 @@ export const AddProductAdapter = {
       promotionalText: string;
       promotionalBgColor: string;
       promotionalTextColor: string;
+      wholesalePromo: WholesalePromo;
       sizesImageUrl: string | null;
       sizesRefImageUrl: string | null;
       sizesMobileImageUrl: string | null;
@@ -111,6 +120,11 @@ export const AddProductAdapter = {
       promotionalText: data.product.promotional_text || '',
       promotionalBgColor: data.product.promotional_bg_color || '#ffffff',
       promotionalTextColor: data.product.promotional_text_color || '#000000',
+      wholesalePromo: {
+        text: data.product.wholesale_promotional_text || '',
+        bgColor: data.product.wholesale_promotional_bg_color || '#ffffff',
+        textColor: data.product.wholesale_promotional_text_color || '#000000',
+      },
       sizesImageUrl: data.product.sizes_image_url || null,
       sizesRefImageUrl: data.product.sizes_ref_image_url || null,
       sizesMobileImageUrl: data.product.sizes_mobile_image_url || null,
@@ -229,7 +243,8 @@ export const AddProductAdapter = {
     selectedTags: number[] = [],
     selectedBrands: number[] = [],
     exhibitionStartDate: string | null = null,
-    exhibitionEndDate: string | null = null
+    exhibitionEndDate: string | null = null,
+    wholesalePromo: WholesalePromo = EMPTY_WHOLESALE_PROMO
   ): CreateProductRequest {
     const sortedImages = [...productImages].sort((a, b) => a.order - b.order);
 
@@ -247,6 +262,9 @@ export const AddProductAdapter = {
       promotionalText,
       promotionalBgColor,
       promotionalTextColor,
+      wholesalePromotionalText: wholesalePromo.text,
+      wholesalePromotionalBgColor: wholesalePromo.bgColor,
+      wholesalePromotionalTextColor: wholesalePromo.textColor,
       sizesImageUrl,
       sizesRefImageUrl,
       sizesMobileImageUrl,
@@ -293,7 +311,8 @@ export const AddProductAdapter = {
     selectedTags: number[] = [],
     selectedBrands: number[] = [],
     exhibitionStartDate: string | null = null,
-    exhibitionEndDate: string | null = null
+    exhibitionEndDate: string | null = null,
+    wholesalePromo: WholesalePromo = EMPTY_WHOLESALE_PROMO
   ): UpdateProductRequest {
     const imageRefs = productImages.map(img => ({
       id: img.id,
@@ -310,6 +329,9 @@ export const AddProductAdapter = {
       promotionalText,
       promotionalBgColor,
       promotionalTextColor,
+      wholesalePromotionalText: wholesalePromo.text,
+      wholesalePromotionalBgColor: wholesalePromo.bgColor,
+      wholesalePromotionalTextColor: wholesalePromo.textColor,
       sizesImageUrl,
       sizesRefImageUrl,
       sizesMobileImageUrl,

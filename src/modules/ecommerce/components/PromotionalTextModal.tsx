@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {Dialog,DialogContent,DialogHeader,DialogTitle,
 } from "@/components/ui/dialog";
+import type { PromoWeb } from "@/modules/products/services/products.service";
 import {
   ColorField,
   parseColor,
@@ -20,21 +21,32 @@ const toStoredColor = (value: string) => {
 
 // TIPOS DE DATOS QUE EL MODAL RECIBE DESDE LA PAGINA
 interface PromotionalTextModalProps {
+  web: PromoWeb; // WEB CUYA FRANJA SE EDITA (UNA OPCION DEL MENU POR WEB)
   isOpen: boolean; // TRUE O FALSE PARA VER O NO EL MODAL
   onClose: () => void; //CERRAR
   selectedCount: number;
   onSave: (
+    web: PromoWeb,
     promoText: string,
     bgColor: string,
     textColor: string,
   ) => Promise<void>; //GUARDAR
+  onRemove: (web: PromoWeb) => Promise<void>; //QUITAR LA FRANJA DE UNA WEB
 }
 
+// CADA WEB TIENE SU PROPIA FRANJA (S-393): LA MAYORISTA NO USA LA MINORISTA
+const WEB_LABELS: Record<PromoWeb, string> = {
+  retail: "minorista",
+  wholesale: "mayorista",
+};
+
 const PromotionalTextModal = ({
+  web,
   isOpen,
   onClose,
   selectedCount,
   onSave,
+  onRemove,
 }: PromotionalTextModalProps) => {
   // USE ESTATE
   const [promoText, setPromoText] = useState("Texto promocional");
@@ -42,24 +54,30 @@ const PromotionalTextModal = ({
   const [textColor, setTextColor] = useState("#ffffff");
   const [isSaving, setIsSaving] = useState(false);
 
-  // EJECUTA EL GUARDADO Y CIERRA EL MODAL AL TERMINAR
-  const handleSave = async () => {
+  const resetForm = () => {
+    setPromoText("Texto promocional");setBgColor("#000000");setTextColor("#ffffff");
+  };
+
+  // EJECUTA EL GUARDADO (O EL QUITADO) Y CIERRA EL MODAL AL TERMINAR
+  const run = async (action: () => Promise<void>) => {
     setIsSaving(true);
     try {
-      await onSave(promoText, bgColor, textColor);
+      await action();
       onClose(); // CIERRA EL MODAL SI TODO SALIO BIEN
     } finally {
-      setPromoText("Texto promocional");setBgColor("#000000");setTextColor("#ffffff");
+      resetForm();
       setIsSaving(false);
     }
   };
+  const handleSave = () => run(() => onSave(web, promoText, bgColor, textColor));
+  const handleRemove = () => run(() => onRemove(web));
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-lg" hideClose>
         {/* TITULO DEL MODAL */}
         <DialogHeader>
-          <DialogTitle>Texto promocional</DialogTitle>
+          <DialogTitle>Texto promocional {WEB_LABELS[web]}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 pt-2">
@@ -98,6 +116,16 @@ const PromotionalTextModal = ({
 
           {/* BOTONES DE ACCION */}
           <div className="flex justify-end gap-2 pt-2">
+            {/* QUITAR — BORRA LA FRANJA SOLO DE LA WEB ELEGIDA */}
+            <Button
+              variant="ghost"
+              onClick={handleRemove}
+              disabled={isSaving}
+              className="mr-auto text-destructive hover:text-destructive"
+            >
+              Quitar franja {WEB_LABELS[web]}
+            </Button>
+
             {/* CANCELAR — CIERRA EL MODAL SIN GUARDAR */}
             <Button variant="outline" onClick={onClose}>
               Cancelar

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { AddProductService } from '../services/AddProduct.service';
-import { AddProductAdapter } from '../adapters/AddProduct.adapter';
+import { AddProductAdapter, EMPTY_WHOLESALE_PROMO } from '../adapters/AddProduct.adapter';
 import { createCategoryApi, categoriesListApi } from '../services/Categories.service';
 import { createTag } from '../services/Tags.service';
 import { createBrand } from '../services/Brands.service';
@@ -14,7 +14,8 @@ import type {
   ProductVariation,
   AddProductState,
   ProductTag,
-  ProductBrand
+  ProductBrand,
+  WholesalePromo
 } from '../types/AddProduct.types';
 import type { Category, TermGroup, Term, PriceList, Warehouse, VariationPrice, VariationStock, StockType, Channel } from '@/types';
 import { toastError } from "@/shared/utils/toastError";
@@ -31,6 +32,8 @@ export const useAddProduct = () => {
   const [promotionalText, setPromotionalText] = useState('');
   const [promotionalBgColor, setPromotionalBgColor] = useState('#ffffff');
   const [promotionalTextColor, setPromotionalTextColor] = useState('#000000');
+  // Franja de la web mayorista (S-393): aparte de la minorista.
+  const [wholesalePromo, setWholesalePromo] = useState<WholesalePromo>(EMPTY_WHOLESALE_PROMO);
   const [sizesImageUrl, setSizesImageUrl] = useState<string | null>(null);
   const [sizesRefImageUrl, setSizesRefImageUrl] = useState<string | null>(null);
   const [sizesMobileImageUrl, setSizesMobileImageUrl] = useState<string | null>(null);
@@ -175,6 +178,7 @@ export const useAddProduct = () => {
       setPromotionalText(adapted.product.promotionalText);
       setPromotionalBgColor(adapted.product.promotionalBgColor);
       setPromotionalTextColor(adapted.product.promotionalTextColor);
+      setWholesalePromo(adapted.product.wholesalePromo);
       setSizesImageUrl(adapted.product.sizesImageUrl);
       setSizesRefImageUrl(adapted.product.sizesRefImageUrl);
       setSizesMobileImageUrl(adapted.product.sizesMobileImageUrl);
@@ -785,7 +789,8 @@ export const useAddProduct = () => {
           selectedTags,
           selectedBrands,
           exhibitionRange.from,
-          exhibitionRange.to
+          exhibitionRange.to,
+          wholesalePromo
         );
 
         const result = await AddProductService.updateProduct(request);
@@ -832,7 +837,8 @@ export const useAddProduct = () => {
           selectedTags,
           selectedBrands,
           exhibitionRange.from,
-          exhibitionRange.to
+          exhibitionRange.to,
+          wholesalePromo
         );
 
         const result = await AddProductService.createProduct(request);
@@ -896,6 +902,8 @@ export const useAddProduct = () => {
     setPromotionalBgColor,
     promotionalTextColor,
     setPromotionalTextColor,
+    wholesalePromo,
+    setWholesalePromo,
     sizesImageUrl,
     sizesRefImageUrl,
     sizesMobileImageUrl,
