@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { useAttributes } from "../hooks/useAttributes";
 import {
   Card,
@@ -51,7 +51,7 @@ const ACTION_CODES = [
   "product_terms.delete",
 ];
 
-const AttributesPage = () => {
+const AttributesPage = ({ leading }: { leading?: ReactNode }) => {
   const [deleteConfirmation, setDeleteConfirmation] = useState<DeleteConfirmation | null>(null);
   const { permissionCodes, permissionsLoading, isAdmin } = useAuth();
 
@@ -135,6 +135,7 @@ const AttributesPage = () => {
       <AttributesHeader
         onNewAttribute={onOpenNewAttribute}
         onNewTerm={onOpenNewTerm}
+        leading={leading}
       />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">

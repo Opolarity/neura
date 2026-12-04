@@ -6,16 +6,19 @@ import { useAuth } from "@/modules/auth";
 
 type ProtectedRouteProps = {
   code: string;
+  /** Codes alternativos: basta con tener `code` o UNO de estos (p. ej. Clasificaciones). */
+  codeIn?: readonly string[];
   children: React.ReactNode;
 };
 
 export function ProtectedRoute({
   code,
+  codeIn,
   children,
 }: ProtectedRouteProps) {
   const { permissionCodes, permissionsLoading } = useAuth();
 
-  const hasPermission = permissionCodes.includes(code);
+  const hasPermission = [code, ...(codeIn ?? [])].some((c) => permissionCodes.includes(c));
 
   useEffect(() => {
     if (!permissionsLoading && !hasPermission) {
