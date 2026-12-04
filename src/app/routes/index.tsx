@@ -37,7 +37,7 @@ const allRoutes = getRoutes(APP_PERMISSIONS_CONFIG).map((route) => ({
   path: route.path,
   canvas: route.canvas,
   element: (
-    <ProtectedRoute key={route.path} code={route.code}>
+    <ProtectedRoute key={route.path} code={route.code} codeIn={route.codeIn}>
       {route.element}
     </ProtectedRoute>
   ),

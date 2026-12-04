@@ -3,10 +3,8 @@ import type { ReactNode } from "react";
 import Products from "@/modules/products/pages/ProductsPage";
 import AddProduct from "@/modules/products/pages/AddProduct";
 import ProductCosts from "@/modules/products/pages/ProductCostsPage";
-import Categories from "@/modules/products/pages/CategoriesPage";
-import Attributes from "@/modules/products/pages/AttributesPage";
-import TagsPage from "@/modules/products/pages/TagsPage";
-import BrandsPage from "@/modules/products/pages/BrandsPage";
+import ClassificationsPage from "@/modules/products/pages/ClassificationsPage";
+import { CLASSIFICATION_CODES, classificationPath } from "@/modules/products/utils/classifications";
 
 import Inventory from "@/modules/inventory/pages/Inventory";
 import InventoryMovements from "@/modules/inventory/pages/Movements";
@@ -151,6 +149,10 @@ interface RoutePermission extends WithNode<ComponentPermission> {
   // DashboardLayout (sin sidebar ni header del ERP), y el sidebar la abre en
   // una pestaña nueva. Hoy solo los chats del CRM (CrmCanvasLayout).
   canvas?: boolean;
+  // Una opción que agrupa varias pantallas (Clasificaciones) se ve y se abre si
+  // el usuario tiene `code` o CUALQUIERA de estos codes. Así no hace falta un
+  // permiso nuevo en la BD ni reasignar roles.
+  codeIn?: readonly string[];
 }
 interface SubModulePermission extends WithNode<RoutePermission> { }
 interface ModulePermission extends WithNode<SubModulePermission> {
@@ -166,14 +168,20 @@ export const APP_PERMISSIONS_CONFIG = [
       {
         code: "products.group", name: "Productos", node: [
           { name: "Lista de productos", path: "/products", code: "products.list", element: <Products />, showSidebar: true, node: [] },
-          { name: "Crear producto", path: "/products/add", code: "products.create", element: <AddProduct key="add" />, showSidebar: true, node: [] },
+          // Fuera del menú: se crea desde el botón de la lista de productos.
+          { name: "Crear producto", path: "/products/add", code: "products.create", element: <AddProduct key="add" />, showSidebar: false, node: [] },
           { name: "Editar producto", path: "/products/edit/:id", code: "products.edit", element: <AddProduct key="edit" />, showSidebar: false, node: [] },
           { name: "Ver producto", path: "/products/view/:id", code: "products.view", element: <AddProduct key="view" viewOnly />, showSidebar: false, node: [] },
-          { name: "Categorías", path: "/products/categories", code: "product_categories.list", element: <Categories />, showSidebar: true, node: [] },
+          // Categorías, etiquetas, marcas y atributos en una sola opción con
+          // pestañas; cada pestaña sigue exigiendo su propio permiso.
+          { name: "Clasificaciones", path: "/products/classifications", code: "product_categories.list", codeIn: CLASSIFICATION_CODES, element: <ClassificationsPage />, showSidebar: true, node: [] },
           { name: "Costos", path: "/products/costs", code: "product_costs.list", element: <ProductCosts />, showSidebar: true, node: [] },
-          { name: "Etiquetas", path: "/products/tags", code: "product_tags.list", element: <TagsPage />, showSidebar: true, node: [] },
-          { name: "Marcas", path: "/products/brands", code: "product_brands.list", element: <BrandsPage />, showSidebar: true, node: [] },
-          { name: "Atributos", path: "/products/attributes", code: "product_attributes.list", element: <Attributes />, showSidebar: true, node: [] },
+          // Rutas viejas: siguen existiendo para no romper enlaces guardados y
+          // llevan a su pestaña dentro de Clasificaciones.
+          { name: "Categorías", path: "/products/categories", code: "product_categories.list", element: <Navigate to={classificationPath("categorias")} replace />, showSidebar: false, node: [] },
+          { name: "Etiquetas", path: "/products/tags", code: "product_tags.list", element: <Navigate to={classificationPath("etiquetas")} replace />, showSidebar: false, node: [] },
+          { name: "Marcas", path: "/products/brands", code: "product_brands.list", element: <Navigate to={classificationPath("marcas")} replace />, showSidebar: false, node: [] },
+          { name: "Atributos", path: "/products/attributes", code: "product_attributes.list", element: <Navigate to={classificationPath("atributos")} replace />, showSidebar: false, node: [] },
         ]
       },
 
@@ -519,11 +527,12 @@ export type LeafPermissionCode =
 //#region DATA ADAPTERS
 export function getRoutes(
   modules: ModulePermission[]
-): (Pick<RoutePermission, "code" | "path" | "element"> & { canvas: boolean })[] {
+): (Pick<RoutePermission, "code" | "codeIn" | "path" | "element"> & { canvas: boolean })[] {
   return modules.flatMap((module) =>
     module.node.flatMap((subModule) =>
-      subModule.node.map(({ code, path, element, canvas }) => ({
+      subModule.node.map(({ code, codeIn, path, element, canvas }) => ({
         code,
+        codeIn,
         path,
         element,
         canvas: canvas === true,
@@ -566,7 +575,7 @@ export function getFilterSidebar(modules: ModulePermission[], codes: string[]) {
       node: node.flatMap((subModule) => {
         const routes = subModule.node
           .filter((route) => route.showSidebar)
-          .filter((route) => codes.includes(route.code))
+          .filter((route) => [route.code, ...(route.codeIn ?? [])].some((c) => codes.includes(c)))
           .map(({ code, name, path, canvas }) => ({ code, name, path, canvas: canvas === true }));
 
         return routes.length > 0

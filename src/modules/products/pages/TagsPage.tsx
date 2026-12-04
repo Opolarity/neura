@@ -1,5 +1,5 @@
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import TagsHeader from "@/modules/products/components/tags/TagsHeader";
 import TagsFilterBar from "@/modules/products/components/tags/TagsFilterBar";
 import TagsTable from "@/modules/products/components/tags/TagsTable";
@@ -11,7 +11,7 @@ import type { Tag, EditTagPayload, TagsPage } from "@/modules/products/types/Tag
 
 const DEFAULT_SIZE = 20;
 
-export default function TagsPage() {
+export default function TagsPage({ leading }: { leading?: ReactNode }) {
   const [isOpenForm, setIsOpenForm] = useState(false);
   const [isOpenDelete, setIsOpenDelete] = useState(false);
   const [tags, setTags] = useState<Tag[]>([]);
@@ -74,7 +74,7 @@ export default function TagsPage() {
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-4">
-      <TagsHeader onOpen={() => setIsOpenForm(true)} />
+      <TagsHeader onOpen={() => setIsOpenForm(true)} leading={leading} />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardContent className="p-0 flex flex-col flex-1 min-h-0 overflow-hidden">

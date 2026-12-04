@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { optimizarImagen } from "@/lib/images/optimizarImagen";
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { toast } from "@/shared/hooks/use-toast";
 import {
   Card,
@@ -21,7 +21,7 @@ import CategoriesTable from "../components/categories/CategoriesTable";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { toastError } from "@/shared/utils/toastError";
 
-const Categories = () => {
+const Categories = ({ leading }: { leading?: ReactNode }) => {
   const {
     categories,
     categoriesList,
@@ -223,7 +223,7 @@ const Categories = () => {
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-4">
-      <CategoriesHeader onOpen={openCreateDialog} />
+      <CategoriesHeader onOpen={openCreateDialog} leading={leading} />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">
