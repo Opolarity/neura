@@ -150,7 +150,9 @@ export const DEFAULT_FORM_DATA: PriceRuleFormData = {
   rule_type: "automatic",
   priority: 100,
   is_stackable: true,
-  stop_processing: true,
+  // S-391: apagado por defecto. Encendido, una regla de prioridad baja que se
+  // cumple deja sin evaluar todas las que siguen en su lista.
+  stop_processing: false,
   is_active: true,
   valid_from: "",
   valid_to: "",
