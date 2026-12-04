@@ -6157,6 +6157,9 @@ export type Database = {
           sizes_mobile_image_url: string | null
           title: string
           web: boolean
+          wholesale_promotional_bg_color: string | null
+          wholesale_promotional_text: string | null
+          wholesale_promotional_text_color: string | null
         }
         ComputedFields: never
         Insert: {
@@ -6182,6 +6185,9 @@ export type Database = {
           sizes_mobile_image_url?: string | null
           title: string
           web?: boolean
+          wholesale_promotional_bg_color?: string | null
+          wholesale_promotional_text?: string | null
+          wholesale_promotional_text_color?: string | null
         }
         Update: {
           active?: boolean
@@ -6206,6 +6212,9 @@ export type Database = {
           sizes_mobile_image_url?: string | null
           title?: string
           web?: boolean
+          wholesale_promotional_bg_color?: string | null
+          wholesale_promotional_text?: string | null
+          wholesale_promotional_text_color?: string | null
         }
         Relationships: []
       }

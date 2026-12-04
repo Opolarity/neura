@@ -8,6 +8,9 @@ export interface ProductFormData {
   promotionalText: string;
   promotionalBgColor: string;
   promotionalTextColor: string;
+  wholesalePromotionalText: string;
+  wholesalePromotionalBgColor: string;
+  wholesalePromotionalTextColor: string;
   description: string;
   isVariable: boolean;
   isActive: boolean;
@@ -78,6 +81,9 @@ export interface ProductDetailsResponse {
     promotional_text: string | null;
     promotional_bg_color: string | null;
     promotional_text_color: string | null;
+    wholesale_promotional_text: string | null;
+    wholesale_promotional_bg_color: string | null;
+    wholesale_promotional_text_color: string | null;
     sizes_image_url: string | null;
     sizes_ref_image_url: string | null;
     sizes_mobile_image_url: string | null;
@@ -119,6 +125,13 @@ export interface ProductDetailsResponse {
   brands: number[];
 }
 
+/** Franja de la tarjeta en la web mayorista (S-393), independiente de la minorista. */
+export interface WholesalePromo {
+  text: string;
+  bgColor: string;
+  textColor: string;
+}
+
 // ================= Request Types =================
 
 export interface CreateProductRequest {
@@ -127,6 +140,10 @@ export interface CreateProductRequest {
   promotionalText: string;
   promotionalBgColor: string;
   promotionalTextColor: string;
+  // Franja de la web mayorista (S-393); sin ella el producto no lleva franja allí.
+  wholesalePromotionalText?: string;
+  wholesalePromotionalBgColor?: string;
+  wholesalePromotionalTextColor?: string;
   sizesImageUrl: string | null;
   sizesRefImageUrl: string | null;
   sizesMobileImageUrl: string | null;
@@ -170,6 +187,9 @@ export interface AddProductState {
   promotionalText: string;
   promotionalBgColor: string;
   promotionalTextColor: string;
+  wholesalePromotionalText: string;
+  wholesalePromotionalBgColor: string;
+  wholesalePromotionalTextColor: string;
   description: string;
   selectedCategories: number[];
   isVariable: boolean;

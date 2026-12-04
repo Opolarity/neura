@@ -19,6 +19,8 @@ import ProductsFilterBar from "@/modules/products/components/products/ProductsFi
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import {
   updatePromotionalTextApi,
+  removePromotionalTextApi,
+  type PromoWeb,
   updateSizeImagesApi,
   updateShortDescriptionApi,
   updateSalesChannelsApi,
@@ -76,8 +78,20 @@ import { useVariationsMinStock } from "@/modules/ecommerce/hooks/useVariationsMi
 import MassiveEditHeader from "@/modules/ecommerce/components/MassiveEditHeader";
 
 
+// NOMBRE DE CADA WEB EN LOS AVISOS DE LA FRANJA (S-393)
+const PROMO_WEB_NAME: Record<PromoWeb, string> = {
+  retail: "web minorista",
+  wholesale: "web mayorista",
+};
+
 const PromotionalTextPage = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  // WEB CUYA FRANJA EDITA EL MODAL: UNA OPCION DEL MENU POR WEB (S-393)
+  const [promoWeb, setPromoWeb] = useState<PromoWeb>("retail");
+  const openPromoModal = (web: PromoWeb) => {
+    setPromoWeb(web);
+    setIsModalOpen(true);
+  };
   const [isSizeImagesModalOpen, setIsSizeImagesModalOpen] = useState(false);
   const [isShortDescModalOpen, setIsShortDescModalOpen] = useState(false);
   const [isShortDesMayModalOpen, setIsShortDesMayModalOpen] = useState(false);
@@ -268,6 +282,7 @@ const PromotionalTextPage = () => {
   };
 
   const handleSavePromo = async (
+    web: PromoWeb,
     promoText: string,
     bgColor: string,
     textColor: string,
@@ -280,12 +295,25 @@ const PromotionalTextPage = () => {
       () =>
         updatePromotionalTextApi(
           selectedProducts,
+          web,
           promoText,
           bgColor,
           textColor,
         ),
-      (n) => `Texto promocional aplicado a ${plural(n)}.`,
+      (n) => `Texto promocional de la ${PROMO_WEB_NAME[web]} aplicado a ${plural(n)}.`,
       "No se pudo aplicar el texto promocional",
+    );
+  };
+
+  const handleRemovePromo = async (web: PromoWeb) => {
+    if (selectedProducts.length === 0) {
+      noSelectionToast("quitar el texto promocional");
+      return;
+    }
+    await saveOnProducts(
+      () => removePromotionalTextApi(selectedProducts, web),
+      (n) => `Texto promocional de la ${PROMO_WEB_NAME[web]} quitado en ${plural(n)}.`,
+      "No se pudo quitar el texto promocional",
     );
   };
 
@@ -563,10 +591,17 @@ const PromotionalTextPage = () => {
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   className="gap-2"
-                  onClick={() => setIsModalOpen(true)}
+                  onClick={() => openPromoModal("wholesale")}
                 >
                   <Tag className="w-4 h-4" />
-                  Texto promocional
+                  Texto promocional mayorista
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  className="gap-2"
+                  onClick={() => openPromoModal("retail")}
+                >
+                  <Tag className="w-4 h-4" />
+                  Texto promocional minorista
                 </DropdownMenuItem>
                 <DropdownMenuItem
                   className="gap-2"
@@ -792,10 +827,12 @@ const PromotionalTextPage = () => {
         onSave={handleSaveMinimumStock}
       />
       <PromotionalTextModal
+        web={promoWeb}
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         selectedCount={selectedProducts.length}
         onSave={handleSavePromo}
+        onRemove={handleRemovePromo}
       />
       <SizeImagesModal
         isOpen={isSizeImagesModalOpen}

@@ -38,6 +38,8 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
     setPromotionalBgColor,
     promotionalTextColor,
     setPromotionalTextColor,
+    wholesalePromo,
+    setWholesalePromo,
     sizesImageUrl,
     sizesRefImageUrl,
     sizesMobileImageUrl,
@@ -229,6 +231,8 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
                 promotionalTextColor={promotionalTextColor}
                 setPromotionalTextColor={setPromotionalTextColor}
                 disabled={viewOnly}
+                label="Texto promocional (web minorista)"
+                idPrefix="retailPromo"
               />
 
               <WysiwygEditor
@@ -239,6 +243,19 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
                 height="200px"
                 toolbar="full"
                 disabled={viewOnly}
+              />
+
+              {/* S-393: la web mayorista tiene su propia franja; vacía = sin franja allí */}
+              <PromotionalTextSection
+                promotionalText={wholesalePromo.text}
+                setPromotionalText={(text) => setWholesalePromo((prev) => ({ ...prev, text }))}
+                promotionalBgColor={wholesalePromo.bgColor}
+                setPromotionalBgColor={(bgColor) => setWholesalePromo((prev) => ({ ...prev, bgColor }))}
+                promotionalTextColor={wholesalePromo.textColor}
+                setPromotionalTextColor={(textColor) => setWholesalePromo((prev) => ({ ...prev, textColor }))}
+                disabled={viewOnly}
+                label="Texto promocional (web mayorista)"
+                idPrefix="wholesalePromo"
               />
 
               <div className="flex items-center space-x-2">
