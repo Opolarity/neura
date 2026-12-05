@@ -2,7 +2,8 @@ import { TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import WarehousesList from "../../pages/warehouses";
 import BranchesList from "../../pages/branches";
 import PrintTemplatesPage from "@/modules/print-templates/pages/PrintTemplatesPage";
-import { DOCUMENTS_TAB_ID, type BUSINESS_LIST_TABS } from "../../utils/businessTabs";
+import StockTypePage from "../../pages/StockTypePage";
+import { DOCUMENTS_TAB_ID, OPERATIONS_TAB_ID, type BUSINESS_LIST_TABS } from "../../utils/businessTabs";
 
 type ListTab = (typeof BUSINESS_LIST_TABS)[number];
 
@@ -38,6 +39,16 @@ export function PrintTemplatesTabContent() {
   return (
     <TabsContent value={DOCUMENTS_TAB_ID} className="mt-6">
       <PrintTemplatesPage embedded />
+    </TabsContent>
+  );
+}
+
+// Tipos de inventario debajo de los campos de la pestaña Operación, también
+// como segundo TabsContent fuera del <form>.
+export function StockTypesTabContent() {
+  return (
+    <TabsContent value={OPERATIONS_TAB_ID} className="mt-6">
+      <StockTypePage embedded />
     </TabsContent>
   );
 }

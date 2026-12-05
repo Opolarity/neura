@@ -6,16 +6,18 @@ import {
   BusinessListTabContents,
   BusinessListTabTriggers,
   PrintTemplatesTabContent,
+  StockTypesTabContent,
 } from "../components/business/BusinessListTabs";
-import { DOCUMENTS_TAB_ID } from "../utils/businessTabs";
+import { DOCUMENTS_TAB_ID, OPERATIONS_TAB_ID } from "../utils/businessTabs";
 
 /** Permiso de los datos del negocio (las pestañas del formulario). */
 const BUSINESS_CODE = "business_parameters.list";
 
-// Quien entra a Negocio solo por almacenes, sucursales o plantillas no carga
+// Quien entra a Negocio solo por almacenes, sucursales, plantillas o tipos de
+// inventario no carga
 // el formulario del negocio: ve únicamente esas pestañas.
 function BusinessListsOnly() {
-  const { tab, listTabs, canPrintTemplates, setTab } = useBusinessTab([]);
+  const { tab, listTabs, canPrintTemplates, canStockTypes, setTab } = useBusinessTab([]);
 
   return (
     <div className="space-y-6">
@@ -23,9 +25,11 @@ function BusinessListsOnly() {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           {canPrintTemplates && <TabsTrigger value={DOCUMENTS_TAB_ID}>Documentos</TabsTrigger>}
+          {canStockTypes && <TabsTrigger value={OPERATIONS_TAB_ID}>Operación</TabsTrigger>}
           <BusinessListTabTriggers tabs={listTabs} />
         </TabsList>
         {canPrintTemplates && <PrintTemplatesTabContent />}
+        {canStockTypes && <StockTypesTabContent />}
         <BusinessListTabContents tabs={listTabs} />
       </Tabs>
     </div>

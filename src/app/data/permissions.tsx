@@ -58,7 +58,6 @@ import ReportsClientsPage from "@/modules/reports/pages/ClientsPage";
 import PriceRulesReportPage from "@/modules/reports/pages/PriceRulesReportPage";
 import ReportsSellersPage from "@/modules/reports/pages/SellersPage";
 
-import StockTypePage from "@/modules/settings/pages/StockTypePage";
 import BusinessPage from "@/modules/settings/pages/BusinessPage";
 import CommercialPage from "@/modules/settings/pages/CommercialPage";
 import { BUSINESS_EXTRA_CODES } from "@/modules/settings/utils/businessTabs";
@@ -426,7 +425,7 @@ export const APP_PERMISSIONS_CONFIG = [
               // Diseño de los PDF del ERP. print_templates.edit entra con el editor
               // (/settings/print-templates/edit/:id); se asigna desde Roles.
               { name: "Plantillas de impresión", path: "/settings/print-templates", code: "print_templates.list", element: <Navigate to="/settings/business?tab=documents" replace />, showSidebar: false, node: [] },
-              { name: "Tipos de inventario de productos", path: "/settings/stock-types", code: "stock_types.list", element: <StockTypePage />, showSidebar: true, node: [] },
+              { name: "Tipos de inventario", path: "/settings/stock-types", code: "stock_types.list", element: <Navigate to="/settings/business?tab=operations" replace />, showSidebar: false, node: [] },
               { name: "Precios", path: "/settings/price-list", code: "price_lists.list", element: <Navigate to="/settings/commercial?tab=precios" replace />, showSidebar: false, node: [] },
               { name: "Envíos", path: "/shipping", code: "shipments.list", element: <Navigate to="/settings/commercial?tab=envios" replace />, showSidebar: false, node: [] },
               { name: "Crear envío", path: "/shipping/create", code: "shipments.create", element: <CreateShipping />, showSidebar: false, node: [] },
