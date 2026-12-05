@@ -13,7 +13,7 @@ import { BranchDeleteDialog } from '../components/branches/BranchDeleteDialog';
 import type { BranchView } from '../types/Branches.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
-const BranchesList = () => {
+const BranchesList = ({ embedded = false }: { embedded?: boolean }) => {
     const {
         branches,
         loading,
@@ -49,8 +49,9 @@ const BranchesList = () => {
     return (
         <div className="h-full min-h-0 flex flex-col gap-4">
             {/* Header */}
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-foreground">Listado de sucursales</h1>
+            {/* Dentro de Negocio (embedded) el título lo pone la pestaña. */}
+            <div className={`flex items-center ${embedded ? "justify-end" : "justify-between"}`}>
+                {!embedded && <h1 className="text-2xl font-bold text-foreground">Listado de sucursales</h1>}
                 {/* El botón lleva a /settings/branches/create, ya protegida con
                     branches.create: se reutiliza ese code para no ofrecer un
                     botón que acaba en una pantalla bloqueada. */}

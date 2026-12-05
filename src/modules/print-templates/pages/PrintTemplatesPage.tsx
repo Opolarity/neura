@@ -22,7 +22,7 @@ import PrintTemplatesHeader from "../components/PrintTemplatesHeader";
  * PDF del ERP con la plantilla con que se imprime. Por defecto, la del
  * sistema; se elige otra entre las personalizadas del documento, y solo una.
  */
-const PrintTemplatesPage = () => {
+const PrintTemplatesPage = ({ embedded = false }: { embedded?: boolean }) => {
   const {
     groups,
     loading,
@@ -54,7 +54,7 @@ const PrintTemplatesPage = () => {
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-4">
-      <PrintTemplatesHeader onCreate={() => openCreate()} />
+      <PrintTemplatesHeader onCreate={() => openCreate()} embedded={embedded} />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">

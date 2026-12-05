@@ -8,6 +8,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useBusinessTab } from '../hooks/useBusinessTab';
+import { BusinessListTabContents, BusinessListTabTriggers, PrintTemplatesTabContent } from '../components/business/BusinessListTabs';
+import { BUSINESS_FORM_ID } from '../utils/businessTabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import useBusinessParameters from '../hooks/useBusinessParameters';
 import { BUSINESS_SECTIONS, type BusinessField } from '../types/BusinessParameters.types';
@@ -139,21 +142,27 @@ const BusinessParametersPage = () => {
         );
     };
 
+    // Pestaña activa en ?tab= (incluye Almacenes, Sucursales y las plantillas de Documentos).
+    const { tab, listTabs, canPrintTemplates, isListTab, setTab } = useBusinessTab([...BUSINESS_SECTIONS.map((section) => section.id), "advanced"]);
+
     if (loading) {
         return <div className="p-8 text-center">Cargando...</div>;
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-bold text-foreground">Negocio</h1>
-                <Button type="submit" disabled={saving}>
-                    <Save className="mr-2 h-4 w-4" />
-                    {saving ? 'Guardando...' : 'Guardar cambios'}
-                </Button>
+                {/* Guardar aplica a las pestañas del formulario, no a los listados. */}
+                {!isListTab && (
+                    <Button type="submit" form={BUSINESS_FORM_ID} disabled={saving}>
+                        <Save className="mr-2 h-4 w-4" />
+                        {saving ? 'Guardando...' : 'Guardar cambios'}
+                    </Button>
+                )}
             </div>
 
-            <Tabs defaultValue={BUSINESS_SECTIONS[0].id}>
+            <Tabs value={tab} onValueChange={setTab}>
                 <TabsList>
                     {BUSINESS_SECTIONS.map((section) => (
                         <TabsTrigger key={section.id} value={section.id}>
@@ -161,7 +170,11 @@ const BusinessParametersPage = () => {
                         </TabsTrigger>
                     ))}
                     <TabsTrigger value="advanced">Avanzado</TabsTrigger>
+                    <BusinessListTabTriggers tabs={listTabs} />
                 </TabsList>
+
+                {/* Los listados van fuera del form: sus botones no deben guardar Negocio. */}
+                <form id={BUSINESS_FORM_ID} onSubmit={handleSubmit}>
 
                 {BUSINESS_SECTIONS.map((section) => (
                     <TabsContent key={section.id} value={section.id} className="mt-4">
@@ -263,8 +276,12 @@ const BusinessParametersPage = () => {
                         </CardContent>
                     </Card>
                 </TabsContent>
+            </form>
+
+            {canPrintTemplates && <PrintTemplatesTabContent />}
+            <BusinessListTabContents tabs={listTabs} />
             </Tabs>
-        </form>
+        </div>
     );
 };
 
