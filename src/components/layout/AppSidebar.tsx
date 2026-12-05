@@ -65,7 +65,9 @@ const MENU_BUTTON_COLORS = [
 const SUB_BUTTON_COLORS =
   "data-[active=true]:bg-sidebar-ring/5 data-[active=true]:text-sidebar-ring data-[active=true]:font-semibold";
 
-const SUB_LABEL_COLORS = "text-sidebar-foreground/70";
+// Subtítulos de grupo (VENTAS, DESCUENTOS…) en el morado claro del sidebar,
+// el mismo del texto del ítem activo: así se distinguen de las opciones.
+const SUB_LABEL_COLORS = "text-sidebar-ring";
 
 const TOOLTIP_COLORS = "border-0 bg-sidebar-primary text-sidebar-primary-foreground";
 
