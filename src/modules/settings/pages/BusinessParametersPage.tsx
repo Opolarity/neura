@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useBusinessTab } from '../hooks/useBusinessTab';
-import { BusinessListTabContents, BusinessListTabTriggers, PrintTemplatesTabContent } from '../components/business/BusinessListTabs';
+import { BusinessListTabContents, BusinessListTabTriggers, PrintTemplatesTabContent, StockTypesTabContent } from '../components/business/BusinessListTabs';
 import { BUSINESS_FORM_ID } from '../utils/businessTabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import useBusinessParameters from '../hooks/useBusinessParameters';
@@ -142,8 +142,8 @@ const BusinessParametersPage = () => {
         );
     };
 
-    // Pestaña activa en ?tab= (incluye Almacenes, Sucursales y las plantillas de Documentos).
-    const { tab, listTabs, canPrintTemplates, isListTab, setTab } = useBusinessTab([...BUSINESS_SECTIONS.map((section) => section.id), "advanced"]);
+    // Pestaña activa en ?tab= (incluye Almacenes, Sucursales, las plantillas de Documentos y los tipos de inventario de Operación).
+    const { tab, listTabs, canPrintTemplates, canStockTypes, isListTab, setTab } = useBusinessTab([...BUSINESS_SECTIONS.map((section) => section.id), "advanced"]);
 
     if (loading) {
         return <div className="p-8 text-center">Cargando...</div>;
@@ -279,6 +279,7 @@ const BusinessParametersPage = () => {
             </form>
 
             {canPrintTemplates && <PrintTemplatesTabContent />}
+            {canStockTypes && <StockTypesTabContent />}
             <BusinessListTabContents tabs={listTabs} />
             </Tabs>
         </div>

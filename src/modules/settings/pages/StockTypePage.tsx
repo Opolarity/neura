@@ -8,7 +8,7 @@ import { StockTypeFormDialog } from "../components/stock-type/StockTypeFormDialo
 import StockTypeTable from "../components/stock-type/StockTypeTable";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
-const StockTypePage = () => {
+const StockTypePage = ({ embedded = false }: { embedded?: boolean }) => {
   const {
     stockTypes,
     editingItem,
@@ -27,7 +27,12 @@ const StockTypePage = () => {
     <div className="h-full min-h-0 flex flex-col gap-4">
       {/* Header */}
       <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-foreground">Tipos de inventario de productos</h1>
+        {/* Dentro de Negocio > Operación: subtítulo de sección, no título de página. */}
+        {embedded ? (
+          <h2 className="text-lg font-semibold text-foreground">Tipos de inventario</h2>
+        ) : (
+          <h1 className="text-2xl font-bold text-foreground">Tipos de inventario</h1>
+        )}
         {/* Aquí no hay ruta de creación que reutilizar: el alta se hace en el
             mismo listado, abriendo StockTypeFormDialog en blanco. */}
         <ComponentPermission codeIn={["stock_types.create"]}>
