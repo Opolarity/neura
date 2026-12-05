@@ -64,9 +64,8 @@ import { BUSINESS_EXTRA_CODES } from "@/modules/settings/utils/businessTabs";
 import { COMMERCIAL_CODES } from "@/modules/settings/utils/commercialTabs";
 import CreateWarehouses from "@/modules/settings/pages/CreateWarehouses";
 import CreateBranch from "@/modules/settings/pages/CreateBranch";
-import UsersList from "@/modules/settings/pages/UsersList";
 import CreateUser from "@/modules/settings/pages/CreateUser";
-import RolesList from "@/modules/settings/pages/RolesList";
+import UsersRolesPage from "@/modules/settings/pages/UsersRolesPage";
 import CreateRole from "@/modules/settings/pages/CreateRole";
 import CreateOrderChannelType from "@/modules/settings/pages/CreateOrderChannelType";
 
@@ -443,15 +442,16 @@ export const APP_PERMISSIONS_CONFIG = [
           },
           {
             code: "users.group", name: "Usuarios", node: [
-              { name: "Lista de usuarios", path: "/settings/users", code: "users.list", element: <UsersList /> , showSidebar: true, node: [] },
-              { name: "Crear usuario", path: "/settings/users/create", code: "users.create", element: <CreateUser />, showSidebar: true, node: [] },
+              // Usuarios y roles en una sola opción con pestañas (Crear usuario/rol se abren desde cada lista).
+              { name: "Usuarios y roles", path: "/settings/users", code: "users.list", codeIn: ["roles.list"], element: <UsersRolesPage />, showSidebar: true, node: [] },
+              { name: "Crear usuario", path: "/settings/users/create", code: "users.create", element: <CreateUser />, showSidebar: false, node: [] },
               { name: "Editar usuario", path: "/settings/users/edit/:uid", code: "users.edit", element: <CreateUser />, showSidebar: false, node: [] },
             ]
           },
           {
             code: "roles.group", name: "Roles", node: [
-              { name: "Lista de roles", path: "/settings/roles", code: "roles.list", element: <RolesList />, showSidebar: true, node: [] },
-              { name: "Crear rol", path: "/settings/roles/create", code: "roles.create", element: <CreateRole />, showSidebar: true, node: [] },
+              { name: "Lista de roles", path: "/settings/roles", code: "roles.list", element: <Navigate to="/settings/users?tab=roles" replace />, showSidebar: false, node: [] },
+              { name: "Crear rol", path: "/settings/roles/create", code: "roles.create", element: <CreateRole />, showSidebar: false, node: [] },
               { name: "Editar rol", path: "/settings/roles/edit/:id", code: "roles.edit", element: <CreateRole />, showSidebar: false, node: [] },
             ]
           },
