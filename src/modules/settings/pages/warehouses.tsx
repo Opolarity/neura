@@ -15,7 +15,7 @@ import { ComponentPermission } from '@/shared/components/component-permission';
 
 
 
-const WarehousesList = () => {
+const WarehousesList = ({ embedded = false }: { embedded?: boolean }) => {
     const [warehouseToDelete, setWarehouseToDelete] = useState<WarehouseView | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -32,8 +32,9 @@ const WarehousesList = () => {
     return (
         <div className="h-full min-h-0 flex flex-col gap-4">
             {/* Header */}
-            <div className="flex justify-between items-center">
-                <h1 className="text-2xl font-bold text-foreground">Listado de almacenes</h1>
+            {/* Dentro de Negocio (embedded) el título lo pone la pestaña. */}
+            <div className={`flex items-center ${embedded ? "justify-end" : "justify-between"}`}>
+                {!embedded && <h1 className="text-2xl font-bold text-foreground">Listado de almacenes</h1>}
                 {/* El botón lleva a /settings/warehouses/create, ya protegida con
                     warehouses.create: se reutiliza ese code para no ofrecer un
                     botón que acaba en una pantalla bloqueada. */}

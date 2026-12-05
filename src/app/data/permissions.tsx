@@ -28,7 +28,6 @@ import FranchiseReconciliation from "@/modules/sales/pages/FranchiseReconciliati
 import FranchisePendingReception from "@/modules/sales/pages/FranchisePendingReception";
 import CreateSale from "@/modules/sales/pages/CreateSale";
 import SalesPOS from "@/modules/sales/pages/POS";
-import Shipping from "@/modules/sales/pages/Shipping";
 import CreateShipping from "@/modules/sales/pages/CreateShipping";
 
 import POSList from "@/modules/pos/pages/POSList";
@@ -60,20 +59,16 @@ import PriceRulesReportPage from "@/modules/reports/pages/PriceRulesReportPage";
 import ReportsSellersPage from "@/modules/reports/pages/SellersPage";
 
 import StockTypePage from "@/modules/settings/pages/StockTypePage";
-import BusinessParametersPage from "@/modules/settings/pages/BusinessParametersPage";
-import PrintTemplatesPage from "@/modules/print-templates/pages/PrintTemplatesPage";
-import PriceListPage from "@/modules/settings/pages/PriceListPage";
-import PaymentMethodsList from "@/modules/settings/pages/PaymentMethodsList";
-import BusinessAccountPage from "@/modules/settings/pages/BusinessAccountPage";
-import WarehousesList from "@/modules/settings/pages/warehouses";
+import BusinessPage from "@/modules/settings/pages/BusinessPage";
+import CommercialPage from "@/modules/settings/pages/CommercialPage";
+import { BUSINESS_EXTRA_CODES } from "@/modules/settings/utils/businessTabs";
+import { COMMERCIAL_CODES } from "@/modules/settings/utils/commercialTabs";
 import CreateWarehouses from "@/modules/settings/pages/CreateWarehouses";
-import BranchesList from "@/modules/settings/pages/branches";
 import CreateBranch from "@/modules/settings/pages/CreateBranch";
 import UsersList from "@/modules/settings/pages/UsersList";
 import CreateUser from "@/modules/settings/pages/CreateUser";
 import RolesList from "@/modules/settings/pages/RolesList";
 import CreateRole from "@/modules/settings/pages/CreateRole";
-import OrderChannelTypesList from "@/modules/settings/pages/OrderChannelTypesList";
 import CreateOrderChannelType from "@/modules/settings/pages/CreateOrderChannelType";
 
 import MediaGalleryPage from "@/modules/ecommerce/pages/MediaGalleryPage";
@@ -233,7 +228,7 @@ export const APP_PERMISSIONS_CONFIG = [
           { name: "Editar venta", path: "/sales/edit/:id", code: "sales.edit", element: <CreateSale />, showSidebar: false, node: [] },
           { name: "Sesiones de caja", path: "/pos", code: "pos.list", element: <POSList />, showSidebar: true, node: [] },
           { name: "Punto de venta", path: "/pos/open", code: "pos.open", element: <SalesPOS />, showSidebar: false, node: [] },
-          { name: "Canales de venta", path: "/settings/order-channel-types", code: "sales_channels.list", element: <OrderChannelTypesList />, showSidebar: true, node: [] },
+          { name: "Canales de venta", path: "/settings/order-channel-types", code: "sales_channels.list", element: <Navigate to="/settings/commercial?tab=canales" replace />, showSidebar: false, node: [] },
           { name: "Crear canal de venta", path: "/settings/order-channel-types/create", code: "sales_channels.create", element: <CreateOrderChannelType />, showSidebar: false, node: [] },
           { name: "Editar canal de venta", path: "/settings/order-channel-types/edit/:id", code: "sales_channels.edit", element: <CreateOrderChannelType />, showSidebar: false, node: [] },
         ]
@@ -424,21 +419,24 @@ export const APP_PERMISSIONS_CONFIG = [
         node: [
           {
             code: "settings.group", name: "Configuración", node: [
-              { name: "Negocio", path: "/settings/business", code: "business_parameters.list", element: <BusinessParametersPage />, showSidebar: true, node: [] },
+              // Negocio incluye Almacenes, Sucursales y (en Documentos) Plantillas de impresión.
+              { name: "Negocio", path: "/settings/business", code: "business_parameters.list", codeIn: BUSINESS_EXTRA_CODES, element: <BusinessPage />, showSidebar: true, node: [] },
+              // Precios, envíos, métodos de pago, cuentas de negocio y canales de venta en pestañas.
+              { name: "Comercial", path: "/settings/commercial", code: "price_lists.list", codeIn: COMMERCIAL_CODES, element: <CommercialPage />, showSidebar: true, node: [] },
               // Diseño de los PDF del ERP. print_templates.edit entra con el editor
               // (/settings/print-templates/edit/:id); se asigna desde Roles.
-              { name: "Plantillas de impresión", path: "/settings/print-templates", code: "print_templates.list", element: <PrintTemplatesPage />, showSidebar: true, node: [] },
+              { name: "Plantillas de impresión", path: "/settings/print-templates", code: "print_templates.list", element: <Navigate to="/settings/business?tab=documents" replace />, showSidebar: false, node: [] },
               { name: "Tipos de inventario de productos", path: "/settings/stock-types", code: "stock_types.list", element: <StockTypePage />, showSidebar: true, node: [] },
-              { name: "Precios", path: "/settings/price-list", code: "price_lists.list", element: <PriceListPage />, showSidebar: true, node: [] },
-              { name: "Envíos", path: "/shipping", code: "shipments.list", element: <Shipping />, showSidebar: true, node: [] },
+              { name: "Precios", path: "/settings/price-list", code: "price_lists.list", element: <Navigate to="/settings/commercial?tab=precios" replace />, showSidebar: false, node: [] },
+              { name: "Envíos", path: "/shipping", code: "shipments.list", element: <Navigate to="/settings/commercial?tab=envios" replace />, showSidebar: false, node: [] },
               { name: "Crear envío", path: "/shipping/create", code: "shipments.create", element: <CreateShipping />, showSidebar: false, node: [] },
               { name: "Editar envío", path: "/shipping/edit/:id", code: "shipments.edit", element: <CreateShipping />, showSidebar: false, node: [] },
-              { name: "Métodos de pago", path: "/settings/payment-methods", code: "payment_methods.list", element: <PaymentMethodsList />, showSidebar: true, node: [] },
-              { name: "Cuentas de negocio", path: "/settings/business-accounts", code: "business_accounts.list", element: <BusinessAccountPage />, showSidebar: true, node: [] },
-              { name: "Almacenes", path: "/settings/warehouses", code: "warehouses.list", element: <WarehousesList />, showSidebar: true, node: [] },
+              { name: "Métodos de pago", path: "/settings/payment-methods", code: "payment_methods.list", element: <Navigate to="/settings/commercial?tab=metodos-pago" replace />, showSidebar: false, node: [] },
+              { name: "Cuentas de negocio", path: "/settings/business-accounts", code: "business_accounts.list", element: <Navigate to="/settings/commercial?tab=cuentas" replace />, showSidebar: false, node: [] },
+              { name: "Almacenes", path: "/settings/warehouses", code: "warehouses.list", element: <Navigate to="/settings/business?tab=almacenes" replace />, showSidebar: false, node: [] },
               { name: "Crear almacén", path: "/settings/warehouses/create", code: "warehouses.create", element: <CreateWarehouses />, showSidebar: false, node: [] },
               { name: "Editar almacén", path: "/settings/warehouses/edit/:id", code: "warehouses.edit", element: <CreateWarehouses />, showSidebar: false, node: [] },
-              { name: "Sucursales", path: "/settings/branches", code: "branches.list", element: <BranchesList />, showSidebar: true, node: [] },
+              { name: "Sucursales", path: "/settings/branches", code: "branches.list", element: <Navigate to="/settings/business?tab=sucursales" replace />, showSidebar: false, node: [] },
               { name: "Crear sucursal", path: "/settings/branches/create", code: "branches.create", element: <CreateBranch />, showSidebar: false, node: [] },
               { name: "Editar sucursal", path: "/settings/branches/edit/:id", code: "branches.edit", element: <CreateBranch />, showSidebar: false, node: [] },
               { name: "Auditoría", path: "/settings/audit", code: "audit_log.list", element: <AuditLogPage />, showSidebar: true, node: [] },
