@@ -46,34 +46,46 @@ const BranchesList = ({ embedded = false }: { embedded?: boolean }) => {
         setBranchToDelete(null);
     };
 
+    // Botón de crear: arriba a la derecha en la pantalla suelta y, dentro de
+    // Negocio (embedded), en la card de la tabla junto a los filtros.
+    const createAction = (
+        <>
+            {/* El botón lleva a /settings/branches/create, ya protegida con
+                branches.create: se reutiliza ese code para no ofrecer un
+                botón que acaba en una pantalla bloqueada. */}
+            <ComponentPermission codeIn={["branches.create"]}>
+                <Button asChild className="gap-2">
+                    <Link to="/settings/branches/create">
+                        <Plus className="w-4 h-4" />
+                        Crear Sucursal
+                    </Link>
+                </Button>
+            </ComponentPermission>
+        </>
+    );
+
     return (
         <div className="h-full min-h-0 flex flex-col gap-4">
             {/* Header */}
-            {/* Dentro de Negocio (embedded) el título lo pone la pestaña. */}
-            <div className={`flex items-center ${embedded ? "justify-end" : "justify-between"}`}>
-                {!embedded && <h1 className="text-2xl font-bold text-foreground">Listado de sucursales</h1>}
-                {/* El botón lleva a /settings/branches/create, ya protegida con
-                    branches.create: se reutiliza ese code para no ofrecer un
-                    botón que acaba en una pantalla bloqueada. */}
-                <ComponentPermission codeIn={["branches.create"]}>
-                    <Button asChild className="gap-2">
-                        <Link to="/settings/branches/create">
-                            <Plus className="w-4 h-4" />
-                            Crear Sucursal
-                        </Link>
-                    </Button>
-                </ComponentPermission>
-            </div>
+            {!embedded && (
+                <div className="flex justify-between items-center">
+                    <h1 className="text-2xl font-bold text-foreground">Listado de sucursales</h1>
+                    {createAction}
+                </div>
+            )}
 
             {/* Branches Table */}
             <Card className="flex flex-col min-h-0 overflow-hidden">
                 <CardHeader className="!p-4">
-                    <BranchesFilterBar
-                        search={search}
-                        onSearchChange={handleSearchChange}
-                        onOpen={handleOpenFilterModal}
-                        hasActiveFilters={hasActiveFilters}
-                    />
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <BranchesFilterBar
+                            search={search}
+                            onSearchChange={handleSearchChange}
+                            onOpen={handleOpenFilterModal}
+                            hasActiveFilters={hasActiveFilters}
+                        />
+                        {embedded && createAction}
+                    </div>
                 </CardHeader>
                 <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
                     <BranchesTable
