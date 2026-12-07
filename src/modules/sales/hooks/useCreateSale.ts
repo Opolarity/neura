@@ -75,6 +75,7 @@ import {
 } from "../services";
 import { findExactScanMatch } from "../utils/scan";
 import { franchiseIntakeErrorToast } from "../utils/franchiseIntakeError";
+import { clampPercent, resolveOrderDiscounts, withPercentDiscount } from "../utils/percentDiscount";
 import {
   calculateSubtotal,
   calculateDiscountAmount,
@@ -391,11 +392,16 @@ export const useCreateSale = () => {
   // Los descuentos de regla a nivel de subtotal (percent/fixed_discount_subtotal) y el recargo
   // por método de pago traen monto real y deben afectar el total. Los que descuentan sobre el
   // precio de línea guardan 0, así que sumarlos no altera nada.
+  // S-379: los ajustes manuales en % se convierten a S/ sobre el subtotal neto.
+  const resolvedOrderDiscounts = useMemo(
+    () => resolveOrderDiscounts(orderDiscounts, subtotal),
+    [orderDiscounts, subtotal],
+  );
   const extraDiscountsAmount = useMemo(
     () =>
-      orderDiscounts.reduce((sum, d) => sum + d.amount, 0) +
+      resolvedOrderDiscounts.reduce((sum, d) => sum + d.amount, 0) +
       savedPriceRules.reduce((sum, r) => sum + r.discount_amount, 0),
-    [orderDiscounts, savedPriceRules],
+    [resolvedOrderDiscounts, savedPriceRules],
   );
   const discountAmount = extraDiscountsAmount;
   const shippingCostValue = formData.shippingCost
@@ -629,7 +635,8 @@ export const useCreateSale = () => {
       const updatedRegular = regularItems.map(item => {
         if (item.fromOrder) return item;
         const ruled = updatedNewItems[ruledIndex++];
-        return ruled ? { ...item, price: ruled.price } : item;
+        // S-379: un descuento en % se recalcula con el precio nuevo de la línea.
+        return ruled ? withPercentDiscount({ ...item, price: ruled.price }) : item;
       });
 
       const pricesChanged = updatedRegular.some((u, i) => u.price !== regularItems[i].price);
@@ -1888,8 +1895,17 @@ export const useCreateSale = () => {
         if (field === "quantity") {
           const newQuantity = Math.min(Math.max(0, value), product.maxStock);
           updated[index] = { ...product, quantity: newQuantity };
+        } else if (field === "discountAmount") {
+          updated[index] = { ...product, discountAmount: value, discountPercent: null };
+        } else if (field === "discountPercent") {
+          // S-379: null vuelve a soles y conserva el monto ya calculado.
+          updated[index] =
+            value === null
+              ? { ...product, discountPercent: null }
+              : withPercentDiscount({ ...product, discountPercent: clampPercent(value) });
         } else {
-          updated[index] = { ...product, [field]: value };
+          // Un precio editado a mano recalcula el descuento en %.
+          updated[index] = withPercentDiscount({ ...product, [field]: value });
         }
 
         return updated;
@@ -2062,10 +2078,17 @@ export const useCreateSale = () => {
   }, [toast]);
 
   // Order discount CRUD
-  const addOrderDiscount = useCallback((name: string, amount: number) => {
+  // S-379: con `percent` (con signo) el monto se recalcula al cambiar el subtotal.
+  const addOrderDiscount = useCallback((name: string, amount: number, percent?: number) => {
     setOrderDiscounts((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), name, amount, code: "CUSTOM" },
+      {
+        id: crypto.randomUUID(),
+        name,
+        amount,
+        code: "CUSTOM",
+        ...(percent != null ? { percent } : {}),
+      },
     ]);
   }, []);
 
@@ -2319,7 +2342,7 @@ export const useCreateSale = () => {
           couponDiscountId: !orderId && couponCode ? couponDiscountId : null,
           discounts: [
             // Custom discounts only (product discounts are saved per-unit in order_products)
-            ...orderDiscounts.map((d) => ({
+            ...resolvedOrderDiscounts.map((d) => ({
               id: d.id && /^\d+$/.test(d.id) ? parseInt(d.id) : null,
               name: d.name,
               discount_amount: d.amount,
@@ -2497,7 +2520,7 @@ export const useCreateSale = () => {
       subtotal,
       discountAmount,
       productDiscountAmount,
-      orderDiscounts,
+      resolvedOrderDiscounts,
       total,
       isExistingClient,
       isAnonymousPurchase,
@@ -2757,8 +2780,8 @@ export const useCreateSale = () => {
     orderSituationTable,
     setHistoryModalOpen,
 
-    // Order discounts
-    orderDiscounts,
+    // Order discounts (con el monto de los % ya calculado sobre el subtotal actual)
+    orderDiscounts: resolvedOrderDiscounts,
     addOrderDiscount,
     removeOrderDiscount,
     confirmPayment,

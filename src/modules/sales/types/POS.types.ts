@@ -119,6 +119,7 @@ export interface POSCartItem {
   price: number;
   originalPrice: number; // precio original antes de reglas
   discountAmount: number;
+  discountPercent?: number | null; // S-379: si viene, discountAmount es este % del precio
   stockTypeId: number;
   stockTypeName: string;
   maxStock: number;

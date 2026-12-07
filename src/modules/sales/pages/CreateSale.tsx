@@ -72,6 +72,12 @@ import { cn } from "@/shared/utils/utils";
 import { formatCurrency, calculateLineSubtotal } from "../utils";
 import { ruleApplicationLabel, ruleSavingKey } from "../rules/ruleSavings";
 import { CommitNumberInput } from "../components/CommitNumberInput";
+import { DiscountUnitToggle } from "../components/DiscountUnitToggle";
+import {
+  clampPercent,
+  formatPercent,
+  type DiscountUnit,
+} from "../utils/percentDiscount";
 import { getSalePaymentStatus } from "../utils/salePaymentStatus";
 import { SalePaymentStatusBadge } from "../components/sales/SalePaymentStatusBadge";
 import { generateDeliveryLabel } from "../utils/generateDeliveryLabel";
@@ -306,6 +312,8 @@ const CreateSale = () => {
   const [newDiscountSign, setNewDiscountSign] = useState<"negative" | "positive">(
     "negative",
   );
+  // S-379: el ajuste se escribe en soles o en % del subtotal.
+  const [newDiscountUnit, setNewDiscountUnit] = useState<DiscountUnit>("amount");
   // El tooltip del toggle de signo se abre solo al desplegar el formulario, para
   // avisar que ese botón cambia el símbolo; luego se comporta como cualquier tooltip.
   const [signTooltipOpen, setSignTooltipOpen] = useState(false);
@@ -750,7 +758,7 @@ const CreateSale = () => {
                         </TableHead>
                         <TableHead className="w-40 text-center">
                           <span className="inline-flex items-center justify-center gap-1">
-                            Desc. unit. (S/)
+                            Desc. unit.
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <button
@@ -770,7 +778,8 @@ const CreateSale = () => {
                                   El descuento es por unidad: se resta a cada producto
                                   de la fila. Ej.: 2 polos que suman S/ 50 con S/ 10 de
                                   descuento dan un Subtotal de S/ 40, y aquí se registra
-                                  S/ 5 por unidad.
+                                  S/ 5 por unidad. En % se calcula sobre el precio de la
+                                  unidad.
                                 </TooltipContent>
                               </TooltipPortal>
                             </Tooltip>
@@ -871,15 +880,28 @@ const CreateSale = () => {
                               ) : null}
                             </TableCell>
                             <TableCell className="align-top">
-                              <div className="relative flex items-center">
+                              <div className="flex items-center gap-1">
+                                {/* S-379: en % se guarda igual en S/ por unidad, calculado sobre el precio. */}
+                                <div className="relative flex items-center">
                                 <CommitNumberInput
-                                  value={product.discountAmount}
+                                  value={
+                                    product.discountPercent != null
+                                      ? product.discountPercent
+                                      : product.discountAmount
+                                  }
+                                  maxValue={product.discountPercent != null ? 100 : undefined}
                                   readOnly={
                                     isComSituation ||
                                     isPhySituation ||
                                     (isVirSituation && !productsUnlocked)
                                   }
-                                  onCommit={(v) => updateProduct(index, "discountAmount", v)}
+                                  onCommit={(v) =>
+                                    updateProduct(
+                                      index,
+                                      product.discountPercent != null ? "discountPercent" : "discountAmount",
+                                      v,
+                                    )
+                                  }
                                   className={cn(
                                     "w-20 text-center",
                                     (isComSituation ||
@@ -898,7 +920,24 @@ const CreateSale = () => {
                                   (isVirSituation && !productsUnlocked)) && (
                                     <Lock className="absolute right-2 w-3 h-3 text-muted-foreground pointer-events-none" />
                                   )}
+                                </div>
+                                {!(isComSituation ||
+                                  isPhySituation ||
+                                  (isVirSituation && !productsUnlocked)) && (
+                                    <DiscountUnitToggle
+                                      className="h-10"
+                                      value={product.discountPercent != null ? "percent" : "amount"}
+                                      onChange={(unit) =>
+                                        updateProduct(index, "discountPercent", unit === "percent" ? 0 : null)
+                                      }
+                                    />
+                                  )}
                               </div>
+                              {product.discountPercent != null && product.discountAmount > 0 ? (
+                                <div className="mt-1 w-20 text-center text-xs text-muted-foreground">
+                                  = {formatCurrency(product.discountAmount)} c/u
+                                </div>
+                              ) : null}
                             </TableCell>
                             <TableCell className="text-right align-top">
                               <div className="flex h-10 items-center justify-end font-medium">
@@ -1713,8 +1752,9 @@ const CreateSale = () => {
                     key={d.id}
                     className="flex justify-between text-sm items-center"
                   >
-                    <span className="text-muted-foreground text-xs truncate max-w-[120px]">
+                    <span className="text-muted-foreground text-xs truncate max-w-[160px]" title={d.name}>
                       {d.name}
+                      {d.percent != null && ` (${formatPercent(d.percent)})`}
                     </span>
                     <div className="flex items-center gap-1">
                       <span
@@ -1802,11 +1842,20 @@ const CreateSale = () => {
                           type="number"
                           step="0.01"
                           min="0"
-                          placeholder="Monto"
+                          max={newDiscountUnit === "percent" ? 100 : undefined}
+                          placeholder={newDiscountUnit === "percent" ? "% del subtotal" : "Monto"}
                           value={newDiscountAmount}
                           onChange={(e) => setNewDiscountAmount(e.target.value)}
                           className="h-7 text-xs flex-1"
                         />
+                        <DiscountUnitToggle
+                          value={newDiscountUnit}
+                          onChange={setNewDiscountUnit}
+                          className="h-7"
+                        />
+                      </div>
+                      {/* Acciones en su propia fila: así el monto conserva su ancho. */}
+                      <div className="flex justify-end gap-2">
                         <Button
                           type="button"
                           size="sm"
@@ -1819,14 +1868,19 @@ const CreateSale = () => {
                               amt === 0
                             )
                               return;
-                            const signed =
-                              newDiscountSign === "negative"
-                                ? -Math.abs(amt)
-                                : Math.abs(amt);
-                            addOrderDiscount(newDiscountName.trim(), signed);
+                            const sign = newDiscountSign === "negative" ? -1 : 1;
+                            if (newDiscountUnit === "percent") {
+                              // El monto se calcula sobre el subtotal, y se recalcula si cambia.
+                              const pct = clampPercent(Math.abs(amt));
+                              if (pct === 0) return;
+                              addOrderDiscount(newDiscountName.trim(), 0, sign * pct);
+                            } else {
+                              addOrderDiscount(newDiscountName.trim(), sign * Math.abs(amt));
+                            }
                             setNewDiscountName("");
                             setNewDiscountAmount("");
                             setNewDiscountSign("negative");
+                            setNewDiscountUnit("amount");
                             setShowAddDiscount(false);
                           }}
                         >
@@ -1840,6 +1894,7 @@ const CreateSale = () => {
                           className="h-7 text-xs"
                           onClick={() => {
                             setNewDiscountSign("negative");
+                            setNewDiscountUnit("amount");
                             setShowAddDiscount(false);
                           }}
                         >

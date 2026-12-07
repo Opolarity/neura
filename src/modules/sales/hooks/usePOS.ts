@@ -15,6 +15,7 @@ import {
 } from "../rules/applyPriceRules";
 import { applyShippingRule, type ShippingRule } from "../rules/shippingRule";
 import { groupRuleApplications, ruleSavingKey, ruleSavingsByVariation } from "../rules/ruleSavings";
+import { clampPercent, resolveOrderDiscounts, withPercentDiscount } from "../utils/percentDiscount";
 import {
   COUPON_PENDING_MESSAGE,
   couponErrorFromSave,
@@ -355,7 +356,8 @@ export const usePOS = () => {
       const giftsChanged = currentGiftIds !== newGiftIds;
 
       if (pricesChanged || giftsChanged) {
-        setCart([...updated, ...giftCartItems]);
+        // S-379: un descuento en % se recalcula con el precio nuevo de la línea.
+        setCart([...updated.map(withPercentDiscount), ...giftCartItems]);
       }
     };
     run();
@@ -688,7 +690,7 @@ export const usePOS = () => {
   );
 
   const updateCartItem = useCallback(
-    (index: number, field: keyof POSCartItem, value: number | string) => {
+    (index: number, field: keyof POSCartItem, value: number | string | null) => {
       setCart((prev) => {
         const updated = [...prev];
         const item = updated[index];
@@ -699,7 +701,13 @@ export const usePOS = () => {
             quantity: Math.min(Math.max(1, value as number), item.maxStock),
           };
         } else if (field === "discountAmount") {
-          updated[index] = { ...item, discountAmount: value as number };
+          updated[index] = { ...item, discountAmount: value as number, discountPercent: null };
+        } else if (field === "discountPercent") {
+          // S-379: null vuelve a soles y conserva el monto ya calculado.
+          updated[index] =
+            value === null
+              ? { ...item, discountPercent: null }
+              : withPercentDiscount({ ...item, discountPercent: clampPercent(value as number) });
         }
 
         return updated;
@@ -1020,15 +1028,21 @@ export const usePOS = () => {
     );
   }, [cart]);
 
+  // S-379: los ajustes manuales en % se convierten a S/ sobre el subtotal neto.
+  const resolvedOrderDiscounts = useMemo(
+    () => resolveOrderDiscounts(orderDiscounts, subtotal),
+    [orderDiscounts, subtotal],
+  );
+
   // Ajustes de la orden (manuales + reglas del motor), con signo: negativo resta del
   // total y positivo suma. Misma convención que useCreateSale y que el recálculo del
   // backend (total = Σ líneas + Σ order_discounts.discount_amount + envío).
   const discountAmount = useMemo(() => {
     return (
-      orderDiscounts.reduce((sum, d) => sum + d.amount, 0) +
+      resolvedOrderDiscounts.reduce((sum, d) => sum + d.amount, 0) +
       ruleDiscounts.reduce((sum, r) => sum + r.discount_amount, 0)
     );
-  }, [orderDiscounts, ruleDiscounts]);
+  }, [resolvedOrderDiscounts, ruleDiscounts]);
 
   const productDiscountAmount = useMemo(() => {
     return cart.reduce(
@@ -1274,7 +1288,7 @@ export const usePOS = () => {
           // Ajustes manuales y reglas del motor. Sin fila resumen PRO: el descuento por
           // producto ya se guarda por unidad en order_products.product_discount, y
           // registrarlo además lo sumaba de vuelta en el recálculo del backend.
-          ...orderDiscounts.map((d) => ({ name: d.name, discount_amount: d.amount, code: d.code || "CUSTOM" })),
+          ...resolvedOrderDiscounts.map((d) => ({ name: d.name, discount_amount: d.amount, code: d.code || "CUSTOM" })),
           ...ruleDiscounts.map((r) => ({ name: r.name, discount_amount: r.discount_amount, code: r.code })),
         ],
         // T-1158: lo que vendió y descontó cada regla, para el reporte.
@@ -1351,7 +1365,7 @@ export const usePOS = () => {
     discountAmount,
     total,
     formData,
-    orderDiscounts,
+    resolvedOrderDiscounts,
     ruleDiscounts,
     priceRuleItems,
     shippingCostValue,
@@ -1566,9 +1580,14 @@ export const usePOS = () => {
     updateCartItem,
     removeFromCart,
     clearCart,
-    orderDiscounts,
-    addOrderDiscount: (name: string, amount: number) => {
-      setOrderDiscounts((prev) => [...prev, { id: crypto.randomUUID(), name, amount, code: "CUSTOM" }]);
+    // Con el monto de los % ya calculado sobre el subtotal actual.
+    orderDiscounts: resolvedOrderDiscounts,
+    // S-379: con `percent` (con signo) el monto se recalcula al cambiar el subtotal.
+    addOrderDiscount: (name: string, amount: number, percent?: number) => {
+      setOrderDiscounts((prev) => [
+        ...prev,
+        { id: crypto.randomUUID(), name, amount, code: "CUSTOM", ...(percent != null ? { percent } : {}) },
+      ]);
     },
     removeOrderDiscount: (id: string) => {
       setOrderDiscounts((prev) => prev.filter((d) => d.id !== id));

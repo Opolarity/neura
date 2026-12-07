@@ -28,6 +28,12 @@ import { useState } from "react";
 import { cn } from "@/shared/utils/utils";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
+import { DiscountUnitToggle } from "../../DiscountUnitToggle";
+import {
+  clampPercent,
+  formatPercent,
+  type DiscountUnit,
+} from "../../../utils/percentDiscount";
 
 // Los mensajes de regla pueden traer HTML pensado para el ecommerce: en el POS se
 // muestran como texto plano.
@@ -41,7 +47,11 @@ interface ProductsStepProps {
   productsLoading: boolean;
   cart: POSCartItem[];
   onAddToCart: (product: PaginatedProductVariation) => boolean;
-  onUpdateQuantity: (index: number, field: "quantity" | "discountAmount", value: number) => void;
+  onUpdateQuantity: (
+    index: number,
+    field: "quantity" | "discountAmount" | "discountPercent",
+    value: number | null,
+  ) => void;
   onRemoveFromCart: (index: number) => void;
   pagination: PaginationMeta;
   onPageChange: (page: number) => void;
@@ -53,7 +63,8 @@ interface ProductsStepProps {
   selectedStockTypeId: string;
   onStockTypeChange: (value: string) => void;
   orderDiscounts: OrderDiscount[];
-  onAddOrderDiscount: (name: string, amount: number) => void;
+  /** Con `percent` (con signo) el monto se calcula sobre el subtotal (S-379). */
+  onAddOrderDiscount: (name: string, amount: number, percent?: number) => void;
   onRemoveOrderDiscount: (id: string) => void;
   appliedRules: { message: string; rule_name: string }[];
   ruleDiscounts: OrderDiscountRule[];
@@ -118,6 +129,8 @@ export default function ProductsStep({
   const [newDiscountSign, setNewDiscountSign] = useState<"negative" | "positive">(
     "negative",
   );
+  // S-379: el ajuste se escribe en soles o en % del subtotal.
+  const [newDiscountUnit, setNewDiscountUnit] = useState<DiscountUnit>("amount");
 
   const toggleDiscount = (index: number) => {
     setExpandedDiscounts(prev => {
@@ -418,19 +431,35 @@ export default function ProductsStep({
                       {expandedDiscounts.has(index) && (
                         <div className="mt-2 flex items-center gap-2">
                           <span className="text-xs text-muted-foreground whitespace-nowrap">Dcto. x und:</span>
+                          {/* S-379: en % se guarda igual en S/ por unidad, calculado sobre el precio. */}
                           <Input
                             type="number"
                             min={0}
-                            max={item.price}
+                            max={item.discountPercent != null ? 100 : item.price}
                             step={0.01}
-                            value={item.discountAmount || ""}
-                            onChange={(e) =>
-                              onUpdateQuantity(index, "discountAmount", Math.min(parseFloat(e.target.value) || 0, item.price))
-                            }
+                            value={(item.discountPercent != null ? item.discountPercent : item.discountAmount) || ""}
+                            onChange={(e) => {
+                              const value = parseFloat(e.target.value) || 0;
+                              if (item.discountPercent != null) {
+                                onUpdateQuantity(index, "discountPercent", clampPercent(value));
+                              } else {
+                                onUpdateQuantity(index, "discountAmount", Math.min(value, item.price));
+                              }
+                            }}
                             className="h-7 text-xs w-24"
-                            placeholder="0.00"
+                            placeholder={item.discountPercent != null ? "0" : "0.00"}
                           />
-                          <span className="text-xs text-muted-foreground">S/</span>
+                          <DiscountUnitToggle
+                            value={item.discountPercent != null ? "percent" : "amount"}
+                            onChange={(unit) =>
+                              onUpdateQuantity(index, "discountPercent", unit === "percent" ? 0 : null)
+                            }
+                          />
+                          {item.discountPercent != null && item.discountAmount > 0 && (
+                            <span className="text-xs text-muted-foreground whitespace-nowrap">
+                              = S/ {formatCurrency(item.discountAmount)}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -500,7 +529,10 @@ export default function ProductsStep({
                   {/* Custom order discounts */}
                   {orderDiscounts.map((d) => (
                     <div key={d.id} className="flex justify-between text-xs items-center">
-                      <span className="text-muted-foreground truncate max-w-[100px]">{d.name}</span>
+                      <span className="text-muted-foreground truncate max-w-[140px]" title={d.name}>
+                        {d.name}
+                        {d.percent != null && ` (${formatPercent(d.percent)})`}
+                      </span>
                       <div className="flex items-center gap-1">
                         <span className={cn("text-xs", d.amount >= 0 ? "text-success" : "text-destructive")}>
                           {d.amount >= 0 ? "+" : "-"}S/ {formatCurrency(Math.abs(d.amount))}
@@ -550,11 +582,13 @@ export default function ProductsStep({
                           type="number"
                           step="0.01"
                           min="0"
-                          placeholder="Monto"
+                          max={newDiscountUnit === "percent" ? 100 : undefined}
+                          placeholder={newDiscountUnit === "percent" ? "% del subtotal" : "Monto"}
                           value={newDiscountAmount}
                           onChange={(e) => setNewDiscountAmount(e.target.value)}
                           className="h-6 text-xs flex-1"
                         />
+                        <DiscountUnitToggle value={newDiscountUnit} onChange={setNewDiscountUnit} />
                         <Button
                           type="button"
                           size="sm"
@@ -562,12 +596,19 @@ export default function ProductsStep({
                           onClick={() => {
                             const amt = parseFloat(newDiscountAmount);
                             if (!newDiscountName.trim() || isNaN(amt) || amt === 0) return;
-                            const signed =
-                              newDiscountSign === "negative" ? -Math.abs(amt) : Math.abs(amt);
-                            onAddOrderDiscount(newDiscountName.trim(), signed);
+                            const sign = newDiscountSign === "negative" ? -1 : 1;
+                            if (newDiscountUnit === "percent") {
+                              // El monto lo calcula el POS sobre el subtotal, y se recalcula si cambia.
+                              const pct = clampPercent(Math.abs(amt));
+                              if (pct === 0) return;
+                              onAddOrderDiscount(newDiscountName.trim(), 0, sign * pct);
+                            } else {
+                              onAddOrderDiscount(newDiscountName.trim(), sign * Math.abs(amt));
+                            }
                             setNewDiscountName("");
                             setNewDiscountAmount("");
                             setNewDiscountSign("negative");
+                            setNewDiscountUnit("amount");
                             setShowAddDiscount(false);
                           }}
                         >
@@ -580,6 +621,7 @@ export default function ProductsStep({
                           className="h-6 text-xs px-2"
                           onClick={() => {
                             setNewDiscountSign("negative");
+                            setNewDiscountUnit("amount");
                             setShowAddDiscount(false);
                           }}
                         >
