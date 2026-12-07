@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/shared/hooks/use-toast";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
-import { deletePunchApi, getPunchesApi, savePunchApi } from "../services/attendance.service";
+import { deletePunchApi, deletePunchesApi, getPunchesApi, savePunchApi } from "../services/attendance.service";
 import { Punch, PunchFilters, PunchPayload } from "../types/attendance.types";
 import { generatePunchesExcel } from "../utils/generatePunchesExcel";
 
@@ -79,6 +79,22 @@ export const useAttendancePunches = () => {
     }
   };
 
+  /** Elimina varias marcas a la vez (selección de la tabla). */
+  const removeMany = async (ids: number[]): Promise<boolean> => {
+    setSaving(true);
+    try {
+      const count = await deletePunchesApi(ids);
+      toast({ title: count === 1 ? "1 marca eliminada" : `${count} marcas eliminadas` });
+      await load();
+      return true;
+    } catch (error) {
+      toast({ title: "No se pudieron eliminar las marcas", description: errorText(error), variant: "destructive" });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** Excel con todas las marcas de los filtros aplicados, no solo esta página. */
   const exportar = async () => {
     setExporting(true);
@@ -119,6 +135,7 @@ export const useAttendancePunches = () => {
     exportar,
     save,
     remove,
+    removeMany,
     reload: load,
   };
 };

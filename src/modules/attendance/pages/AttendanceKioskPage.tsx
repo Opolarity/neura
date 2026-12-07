@@ -112,6 +112,7 @@ const AttendanceKioskPage = () => {
               <CardTitle className="text-xl">{info.tenantName ?? "Asistencia"}</CardTitle>
               <p className="text-4xl font-bold tabular-nums">{formatTime(now)}</p>
               <p className="text-muted-foreground text-sm">{info.deviceName}</p>
+              {joinError && <p className="text-destructive text-sm">{joinError}</p>}
               <p className="flex flex-wrap items-center justify-center gap-1 text-sm" role="status">
                 {location.status === "ok" ? (
                   <>
