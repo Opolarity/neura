@@ -1,5 +1,6 @@
 import { Navigate } from "react-router-dom";
 import type { ReactNode } from "react";
+import SiteEditorTabsPage from "@/modules/ecommerce/pages/SiteEditorTabsPage";
 import Products from "@/modules/products/pages/ProductsPage";
 import AddProduct from "@/modules/products/pages/AddProduct";
 import ProductCosts from "@/modules/products/pages/ProductCostsPage";
@@ -70,8 +71,6 @@ import RolesList from "@/modules/settings/pages/RolesList";
 import CreateRole from "@/modules/settings/pages/CreateRole";
 import CreateOrderChannelType from "@/modules/settings/pages/CreateOrderChannelType";
 
-import MediaGalleryPage from "@/modules/ecommerce/pages/MediaGalleryPage";
-import EditorDashboardPage from "@/modules/ecommerce/editor/pages/EditorDashboardPage";
 import MassiveEditPage from "@/modules/ecommerce/pages/MassiveEditPage";
 import ReclamacionesPage from "@/modules/ecommerce/pages/ReclamacionesPage";
 import ReclamacionViewPage from "@/modules/ecommerce/pages/ReclamacionViewPage";
@@ -468,8 +467,9 @@ export const APP_PERMISSIONS_CONFIG = [
             code: "ecommerce.group", name: "Ecommerce", node: [
               // Listado del editor visual. El editor de cada página va a pantalla
               // completa, fuera del DashboardLayout: está en app/routes/index.tsx.
-              { name: "Editor de sitio", path: "/ecommerce/editor", code: "ecommerce_editor.list", element: <EditorDashboardPage />, showSidebar: true, node: [] },
-              { name: "Galería de medios", path: "/ecommerce/medios", code: "ecommerce_media.list", element: <MediaGalleryPage />, showSidebar: true, node: [] },
+              { name: "Editor de sitio", path: "/ecommerce/editor", code: "ecommerce_editor.list", codeIn: ["ecommerce_media.list"], element: <SiteEditorTabsPage />, showSidebar: true, node: [] },
+              // Ahora es una pestaña de Editor de sitio.
+              { name: "Galería de medios", path: "/ecommerce/medios", code: "ecommerce_media.list", element: <Navigate to="/ecommerce/editor?tab=medios" replace />, showSidebar: false, node: [] },
               { name: "Edición masiva", path: "/ecommerce/edit", code: "ecommerce_bulk_edit.view", element: <MassiveEditPage />, showSidebar: true, node: [] },
               { name: "Reclamaciones", path: "/ecommerce/reclamaciones", code: "ecommerce_claims.list", element: <ReclamacionesPage />, showSidebar: true, node: [] },
               { name: "Ver reclamación", path: "/ecommerce/reclamaciones/view/:id", code: "ecommerce_claims.view", element: <ReclamacionViewPage />, showSidebar: false, node: [] },
