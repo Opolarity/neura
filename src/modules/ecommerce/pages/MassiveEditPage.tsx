@@ -68,7 +68,6 @@ import {
 } from "lucide-react";
 import ShortDescriptionMayModal from "../components/DescriptionMaYModal";
 import PromotionalImageModal from "../components/PromotionalImage";
-import EcommerceEditorButton from "@/shared/components/EcommerceEditorButton";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import { toastError } from "@/shared/utils/toastError";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -551,12 +550,6 @@ const PromotionalTextPage = () => {
     <div className="h-full min-h-0 flex flex-col gap-4">
       <MassiveEditHeader>
         <div className="flex gap-2 flex-wrap justify-end">
-          {/* Abre el editor de la tienda pública vía SSO, en otra pestaña: es
-              otra herramienta, no una edición de productos, de ahí su propio
-              code. */}
-          <ComponentPermission codeIn={["ecommerce_editor.open"]}>
-            <EcommerceEditorButton variant="outline" />
-          </ComponentPermission>
           {/* T-596 · La acción de la pestaña de variaciones: un valor para
               todas las seleccionadas. Mismo code que el resto de la edición
               masiva. */}
