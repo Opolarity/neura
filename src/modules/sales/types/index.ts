@@ -45,6 +45,7 @@ export interface SaleProduct {
   price: number;
   originalPrice: number; // precio original antes de reglas
   discountAmount: number; // descuento en monto (S/)
+  discountPercent?: number | null; // S-379: si viene, discountAmount es este % del precio
   stockTypeId: number; // tipo de inventario del que se descontará
   stockTypeName: string; // nombre del tipo de inventario
   maxStock: number; // stock disponible para este producto/almacén/tipo
@@ -278,6 +279,8 @@ export interface OrderDiscount {
   name: string;
   amount: number;
   code: string;
+  /** S-379: ajuste en % del subtotal, con signo; si viene, amount se recalcula con él. */
+  percent?: number;
 }
 
 // Client Search Result
