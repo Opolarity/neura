@@ -12,6 +12,7 @@ import {
   refreshClockUsersApi,
   regenerateKioskLinkApi,
   revokeDeviceApi,
+  revokeDevicesApi,
   deleteDeviceApi,
   saveClockApi,
   savePointApi,
@@ -159,6 +160,22 @@ export const useDevices = (enabled: boolean) => {
     return done;
   };
 
+  /** Desactiva varios equipos a la vez (selección de la tabla). */
+  const revokeMany = async (ids: number[]) => {
+    setSaving(true);
+    try {
+      const count = await revokeDevicesApi(ids);
+      toast({ title: count === 1 ? "1 equipo desactivado" : `${count} equipos desactivados` });
+      await load();
+      return true;
+    } catch (error) {
+      toast({ title: "No se pudieron desactivar los equipos", description: errorText(error), variant: "destructive" });
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
   /** Registra o edita un reloj: devuelve su id, o null si no se pudo. */
   const saveClock = async (c: ClockPayload): Promise<number | null> => {
     setSaving(true);
@@ -183,7 +200,7 @@ export const useDevices = (enabled: boolean) => {
     return done;
   };
 
-  return { items, loading, saving, activate, revoke, remove, saveClock, reload: load };
+  return { items, loading, saving, activate, revoke, revokeMany, remove, saveClock, reload: load };
 };
 
 /** Detalle de un reloj: sus trabajadores, los usuarios que ya tenía y sus eventos. */

@@ -88,6 +88,12 @@ export const deletePunchApi = async (id: number): Promise<void> => {
   await call("delete_punch", { id });
 };
 
+/** Elimina varias marcas a la vez: devuelve cuántas se eliminaron. */
+export const deletePunchesApi = async (ids: number[]): Promise<number> => {
+  const data = await call("delete_punches", { ids });
+  return Number(data?.count ?? 0);
+};
+
 export const getTimesheetApi = async (
   dateFrom: string,
   dateTo: string,
@@ -194,6 +200,12 @@ export const revokeDeviceApi = async (deviceId: number): Promise<void> => {
   await call("device_revoke", { device_id: deviceId });
 };
 
+/** Desactiva varios equipos a la vez: devuelve cuántos se desactivaron. */
+export const revokeDevicesApi = async (deviceIds: number[]): Promise<number> => {
+  const data = await call("devices_revoke", { device_ids: deviceIds });
+  return Number(data?.count ?? 0);
+};
+
 /** Elimina el equipo: deja de marcar y sale del listado (sus marcas se conservan). */
 export const deleteDeviceApi = async (deviceId: number): Promise<void> => {
   await call("device_delete", { device_id: deviceId });
@@ -283,9 +295,11 @@ export const resolveKioskApi = async (device: string): Promise<KioskInfo | null>
 export const joinKioskApi = async (
   token: string,
   name: string,
+  deviceSecret?: string | null,
 ): Promise<{ deviceSecret: string } | { error: string }> => {
   try {
-    const data = await invokeFunction("attendance-kiosk", { method: "POST", body: { action: "join", token, name } });
+    const body = { action: "join", token, name, ...(deviceSecret ? { device_secret: deviceSecret } : {}) };
+    const data = await invokeFunction("attendance-kiosk", { method: "POST", body });
     if (data?.ok && typeof data.device_secret === "string") return { deviceSecret: data.device_secret };
     return { error: String(data?.message ?? "Este link del kiosco no es válido") };
   } catch (error) {

@@ -42,6 +42,33 @@ const AttendancePage = () => {
   const [editing, setEditing] = useState<Punch | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Punch | null>(null);
+  // Selección para eliminar en bloque. La tabla pagina en el servidor: al
+  // cambiar de página o de filtros se suelta lo que ya no está a la vista.
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  useEffect(() => {
+    setSelected((prev) => {
+      const visibles = new Set(p.items.map((m) => m.id));
+      const next = new Set([...prev].filter((id) => visibles.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [p.items]);
+
+  const toggleRow = (id: number, checked: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const toggleAll = (checked: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      p.items.forEach((m) => (checked ? next.add(m.id) : next.delete(m.id)));
+      return next;
+    });
 
   useEffect(() => {
     void getPointsApi().then(setPoints).catch(() => undefined);
@@ -60,6 +87,9 @@ const AttendancePage = () => {
       <AttendanceHeader
         canManage={canManage}
         onCreate={() => abrir(null)}
+        selectedCount={selected.size}
+        onBulkDelete={() => setBulkDeleting(true)}
+        saving={p.saving}
       />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
@@ -84,6 +114,9 @@ const AttendancePage = () => {
             items={p.items}
             loading={p.loading}
             canManage={canManage}
+            selectedIds={selected}
+            onToggleRow={toggleRow}
+            onToggleAll={toggleAll}
             onEdit={abrir}
             onDelete={setDeleting}
           />
@@ -137,6 +170,29 @@ const AttendancePage = () => {
           onSave={p.save}
         />
       )}
+
+      <AlertDialog open={bulkDeleting} onOpenChange={(open) => !open && setBulkDeleting(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar {selected.size === 1 ? "1 marca" : `${selected.size} marcas`}?</AlertDialogTitle>
+            <AlertDialogDescription>Queda registrado en la auditoría.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={p.saving}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={p.saving}
+              onClick={() => {
+                void p.removeMany([...selected]).then((ok) => {
+                  if (ok) setSelected(new Set());
+                  setBulkDeleting(false);
+                });
+              }}
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={deleting !== null} onOpenChange={(open) => !open && setDeleting(null)}>
         <AlertDialogContent>
