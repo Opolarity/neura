@@ -1,6 +1,7 @@
 import { SquarePen, Trash, Unplug, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatDateTime } from "@/shared/utils/date";
 import { AttendanceDevice } from "../../types/attendance.types";
@@ -10,6 +11,11 @@ interface DevicesTableProps {
   items: AttendanceDevice[];
   loading: boolean;
   saving: boolean;
+  /** Equipos marcados para desactivar en bloque. */
+  selectedIds: Set<number>;
+  onToggleRow: (id: number, checked: boolean) => void;
+  /** Marca o desmarca todos los activos de esta página. */
+  onToggleAll: (checked: boolean) => void;
   onDetail: (device: AttendanceDevice) => void;
   onEdit: (device: AttendanceDevice) => void;
   onRevoke: (device: AttendanceDevice) => void;
@@ -17,13 +23,36 @@ interface DevicesTableProps {
 }
 
 /** Equipos de marcación: kioscos y relojes de huella, activos primero. */
-export const DevicesTable = ({ items, loading, saving, onDetail, onEdit, onRevoke, onDelete }: DevicesTableProps) => {
-  const colSpan = 6;
+export const DevicesTable = ({
+  items,
+  loading,
+  saving,
+  selectedIds,
+  onToggleRow,
+  onToggleAll,
+  onDetail,
+  onEdit,
+  onRevoke,
+  onDelete,
+}: DevicesTableProps) => {
+  const colSpan = 7;
+  // Solo los activos se pueden marcar: los desactivados ya no marcan.
+  const activos = items.filter((d) => !d.revokedAt);
+  const marcados = activos.filter((d) => selectedIds.has(d.id)).length;
+  const todos = activos.length > 0 && marcados === activos.length;
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
+          <TableHead className="w-10">
+            <Checkbox
+              aria-label="Seleccionar los equipos activos de esta página"
+              disabled={loading || activos.length === 0}
+              checked={todos ? true : marcados > 0 ? "indeterminate" : false}
+              onCheckedChange={(checked) => onToggleAll(checked === true)}
+            />
+          </TableHead>
           <TableHead>Equipo</TableHead>
           <TableHead>Punto</TableHead>
           <TableHead>Último uso</TableHead>
@@ -43,6 +72,14 @@ export const DevicesTable = ({ items, loading, saving, onDetail, onEdit, onRevok
             const activo = !dev.revokedAt;
             return (
               <TableRow key={dev.id}>
+                <TableCell>
+                  <Checkbox
+                    aria-label={`Seleccionar ${dev.name}`}
+                    disabled={!activo}
+                    checked={activo && selectedIds.has(dev.id)}
+                    onCheckedChange={(checked) => onToggleRow(dev.id, checked === true)}
+                  />
+                </TableCell>
                 <TableCell>
                   <div className="font-medium">{dev.name}</div>
                   <div className="text-xs text-muted-foreground">

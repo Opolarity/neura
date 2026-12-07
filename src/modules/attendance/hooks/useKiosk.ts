@@ -47,9 +47,11 @@ const fallo = (message: string): PunchResult => ({
  * El lugar no lo dice el link: en cada marca se manda la ubicación del equipo
  * y el servidor busca el punto de marcación que la acepta.
  *
- * @param linkToken el token del link del kiosco (/asistencia/<token>): si este
- *   equipo no está activado, se activa solo con él y la URL queda en
- *   /asistencia (el token no queda a la vista).
+ * @param linkToken el token del link del kiosco (/asistencia/<token>). Con
+ *   link, manda el link: si este equipo ya es kiosco de esa empresa sigue
+ *   siendo el mismo equipo; si no lo es, o es kiosco de otra empresa (la clave
+ *   se guarda con una sola llave para todo el dominio), queda activado en la
+ *   empresa del link. La URL queda en /asistencia (el token no queda a la vista).
  */
 export const useKiosk = (linkToken?: string) => {
   const navigate = useNavigate();
@@ -73,18 +75,22 @@ export const useKiosk = (linkToken?: string) => {
   useEffect(() => {
     let vigente = true;
     void (async () => {
-      let actual = secret ? await resolveKioskApi(secret) : null;
-      if (!actual && linkToken) {
-        const r = await joinKioskApi(linkToken, kioskDeviceName());
+      let clave = secret;
+      if (linkToken) {
+        // El servidor decide con la clave que ya tiene el equipo: la misma
+        // empresa devuelve la misma clave; otra empresa, una nueva.
+        const r = await joinKioskApi(linkToken, kioskDeviceName(), secret);
         if ("deviceSecret" in r) {
-          saveKioskSecret(r.deviceSecret);
-          actual = await resolveKioskApi(r.deviceSecret);
-          if (vigente) setSecret(r.deviceSecret);
+          clave = r.deviceSecret;
+          if (clave !== secret) saveKioskSecret(clave);
         } else if (vigente) {
+          // Link anulado o falso: si el equipo ya era kiosco, sigue abriendo.
           setJoinError(r.error);
         }
       }
+      const actual = clave ? await resolveKioskApi(clave) : null;
       if (!vigente) return;
+      if (clave !== secret) setSecret(clave);
       setInfo(actual);
       if (linkToken) navigate("/asistencia", { replace: true });
     })();

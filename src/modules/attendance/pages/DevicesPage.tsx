@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import {
   AlertDialog,
@@ -36,10 +36,42 @@ const DevicesPage = () => {
   const [editing, setEditing] = useState<AttendanceDevice | null>(null);
   const [revoking, setRevoking] = useState<AttendanceDevice | null>(null);
   const [deleting, setDeleting] = useState<AttendanceDevice | null>(null);
+  // Selección para desactivar en bloque: solo equipos activos.
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulkRevoking, setBulkRevoking] = useState(false);
+
+  // Al recargar la lista se suelta lo que ya no está activo.
+  useEffect(() => {
+    setSelected((prev) => {
+      const activos = new Set(d.items.filter((x) => !x.revokedAt).map((x) => x.id));
+      const next = new Set([...prev].filter((id) => activos.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [d.items]);
+
+  const toggleRow = (id: number, checked: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const toggleAll = (checked: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      page.pageItems.filter((x) => !x.revokedAt).forEach((x) => (checked ? next.add(x.id) : next.delete(x.id)));
+      return next;
+    });
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-4">
-      <DevicesHeader onEnable={() => setEnableOpen(true)} />
+      <DevicesHeader
+        onEnable={() => setEnableOpen(true)}
+        selectedCount={selected.size}
+        onBulkRevoke={() => setBulkRevoking(true)}
+        saving={d.saving}
+      />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
@@ -47,6 +79,9 @@ const DevicesPage = () => {
             items={page.pageItems}
             loading={d.loading}
             saving={d.saving}
+            selectedIds={selected}
+            onToggleRow={toggleRow}
+            onToggleAll={toggleAll}
             onDetail={setDetail}
             onEdit={setEditing}
             onRevoke={setRevoking}
@@ -108,6 +143,34 @@ const DevicesPage = () => {
               disabled={d.saving}
               onClick={() => {
                 if (revoking) void d.revoke(revoking).then(() => setRevoking(null));
+              }}
+            >
+              Desactivar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={bulkRevoking} onOpenChange={(o) => !o && setBulkRevoking(false)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              ¿Desactivar {selected.size === 1 ? "1 equipo" : `${selected.size} equipos`}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Dejan de marcar y siguen en la lista. Para volver a usarlos hay que habilitarlos otra vez desde cada
+              equipo.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={d.saving}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={d.saving}
+              onClick={() => {
+                void d.revokeMany([...selected]).then((ok) => {
+                  if (ok) setSelected(new Set());
+                  setBulkRevoking(false);
+                });
               }}
             >
               Desactivar
