@@ -1,8 +1,10 @@
 export const fontFamilyMap = {
-  sans: "var(--font-inter)",
+  // SiteFont puede cambiar la fuente base de la tienda (lib/site-theme.ts).
+  sans: "var(--font-site, var(--font-inter))",
   mono: "var(--font-space-grotesk)",
   display: "var(--font-bebas-neue)",
   "open-sans": "var(--font-open-sans)",
+  poppins: "var(--font-poppins)",
 } as const
 
 export type FontFamily = keyof typeof fontFamilyMap
@@ -25,6 +27,7 @@ export const fontWeightsByFamily: Record<FontFamily, number[]> = {
   // Bebas Neue
   display: [400],
   "open-sans": [300, 400, 500, 600, 700, 800],
+  poppins: [300, 400, 500, 600, 700],
 }
 
 /** Como se lee cada peso en el panel. */
@@ -58,4 +61,5 @@ export const fontFamilyOptions: { value: FontFamily; label: string }[] = [
   { value: "sans", label: "Inter" },
   { value: "display", label: "Bebas Neue" },
   { value: "open-sans", label: "Open Sans" },
+  { value: "poppins", label: "Poppins" },
 ]

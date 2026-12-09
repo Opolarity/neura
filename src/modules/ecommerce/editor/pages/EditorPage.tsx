@@ -10,6 +10,8 @@ import { EditorLayout } from "@/modules/ecommerce/editor/components/editor-layou
 import { LocalBackupDialog } from "@/modules/ecommerce/editor/components/session-modals"
 import { type SaveOutcome } from "@/modules/ecommerce/editor/components/session-controller"
 import { useEditorChannel } from "@/modules/ecommerce/editor/hooks/use-editor-channel"
+import { getParameters } from "@/modules/settings/services/Parameters.service"
+import { siteThemeVars } from "@/modules/ecommerce/editor/lib/site-theme"
 import "@/modules/ecommerce/editor/editor.css"
 import {
   saveDraftResult,
@@ -83,6 +85,21 @@ export default function EditorPage() {
   // desde el primer frame, asi que la barra abre con un nombre en vez de con un
   // hueco que se rellena despues.
   const tituloProvisional = pageId === "home" ? "Home" : pageId
+
+  // Los colores y la fuente de la tienda, para que el lienzo se vea como ella.
+  // Si no se pueden leer, el lienzo se queda con los de por defecto.
+  const [siteVars, setSiteVars] = useState<Record<string, string>>({})
+  useEffect(() => {
+    let vigente = true
+    getParameters(["SitePrimaryColor", "SiteSecondaryColor", "SiteFont"])
+      .then((valores) => {
+        if (vigente) setSiteVars(siteThemeVars(valores))
+      })
+      .catch(() => {})
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   const [loadState, setLoadState] = useState<LoadState>("loading")
   const [initialJson, setInitialJson] = useState<string | undefined>(undefined)
@@ -377,6 +394,7 @@ export default function EditorPage() {
       <EditorLayout
         key={slug}
         initialJson={initialJson}
+        siteVars={siteVars}
         // Sube al descartar el borrador y solo recarga el contenido del canvas:
         // los paneles, el zoom y el modo de pantalla se quedan como estaban.
         contentVersion={recargaToken}
