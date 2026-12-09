@@ -40,6 +40,7 @@ import AssignTagsModal, {
   type TagMassiveMode,
 } from "@/modules/ecommerce/components/AssignTagsModal";
 import AssignBrandsModal from "@/modules/ecommerce/components/AssignBrandsModal";
+import SiteColorsModal from "@/modules/ecommerce/components/SiteColorsModal";
 import PromotionalTextModal from "@/modules/ecommerce/components/PromotionalTextModal";
 import SizeImagesModal from "@/modules/ecommerce/components/SizeImagesModal";
 import ShortDescriptionModal from "@/modules/ecommerce/components/DescriptionModal";
@@ -65,6 +66,7 @@ import {
   AlignRight,
   Radio,
   ShieldCheck,
+  Palette,
 } from "lucide-react";
 import ShortDescriptionMayModal from "../components/DescriptionMaYModal";
 import PromotionalImageModal from "../components/PromotionalImage";
@@ -104,6 +106,7 @@ const PromotionalTextPage = () => {
     useState(false);
   const [isAssignTagsOpen, setIsAssignTagsOpen] = useState(false);
   const [isAssignBrandsOpen, setIsAssignBrandsOpen] = useState(false);
+  const [isSiteColorsOpen, setIsSiteColorsOpen] = useState(false);
   // T-596: la pestaña de variaciones trabaja por SKU, así que tiene su propio
   // hook, su propia selección y su propia acción. La de productos no cambia.
   const [isMinimumStockOpen, setIsMinimumStockOpen] = useState(false);
@@ -550,6 +553,15 @@ const PromotionalTextPage = () => {
     <div className="h-full min-h-0 flex flex-col gap-4">
       <MassiveEditHeader>
         <div className="flex gap-2 flex-wrap justify-end">
+          {/* No depende de la selección: cambia la tienda, no los productos. */}
+          <Button
+            variant="outline"
+            className="gap-2"
+            onClick={() => setIsSiteColorsOpen(true)}
+          >
+            <Palette className="w-4 h-4" />
+            Colores de la web
+          </Button>
           {/* T-596 · La acción de la pestaña de variaciones: un valor para
               todas las seleccionadas. Mismo code que el resto de la edición
               masiva. */}
@@ -882,6 +894,10 @@ const PromotionalTextPage = () => {
         onClose={() => setIsAssignBrandsOpen(false)}
         selectedCount={selectedProducts.length}
         onSave={handleSaveBrands}
+      />
+      <SiteColorsModal
+        isOpen={isSiteColorsOpen}
+        onClose={() => setIsSiteColorsOpen(false)}
       />
     </div>
   );

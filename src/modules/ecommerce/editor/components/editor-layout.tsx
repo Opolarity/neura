@@ -405,6 +405,11 @@ interface EditorLayoutProps {
    * Ese contenido entra como pendiente de guardar; ver ContentLoader.
    */
   contentRestored?: boolean
+  /**
+   * ERP: los colores y la fuente propios de la tienda (siteThemeVars). Pisan en
+   * el lienzo a los de .store-canvas (editor.css).
+   */
+  siteVars?: Record<string, string>
 }
 
 export function EditorLayout({
@@ -426,6 +431,7 @@ export function EditorLayout({
   onModalConfigChange,
   contentLoaded = true,
   contentRestored = false,
+  siteVars,
 }: EditorLayoutProps) {
   // Que se esta haciendo ahora mismo contra el servidor. No basta un booleano:
   // los botones dicen cosas distintas segun la accion ("Guardando..." en el de
@@ -903,6 +909,7 @@ export function EditorLayout({
                 popupConfig ? "relative isolate bg-muted" : "bg-background"
               )}
               style={{
+                ...siteVars,
                 // Ancho de navegador real, no el del panel: si la pagina se
                 // estirase al panel, el diseño cambiaria segun el tamaño de la
                 // ventana de quien edita. El popup tambien: su marco se mide
