@@ -19,6 +19,8 @@ interface FranchiseeEntryModalProps {
   loading: boolean;
   /** Se llama al Aceptar, con el code del tenant elegido. */
   onAccept: (tenantReference: string) => void;
+  /** Texto bajo el título; por defecto, el de Stock de franquicias. */
+  description?: string;
 }
 
 /**
@@ -38,6 +40,7 @@ export default function FranchiseeEntryModal({
   franchisees,
   loading,
   onAccept,
+  description = "Elige de qué franquiciado quieres ver el stock de mercadería Overtake.",
 }: FranchiseeEntryModalProps) {
   const navigate = useNavigate();
   const [tempTenant, setTempTenant] = useState("");
@@ -68,10 +71,7 @@ export default function FranchiseeEntryModal({
             <Store className="w-5 h-5" />
             Selecciona un franquiciado
           </DialogTitle>
-          <DialogDescription>
-            Elige de qué franquiciado quieres ver el stock de mercadería
-            Overtake.
-          </DialogDescription>
+          <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">

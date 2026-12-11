@@ -10,7 +10,10 @@ import { formatDateDisplay } from '@/shared/utils/date';
 import { KpiCard } from '../shared/KpiCard';
 import { usePriceRulePerformance } from '../../hooks/usePriceRulePerformance';
 import { useClientPagination } from '../../hooks/useClientPagination';
-import type { PriceRulePerformanceRow } from '../../services/reports.service';
+import type {
+  PriceRulePerformance as PriceRulePerformanceData,
+  PriceRulePerformanceRow,
+} from '../../services/reports.service';
 import type { ReportsFilters } from '../../types/reports.types';
 import {
   getPerformanceCoverage,
@@ -22,6 +25,20 @@ import { isQueryReloading } from '../../utils/queryLoading';
 
 interface Props {
   filters: ReportsFilters;
+}
+
+export interface PriceRulePerformanceViewProps {
+  data: PriceRulePerformanceData | undefined;
+  loading: boolean;
+  /** Al cambiar el filtro quedan los datos anteriores: las tablas lo avisan con el velo. */
+  reloading: boolean;
+  ruleOptions: { value: string; label: string }[];
+  selectedRuleIds: string[];
+  setSelectedRuleIds: (ids: string[]) => void;
+  hasSelection: boolean;
+  /** Rango pedido ("YYYY-MM-DD"), para avisar qué parte cubre el detalle. */
+  startDate: string | null;
+  endDate: string | null;
 }
 
 const n = (v: number) => v.toLocaleString('es-PE');
@@ -36,10 +53,37 @@ export function PriceRulePerformance({ filters }: Props) {
   const { report, ruleOptions, selectedRuleIds, setSelectedRuleIds, hasSelection } =
     usePriceRulePerformance(filters);
 
-  const data = report.data;
-  const loading = report.isLoading;
-  // Al cambiar el filtro quedan los datos anteriores: las tablas lo avisan con el velo.
-  const reloading = isQueryReloading(report);
+  return (
+    <PriceRulePerformanceView
+      data={report.data}
+      loading={report.isLoading}
+      reloading={isQueryReloading(report)}
+      ruleOptions={ruleOptions}
+      selectedRuleIds={selectedRuleIds}
+      setSelectedRuleIds={setSelectedRuleIds}
+      hasSelection={hasSelection}
+      startDate={filters.startDate}
+      endDate={filters.endDate}
+    />
+  );
+}
+
+/**
+ * La sección sin su fuente de datos. S-387: el ERP la usa también con el
+ * reporte de cada franquiciado (Ventas de franquiciados > Reglas de precios),
+ * que llega por la edge function puente con la misma forma.
+ */
+export function PriceRulePerformanceView({
+  data,
+  loading,
+  reloading,
+  ruleOptions,
+  selectedRuleIds,
+  setSelectedRuleIds,
+  hasSelection,
+  startDate,
+  endDate,
+}: PriceRulePerformanceViewProps) {
   const kpis = data?.kpis;
   const rules = data?.rules ?? [];
   // Memoizado: la paginación vuelve a la página 1 cuando cambia el arreglo.
@@ -57,7 +101,7 @@ export function PriceRulePerformance({ filters }: Props) {
       : 'lo que pagaron las unidades en promoción';
   // El detalle por regla existe desde la implementación: si el rango empieza
   // antes se avisa qué parte se cuenta, y si termina antes no hay nada que medir.
-  const coverage = getPerformanceCoverage(data?.tracked_from, filters.startDate, filters.endDate);
+  const coverage = getPerformanceCoverage(data?.tracked_from, startDate, endDate);
   const noCoverage = coverage.kind === 'none';
 
   return (
