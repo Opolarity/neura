@@ -67,7 +67,8 @@ export const ReturnProductsTable = ({
                 {rows.map(({ returnProduct, orderProduct }) => {
                     if (!orderProduct) return null;
                     // T-630: product_discount es un MONTO por unidad, no un porcentaje.
-                    const unitPrice = orderProduct.product_price - orderProduct.product_discount;
+                    const unitPrice = orderProduct.product_price - (orderProduct.product_discount ?? 0);
+                    const max = orderProduct.pending_quantity ?? orderProduct.quantity;
 
                     return (
                         <TableRow key={orderProduct.id}>
@@ -75,7 +76,14 @@ export const ReturnProductsTable = ({
                             <TableCell className="text-muted-foreground text-sm">{orderProduct.terms?.map(t => t.term_name).join(' / ') ?? ''}</TableCell>
                             <TableCell>{orderProduct.sku ?? orderProduct.variations?.sku ?? ''}</TableCell>
                             <TableCell>{formatCurrency(unitPrice)}</TableCell>
-                            <TableCell>{orderProduct.quantity}</TableCell>
+                            <TableCell>
+                                {max}
+                                {max < orderProduct.quantity && (
+                                    <div className="text-xs text-muted-foreground">
+                                        de {orderProduct.quantity} vendidas
+                                    </div>
+                                )}
+                            </TableCell>
                             <TableCell>
                                 {isDVP ? (
                                     <span>{returnProduct?.quantity ?? 0}</span>
@@ -83,11 +91,11 @@ export const ReturnProductsTable = ({
                                     <Input
                                         type="number"
                                         min="0"
-                                        max={orderProduct.quantity}
+                                        max={max}
                                         value={returnProduct?.quantity || 0}
                                         onChange={(e) => {
                                             const val = parseInt(e.target.value) || 0;
-                                            onQuantityChange(orderProduct, Math.min(val, orderProduct.quantity));
+                                            onQuantityChange(orderProduct, Math.min(val, max));
                                         }}
                                         onFocus={(e) => e.target.select()}
                                         className="w-24"

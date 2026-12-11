@@ -32,7 +32,7 @@ export const useReturns = () => {
             setPagination((prev) => ({ ...prev, p_page: currentPage, p_size: currentSize, total }));
         } catch (error: any) {
             console.error('Error loading returns:', error);
-            toastError(error, 'Error al cargar las devoluciones');
+            toastError(error, 'Error al cargar los cambios y devoluciones');
         } finally {
             setLoading(false);
         }

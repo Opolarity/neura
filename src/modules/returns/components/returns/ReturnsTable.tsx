@@ -87,14 +87,14 @@ export const ReturnsTable = ({ returns, loading, formatDate, formatCurrency, sea
                                 <TableCell colSpan={COL_SPAN} className="text-center py-8">
                                     <div className="flex items-center justify-center gap-2">
                                         <Loader2 className="w-4 h-4 animate-spin" />
-                                        Cargando devoluciones...
+                                        Cargando cambios y devoluciones...
                                     </div>
                                 </TableCell>
                             </TableRow>
                         ) : returns.length === 0 ? (
                             <TableRow>
                                 <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
-                                    No se encontraron devoluciones
+                                    No se encontraron cambios ni devoluciones
                                 </TableCell>
                             </TableRow>
                         ) : returns.map((returnItem) => (

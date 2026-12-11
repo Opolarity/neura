@@ -3,12 +3,6 @@ import { Button } from "@/components/ui/button";
 import {
   Loader2,
   ArrowLeft,
-  Plus,
-  Trash2,
-  CreditCard,
-  Paperclip,
-  Upload,
-  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -31,7 +25,8 @@ import { DVPProductsTable } from "../components/returns/DVPProductsTable";
 import { OrderProductsInfoTable } from "../components/returns/OrderProductsInfoTable";
 import { ReturnSummary } from "../components/returns/ReturnSummary";
 import { ReturnSelectionCambio } from "../components/returns/ReturnSelectionCambio";
-import { VoucherPreviewModal } from "@/modules/sales/components/sales/VoucherPreviewModal";
+import { ReturnPaymentsCard } from "../components/returns/ReturnPaymentsCard";
+import { getReturnLabels } from "../utils/returnLabels";
 
 const CreateReturn = () => {
   const navigate = useNavigate();
@@ -44,6 +39,7 @@ const CreateReturn = () => {
     situations,
     documentTypes,
     paymentMethods,
+    businessAccounts,
     selectedOrder,
     selectedReturnType,
     setSelectedReturnType,
@@ -61,18 +57,7 @@ const CreateReturn = () => {
     setShippingCost,
     situationId,
     setSituationId,
-    payments,
-    currentPayment,
-    setCurrentPayment,
-    addPayment,
-    removePayment,
-    voucherFileInputRef,
-    handleVoucherSelect,
-    removeVoucher,
-    voucherModalOpen,
-    setVoucherModalOpen,
-    selectedVoucherPreview,
-    setSelectedVoucherPreview,
+    returnPayments,
     returnProducts,
     exchangeProducts,
     orderSourceType,
@@ -92,11 +77,9 @@ const CreateReturn = () => {
     removeExchangeProduct,
     updateExchangeProduct,
     orderTotal,
-    orderSituationCode,
     orderSituationName,
     calculateReturnTotal,
     calculateExchangeTotal,
-    calculateNetDifference,
     handleSubmit,
   } = useCreateReturn();
 
@@ -111,11 +94,8 @@ const CreateReturn = () => {
   const isDVT = returnTypeCode === "DVT";
   const isDVP = returnTypeCode === "DVP";
   const isCAM = returnTypeCode === "CAM";
-  const netDiff = calculateNetDifference();
-  const showPaymentSection = isDVP
-    ? orderSituationCode.includes("PHY") && Math.abs(netDiff) > 0
-    : Math.abs(netDiff) > 0;
-  const maxPaymentAmount = Math.abs(netDiff);
+  const showPaymentSection = returnPayments.direction !== "none";
+  const labels = getReturnLabels(returnTypeCode);
 
   const currencyFormatter = (amount: number) => formatCurrency(amount);
 
@@ -154,7 +134,7 @@ const CreateReturn = () => {
             >
               <ArrowLeft className="w-5 h-5" />
             </Button>
-            <h1 className="text-2xl font-bold text-foreground">Nueva devolución/cambio</h1>
+            <h1 className="text-2xl font-bold text-foreground">{labels.newTitle}</h1>
           </div>
           <div className="flex gap-4">
             <Button
@@ -166,14 +146,14 @@ const CreateReturn = () => {
             </Button>
             <Button type="submit" form="return-form" disabled={saving}>
               {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Crear Devolución/Cambio
+              {labels.createAction}
             </Button>
           </div>
         </div>
 
         <form id="return-form" onSubmit={handleSubmit} className="space-y-6">
           <div
-            className={`grid gap-6 items-start ${showPaymentSection ? "grid-cols-[700px_1fr]" : "grid-cols-1"}`}
+            className={`grid gap-6 items-start ${showPaymentSection ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}
           >
             <Card>
               <CardHeader>
@@ -225,7 +205,7 @@ const CreateReturn = () => {
                 </div>
 
                 <div>
-                  <Label htmlFor="returnType">Tipo de Devolución/Cambio</Label>
+                  <Label htmlFor="returnType">Tipo</Label>
                   <Select value={selectedReturnType} disabled={true}>
                     <SelectTrigger id="returnType" className="bg-muted">
                       <SelectValue placeholder="Seleccionar tipo" />
@@ -241,7 +221,7 @@ const CreateReturn = () => {
                 </div>
 
                 <div>
-                  <Label>Razón de la Devolución/Cambio *</Label>
+                  <Label>{labels.reason} *</Label>
                   <Textarea
                     value={reason}
                     onChange={(e) => setReason(e.target.value)}
@@ -301,184 +281,11 @@ const CreateReturn = () => {
             </Card>
 
             {showPaymentSection && (
-              <Card>
-                <div className="col-span-2">
-                  {/* Pagos registrados */}
-                  {payments.filter((p) => p.paymentMethodId).length > 0 && (
-                    <div className="space-y-2 mb-3">
-                      <Label className="text-sm font-medium">
-                        Pagos Registrados
-                      </Label>
-                      {payments
-                        .filter((p) => p.paymentMethodId)
-                        .map((p) => {
-                          const method = paymentMethods.find(
-                            (pm) => pm.id.toString() === p.paymentMethodId,
-                          );
-                          return (
-                            <div
-                              key={p.id}
-                              className="flex items-center justify-between p-2 bg-muted/50 rounded-md"
-                            >
-                              <div className="flex items-center gap-2">
-                                <CreditCard className="w-4 h-4 text-muted-foreground" />
-                                <span className="text-sm">
-                                  {method?.name || "Método"}
-                                </span>
-                                <span className="text-sm font-medium">
-                                  {formatCurrency(parseFloat(p.amount) || 0)}
-                                </span>
-                                {p.voucherPreview && (
-                                  <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6"
-                                    onClick={() => {
-                                      setSelectedVoucherPreview(
-                                        p.voucherPreview!,
-                                      );
-                                      setVoucherModalOpen(true);
-                                    }}
-                                    title="Ver comprobante"
-                                  >
-                                    <Paperclip className="w-3 h-3" />
-                                  </Button>
-                                )}
-                              </div>
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="icon"
-                                className="h-6 w-6"
-                                onClick={() => removePayment(p.id)}
-                              >
-                                <Trash2 className="w-3 h-3 text-white" />
-                              </Button>
-                            </div>
-                          );
-                        })}
-                    </div>
-                  )}
-                  {/* Agregar nuevo pago */}
-                  <div className="space-y-2 p-3 border rounded-md bg-muted/30">
-                    <Label className="text-sm font-medium">
-                      Método de Pago *
-                    </Label>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Select
-                        value={currentPayment.paymentMethodId}
-                        onValueChange={(v) =>
-                          setCurrentPayment((prev) => ({
-                            ...prev,
-                            paymentMethodId: v,
-                          }))
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Seleccione método" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {paymentMethods.map((pm) => (
-                            <SelectItem key={pm.id} value={pm.id.toString()}>
-                              {pm.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Input
-                        type="number"
-                        step="0.01"
-                        value={currentPayment.amount}
-                        onChange={(e) => {
-                          const alreadyPaid = payments.reduce(
-                            (sum, p) => sum + (parseFloat(p.amount) || 0),
-                            0,
-                          );
-                          const remaining = maxPaymentAmount - alreadyPaid;
-                          const val = parseFloat(e.target.value);
-                          const clamped =
-                            !isNaN(val) && val > remaining
-                              ? remaining.toFixed(2)
-                              : e.target.value;
-                          setCurrentPayment((prev) => ({
-                            ...prev,
-                            amount: clamped,
-                          }));
-                        }}
-                        max={
-                          maxPaymentAmount -
-                          payments.reduce(
-                            (sum, p) => sum + (parseFloat(p.amount) || 0),
-                            0,
-                          )
-                        }
-                        placeholder="Monto"
-                        onFocus={(e) => e.target.select()}
-                      />
-                    </div>
-                    {/* Voucher preview */}
-                    {currentPayment.voucherPreview && (
-                      <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-md">
-                        <img
-                          src={currentPayment.voucherPreview}
-                          alt="Comprobante"
-                          className="h-10 w-10 object-cover rounded"
-                        />
-                        <span className="text-xs text-muted-foreground flex-1 truncate">
-                          {currentPayment.voucherFile?.name}
-                        </span>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={removeVoucher}
-                        >
-                          <X className="w-3 h-3 text-destructive" />
-                        </Button>
-                      </div>
-                    )}
-                    <input
-                      type="file"
-                      ref={voucherFileInputRef}
-                      className="hidden"
-                      accept="image/*,.pdf"
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) handleVoucherSelect(f);
-                        e.target.value = "";
-                      }}
-                    />
-                    <div className="grid grid-cols-2 gap-2">
-                      <Button
-                        type="button"
-                        variant={
-                          currentPayment.voucherPreview ? "default" : "outline"
-                        }
-                        size="sm"
-                        className="w-full"
-                        onClick={() => voucherFileInputRef.current?.click()}
-                      >
-                        <Upload className="w-4 h-4 mr-1" />
-                        {currentPayment.voucherPreview
-                          ? "Cambiar"
-                          : "Comprobante"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        className="w-full"
-                        onClick={addPayment}
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Agregar
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </Card>
+              <ReturnPaymentsCard
+                state={returnPayments}
+                paymentMethods={paymentMethods}
+                businessAccounts={businessAccounts}
+              />
             )}
           </div>
 
@@ -643,11 +450,6 @@ const CreateReturn = () => {
           />
         </form>
       </div>
-      <VoucherPreviewModal
-        open={voucherModalOpen}
-        onOpenChange={setVoucherModalOpen}
-        voucherSrc={selectedVoucherPreview || ""}
-      />
     </>
   );
 };

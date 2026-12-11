@@ -32,11 +32,14 @@ export const DVPProductsTable = ({
     const isAdded = (product: OrderProduct) =>
         returnProducts.some((p) => p.product_variation_id === product.product_variation_id);
 
+    // El máximo es lo que queda por devolver del pedido, no lo vendido.
+    const getMax = (product: OrderProduct) => product.pending_quantity ?? product.quantity;
+
     const getQty = (product: OrderProduct) => quantities[product.product_variation_id] ?? 1;
 
     const handleQtyChange = (product: OrderProduct, value: string) => {
         const parsed = parseInt(value);
-        const clamped = isNaN(parsed) || parsed < 1 ? 1 : Math.min(parsed, product.quantity);
+        const clamped = isNaN(parsed) || parsed < 1 ? 1 : Math.min(parsed, getMax(product));
         setQuantities((prev) => ({ ...prev, [product.product_variation_id]: clamped }));
     };
 
@@ -60,8 +63,10 @@ export const DVPProductsTable = ({
             <TableBody>
                 {orderProducts.map((product) => {
                     const added = isAdded(product);
+                    const max = getMax(product);
+                    const agotado = max <= 0;
                     // T-630: product_discount es un MONTO por unidad, no un porcentaje.
-                    const unitPrice = product.product_price - product.product_discount;
+                    const unitPrice = product.product_price - (product.product_discount ?? 0);
                     return (
                         <TableRow key={product.id} className={added ? "opacity-50" : ""}>
                             <TableCell>{product.product_name ?? product.variations?.products?.title ?? ""}</TableCell>
@@ -70,24 +75,29 @@ export const DVPProductsTable = ({
                             </TableCell>
                             <TableCell>{product.sku ?? product.variations?.sku ?? ""}</TableCell>
                             <TableCell>{formatCurrency(unitPrice)}</TableCell>
-                            <TableCell>{product.quantity}</TableCell>
+                            <TableCell>
+                                {product.quantity}
+                                {max < product.quantity && (
+                                    <div className="text-xs text-muted-foreground">Pendiente: {max}</div>
+                                )}
+                            </TableCell>
                             <TableCell>
                                 <div className="flex items-center gap-2">
                                     <Input
                                         type="number"
                                         min={1}
-                                        max={product.quantity}
-                                        value={added ? "" : getQty(product)}
+                                        max={max}
+                                        value={added || agotado ? "" : getQty(product)}
                                         onChange={(e) => handleQtyChange(product, e.target.value)}
                                         onFocus={(e) => e.target.select()}
                                         className="w-20"
-                                        disabled={added || isReadOnly}
+                                        disabled={added || agotado || isReadOnly}
                                     />
                                     <Button
                                         type="button"
                                         size="icon"
                                         onClick={() => handleAdd(product)}
-                                        disabled={added || isReadOnly}
+                                        disabled={added || agotado || isReadOnly}
                                     >
                                         <Plus className="w-4 h-4" />
                                     </Button>
