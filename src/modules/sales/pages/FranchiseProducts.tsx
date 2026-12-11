@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  BadgePercent,
   Banknote,
   Boxes,
   ChevronDown,
@@ -508,6 +509,15 @@ const FranchiseProducts = () => {
             >
               <Boxes className="mr-2 h-4 w-4" />
               Inventario
+            </Button>
+          </ComponentPermission>
+          <ComponentPermission codeIn={["franchise_price_rules.list"]}>
+            <Button
+              variant="outline"
+              onClick={() => navigate("/sales/products/franchise/price-rules")}
+            >
+              <BadgePercent className="mr-2 h-4 w-4" />
+              Reglas de precios
             </Button>
           </ComponentPermission>
           {/* Las bandejas que esperan una respuesta de Overtake. El contador va
