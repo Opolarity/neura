@@ -1,22 +1,24 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useUserProfile } from '@/modules/auth';
 import { toast } from "@/shared/hooks/use-toast";
+import { getBusinessAccountIsActiveTrue } from '@/shared/services/service';
 import { returnsService } from '../services/Returns.service';
 import {
     OrderProduct,
     ReturnProduct,
     ExchangeProduct,
-    ReturnPayment,
     DocumentHeader,
+    SavedReturnPayment,
+    PaymentMethodOption,
+    BusinessAccountOption,
 } from '../types/Returns.types';
 import { toastError } from "@/shared/utils/toastError";
+import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
+import { getReturnLabels } from "../utils/returnLabels";
 
-const createEmptyPayment = (): ReturnPayment => ({
-    id: crypto.randomUUID(),
-    paymentMethodId: '',
-    amount: '',
-});
+// Igual que al crear: lo que se devuelve es el precio ya descontado.
+const unitPrice = (p: OrderProduct) => p.product_price - (p.product_discount ?? 0);
 
 export const useEditReturn = () => {
     const navigate = useNavigate();
@@ -26,7 +28,8 @@ export const useEditReturn = () => {
     const [saving, setSaving] = useState(false);
     const [situations, setSituations] = useState<any[]>([]);
     const [documentTypes, setDocumentTypes] = useState<any[]>([]);
-    const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+    const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
+    const [businessAccounts, setBusinessAccounts] = useState<BusinessAccountOption[]>([]);
     const [returnTypes, setReturnTypes] = useState<any[]>([]);
     const [selectedReturnType, setSelectedReturnType] = useState<string>('');
     const [returnTypeCode, setReturnTypeCode] = useState<string>('');
@@ -43,15 +46,12 @@ export const useEditReturn = () => {
     // solo se registra la nota, se acepta o se anula.
     const [franchiseCode, setFranchiseCode] = useState<string | null>(null);
     const isFranchiseReturn = !!franchiseCode;
+    // Consignación: el dinero se liquida con el franquiciado, aquí no hay pagos.
+    const [isConsignment, setIsConsignment] = useState(false);
 
-    // Multiple payments (same pattern as CreateReturn)
-    const [payments, setPayments] = useState<ReturnPayment[]>([]);
-    const [currentPayment, setCurrentPayment] = useState<ReturnPayment>(createEmptyPayment());
-
-    // Voucher modal
-    const voucherFileInputRef = useRef<HTMLInputElement>(null);
-    const [voucherModalOpen, setVoucherModalOpen] = useState(false);
-    const [selectedVoucherPreview, setSelectedVoucherPreview] = useState<string | null>(null);
+    const [savedPayments, setSavedPayments] = useState<SavedReturnPayment[]>([]);
+    // Diferencia de un retorno ya recibido, calculada en la base con sus líneas
+    const [savedNetDifference, setSavedNetDifference] = useState<number | null>(null);
 
     // Form fields
     const [reason, setReason] = useState('');
@@ -59,6 +59,8 @@ export const useEditReturn = () => {
     const [documentNumber, setDocumentNumber] = useState('');
     const [shippingReturn, setShippingReturn] = useState(false);
     const [situationId, setSituationId] = useState('');
+    // Ya aceptada: solo se pueden registrar pagos
+    const [isReceived, setIsReceived] = useState(false);
     const [returnProducts, setReturnProducts] = useState<ReturnProduct[]>([]);
     const [exchangeProducts, setExchangeProducts] = useState<ExchangeProduct[]>([]);
 
@@ -78,6 +80,13 @@ export const useEditReturn = () => {
             const returnProductsMap = new Map(
                 (details.return_products || []).map((rp: any) => [rp.product_variation_id, rp.order_quantity])
             );
+            // Lo pendiente ya descuenta este retorno: aquí se le repone lo suyo.
+            const ownLines: { product_variation_id: number; return_quantity: number; output: boolean }[] =
+                details.return_products || [];
+            const ownQuantity = (variationId: number) =>
+                ownLines
+                    .filter((rp) => !rp.output && rp.product_variation_id === variationId)
+                    .reduce((sum, rp) => sum + rp.return_quantity, 0);
             const orderProductsData: OrderProduct[] = rawOrderProducts.map((p: any) => ({
                 id: p.id,
                 product_variation_id: p.product_variation_id,
@@ -86,6 +95,9 @@ export const useEditReturn = () => {
                 quantity: returnProductsMap.has(p.product_variation_id)
                     ? returnProductsMap.get(p.product_variation_id)
                     : p.quantity,
+                pending_quantity: p.pending_quantity == null
+                    ? undefined
+                    : p.pending_quantity + ownQuantity(p.product_variation_id),
                 product_price: p.product_price,
                 product_discount: p.product_discount ?? 0,
                 terms: p.terms ?? [],
@@ -101,13 +113,14 @@ export const useEditReturn = () => {
 
             const moduleData = await returnsService.getModuleInfo('RTU');
             setModuleId(moduleData.id);
-            const [situationsData, typesData, paymentMethodsData] = await Promise.all([
+            const [situationsData, typesData, paymentMethodsData, businessAccountsData] = await Promise.all([
                 returnsService.getSituations(moduleData.id),
                 returnsService.getTypes(moduleData.id, details.return_type_id),
                 returnsService.getPaymentMethods(
                     false,
                     (details.payment_methods || []).map((pm: { payment_method_id: number }) => pm.payment_method_id),
                 ),
+                getBusinessAccountIsActiveTrue(),
             ]);
 
             const orderSituationCodeValue = details.order_situation?.code || '';
@@ -117,6 +130,8 @@ export const useEditReturn = () => {
                 : (situationsData || []);
 
             setFranchiseCode(details.code ?? null);
+            setIsConsignment(!!details.code || !!details.is_consignment);
+            setIsReceived(details.situation_code === 'PHY');
             setReason(details.reason || '');
             setDocumentType(details.customer_document_type_id?.toString() || '');
             setDocumentNumber(details.customer_document_number);
@@ -131,19 +146,22 @@ export const useEditReturn = () => {
             setSituations(filteredSituations);
             setReturnTypes(typesData || []);
             setPaymentMethods(paymentMethodsData || []);
+            setBusinessAccounts(businessAccountsData || []);
 
             // output=false → prenda que ENTRA (devuelta a tienda)
             // output=true  → prenda que SALE (cambio al cliente)
             // La DVT del franquiciado no devuelve el pedido completo (solo lo que
-            // le quedaba sin vender): se muestran sus propias líneas.
-            if (details.return_type_code === 'DVT' && !details.code) {
+            // le quedaba sin vender) y la de una venta ya devuelta en parte tampoco:
+            // se muestran sus propias líneas. Sin líneas es la anulación de un pedido
+            // con devolución de dinero.
+            if (details.return_type_code === 'DVT' && !details.code && !details.return_products?.length) {
                 const allOrderProducts = orderProductsData?.map((op) => ({
                     product_variation_id: op.product_variation_id,
                     quantity: op.quantity,
                     product_name: op.product_name ?? op.variations?.products?.title ?? '',
                     sku: op.sku ?? op.variations?.sku ?? '',
                     variation_name: op.terms?.map(t => t.term_name).join(' / ') ?? '',
-                    price: op.product_price,
+                    price: unitPrice(op),
                     output: false,
                 })) || [];
                 setReturnProducts(allOrderProducts);
@@ -181,62 +199,25 @@ export const useEditReturn = () => {
                 setExchangeProducts(loadedExchangeProducts);
             }
 
-            // Load existing payments from details
-            if (!details.code && details.payment_methods && details.payment_methods.length > 0) {
-                const loadedPayments: ReturnPayment[] = details.payment_methods.map((pm: any) => ({
-                    id: crypto.randomUUID(),
+            setSavedPayments(
+                (details.payment_methods || []).map((pm: any) => ({
+                    id: pm.id,
                     paymentMethodId: pm.payment_method_id.toString(),
-                    amount: pm.amount.toString(),
-                }));
-                setPayments(loadedPayments);
-            }
+                    businessAccountId: pm.business_account_id?.toString() || '',
+                    amount: Number(pm.amount) || 0,
+                    voucherUrl: pm.voucher_url || undefined,
+                }))
+            );
+            setSavedNetDifference(details.net_difference ?? null);
 
         } catch (error: any) {
             console.error('Error loading return:', error);
-            toastError(error, 'Error al cargar la devolución');
+            toastError(error, 'Error al cargar los datos');
             navigate('/returns');
         } finally {
             setLoading(false);
         }
     };
-
-    const addPayment = useCallback(() => {
-        if (!currentPayment.paymentMethodId || !currentPayment.amount) {
-            toast({ title: 'Seleccione un método de pago y monto', variant: "destructive" });
-            return;
-        }
-        const amount = parseFloat(currentPayment.amount);
-        if (isNaN(amount) || amount <= 0) {
-            toast({ title: 'El monto debe ser mayor a cero', variant: "destructive" });
-            return;
-        }
-        setPayments((prev) => [...prev, { ...currentPayment, id: crypto.randomUUID() }]);
-        setCurrentPayment(createEmptyPayment());
-    }, [currentPayment]);
-
-    const removePayment = useCallback((id: string) => {
-        setPayments((prev) => prev.filter((p) => p.id !== id));
-    }, []);
-
-    const handleVoucherSelect = useCallback((file: File) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setCurrentPayment((prev) => ({
-                ...prev,
-                voucherFile: file,
-                voucherPreview: reader.result as string,
-            }));
-        };
-        reader.readAsDataURL(file);
-    }, []);
-
-    const removeVoucher = useCallback(() => {
-        setCurrentPayment((prev) => ({
-            ...prev,
-            voucherFile: undefined,
-            voucherPreview: undefined,
-        }));
-    }, []);
 
     const addReturnProduct = (orderProduct: OrderProduct, quantity: number = 1) => {
         const existingProduct = returnProducts.find(
@@ -254,7 +235,7 @@ export const useEditReturn = () => {
             product_name: orderProduct.product_name ?? orderProduct.variations?.products?.title ?? '',
             sku: orderProduct.sku ?? orderProduct.variations?.sku ?? '',
             variation_name: orderProduct.terms?.map(t => t.term_name).join(' / ') ?? '',
-            price: orderProduct.product_price,
+            price: unitPrice(orderProduct),
             output: false,
         };
 
@@ -270,8 +251,9 @@ export const useEditReturn = () => {
             op => op.product_variation_id === returnProducts[index].product_variation_id
         );
 
-        if (orderProduct && quantity > orderProduct.quantity) {
-            toast({ title: `La cantidad no puede exceder ${orderProduct.quantity}`, variant: "destructive" });
+        const max = orderProduct?.pending_quantity ?? orderProduct?.quantity;
+        if (max !== undefined && quantity > max) {
+            toast({ title: `La cantidad no puede exceder ${max}`, variant: "destructive" });
             return;
         }
 
@@ -320,9 +302,6 @@ export const useEditReturn = () => {
 
     // ── Totals ────────────────────────────────────────────────────────────────────
     const calculateReturnTotal = () => {
-        if (returnTypeCode === 'DVT' && !isFranchiseReturn) {
-            return orderProducts.reduce((sum, p) => sum + p.product_price * p.quantity, 0);
-        }
         return returnProducts.reduce((sum, p) => sum + p.price * p.quantity, 0);
     };
 
@@ -336,6 +315,26 @@ export const useEditReturn = () => {
         return calculateReturnTotal() - calculateExchangeTotal();
     };
 
+    // Positivo = el cliente paga una diferencia; negativo = se le devuelve dinero.
+    const calculateNetDifference = () => {
+        if (returnTypeCode === 'CAM') {
+            return calculateExchangeTotal() - (calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
+        }
+        return -(calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
+    };
+
+    const currentSituation = situations.find(s => s.id === Number(situationId));
+    const isCancelled = (currentSituation?.code || '').includes('HDN');
+
+    const returnPayments = useReturnPayments({
+        netDifference: isReceived && savedNetDifference !== null
+            ? savedNetDifference
+            : calculateNetDifference(),
+        enabled: !loading && !isCancelled && !isConsignment && returnMovesMoney(returnTypeCode, orderSituationCode),
+        savedPayments,
+        paymentMethods,
+    });
+
     const calculateTotals = () => {
         const returnTotal = calculateReturnTotal();
         const newTotal = calculateExchangeTotal();
@@ -347,6 +346,47 @@ export const useEditReturn = () => {
     };
 
     const handleSave = async () => {
+        const labels = getReturnLabels(returnTypeCode);
+        const paymentsError = returnPayments.getPaymentsError();
+        if (paymentsError) {
+            toast({ title: paymentsError, variant: "destructive" });
+            return;
+        }
+
+        // Return recibido: solo se registran pagos, nada más se envía ni valida
+        if (isReceived) {
+            if (returnPayments.payments.length === 0) {
+                toast({ title: 'No hay pagos nuevos que registrar', variant: "destructive" });
+                return;
+            }
+            setSaving(true);
+            try {
+                await returnsService.updateReturnFull({
+                    return_id: Number(id),
+                    module_code: 'RTU',
+                    payment_methods: await returnPayments.buildPaymentsPayload(),
+                });
+
+                toast({
+                    title: 'Pagos registrados exitosamente',
+                    description: returnPayments.remainingNotice,
+                    variant: "success",
+                });
+                navigate('/returns');
+            } catch (error: any) {
+                console.error('Error registrando pagos:', error);
+                // El mecanismo ya es el correcto — invokeFunction convierte el
+                // contrato 200 + {success:false, error} en FunctionError y
+                // errorMessageOf respeta el mensaje sin filtrarlo cuando el cuerpo
+                // trae code/error_code, que es lo que los SP ahora devuelven. Este
+                // texto es solo el fallback para cuando el error sí es técnico.
+                toastError(error, 'No se pudieron registrar los pagos');
+            } finally {
+                setSaving(false);
+            }
+            return;
+        }
+
         if (returnTypeCode === 'DVP' && returnProducts.length === 0) {
             toast({ title: 'Debe agregar al menos un producto a devolver', variant: "destructive" });
             return;
@@ -376,22 +416,12 @@ export const useEditReturn = () => {
                 ? calculateExchangeTotal() - (productsTotal + (shippingReturn ? shippingCost : 0))
                 : -(productsTotal + (shippingReturn ? shippingCost : 0));
 
-            let allReturnProducts: any[] = [];
-            if (returnTypeCode === 'DVT' && !isFranchiseReturn) {
-                allReturnProducts = orderProducts.map(p => ({
-                    product_variation_id: p.product_variation_id,
-                    quantity: p.quantity,
-                    product_amount: p.product_price,
-                    output: false,
-                }));
-            } else {
-                allReturnProducts = returnProducts.map(p => ({
-                    product_variation_id: p.product_variation_id,
-                    quantity: p.quantity,
-                    product_amount: p.price,
-                    output: false,
-                }));
-            }
+            let allReturnProducts: any[] = returnProducts.map(p => ({
+                product_variation_id: p.product_variation_id,
+                quantity: p.quantity,
+                product_amount: p.price,
+                output: false,
+            }));
 
             if (returnTypeCode === 'CAM' && exchangeProducts.length > 0) {
                 allReturnProducts = [
@@ -406,17 +436,6 @@ export const useEditReturn = () => {
             }
 
             const selectedSituation = situations.find(s => s.id === Number(situationId));
-
-            // Upload vouchers before sending
-            const paymentsWithUrls = await Promise.all(
-                payments.map(async (p) => {
-                    if (p.voucherFile) {
-                        const url = await returnsService.uploadReturnVoucher(p.voucherFile);
-                        return { ...p, voucherUrl: url };
-                    }
-                    return p;
-                })
-            );
 
             const payload = {
                 return_id: Number(id),
@@ -434,17 +453,7 @@ export const useEditReturn = () => {
                 total_refund_amount: totalRefundAmount,
                 total_exchange_difference: totalExchangeDifference,
                 return_products: allReturnProducts,
-                // El signo decide si trg_return_payment_movement crea un
-                // movement OUT (sale dinero) o INC (entra). Enviarlo siempre
-                // positivo hacía que una devolución SUMARA al saldo de la
-                // cuenta en vez de restarlo.
-                // La devolución del franquiciado no lleva pagos (el backend los
-                // rechaza); sus cantidades las ignora el backend.
-                payment_methods: isFranchiseReturn ? [] : paymentsWithUrls.map(p => ({
-                    payment_method_id: Number(p.paymentMethodId),
-                    amount: parseFloat(p.amount) * (totalExchangeDifference < 0 ? -1 : 1),
-                    voucher_url: p.voucherUrl || null,
-                })),
+                payment_methods: await returnPayments.buildPaymentsPayload(),
                 business_account_id: userProfile?.business_account_id || 0,
                 branch_id: userProfile?.branch_id || 1,
                 warehouse_id: userProfile?.branches?.warehouse_id || 1,
@@ -452,18 +461,21 @@ export const useEditReturn = () => {
 
             await returnsService.updateReturnFull(payload);
 
-            toast({ title: 'Devolución actualizada exitosamente', variant: "success" });
+            toast({
+                title: labels.updated,
+                description: returnPayments.remainingNotice,
+                variant: "success",
+            });
             navigate('/returns');
         } catch (error: any) {
             console.error('Error updating return:', error);
-            toastError(error, 'Error al actualizar la devolución');
+            toastError(error, labels.updateError);
         } finally {
             setSaving(false);
         }
     };
 
-    const currentSituation = situations.find(s => s.id === Number(situationId));
-    const isReadOnly = currentSituation?.code === 'PHY' || currentSituation?.code === 'HDN';
+    const isReadOnly = currentSituation?.code === 'PHY' || isCancelled;
     // Cantidades, documento y envío: fijos en las del franquiciado.
     const productsReadOnly = isReadOnly || isFranchiseReturn;
 
@@ -471,6 +483,7 @@ export const useEditReturn = () => {
         loading,
         saving,
         isReadOnly,
+        onlyPayments: isReceived && !isConsignment,
         productsReadOnly,
         isFranchiseReturn,
         franchiseCode,
@@ -498,18 +511,8 @@ export const useEditReturn = () => {
         returnProducts,
         exchangeProducts,
         paymentMethods,
-        payments,
-        currentPayment,
-        setCurrentPayment,
-        addPayment,
-        removePayment,
-        voucherFileInputRef,
-        handleVoucherSelect,
-        removeVoucher,
-        voucherModalOpen,
-        setVoucherModalOpen,
-        selectedVoucherPreview,
-        setSelectedVoucherPreview,
+        businessAccounts,
+        returnPayments,
         addReturnProduct,
         removeReturnProduct,
         updateReturnProductQuantity,

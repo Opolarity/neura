@@ -1,9 +1,9 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserProfile } from "@/modules/auth";
 import { toast } from "@/shared/hooks/use-toast";
 import { returnsService } from "../services/Returns.service";
-import { typesByModuleCode } from "@/shared/services/service";
+import { typesByModuleCode, getBusinessAccountIsActiveTrue } from "@/shared/services/service";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import {
     Order,
@@ -12,18 +12,18 @@ import {
     ExchangeProduct,
     ReturnType,
     Situation,
-    ReturnPayment,
     DocumentHeader,
+    SavedReturnPayment,
+    PaymentMethodOption,
+    BusinessAccountOption,
 } from "../types/Returns.types";
 import { invokeFunction } from "@/integrations/supabase/invokeFunction";
 import { toastError } from "@/shared/utils/toastError";
 import { measure } from "@/lib/rum";
+import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
+import { getReturnLabels } from "../utils/returnLabels";
 
-const createEmptyPayment = (): ReturnPayment => ({
-    id: crypto.randomUUID(),
-    paymentMethodId: "",
-    amount: "",
-});
+const NO_SAVED_PAYMENTS: SavedReturnPayment[] = [];
 
 export const useCreateReturn = () => {
     const navigate = useNavigate();
@@ -34,7 +34,8 @@ export const useCreateReturn = () => {
     const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
     const [situations, setSituations] = useState<Situation[]>([]);
     const [documentTypes, setDocumentTypes] = useState<any[]>([]);
-    const [paymentMethods, setPaymentMethods] = useState<any[]>([]);
+    const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
+    const [businessAccounts, setBusinessAccounts] = useState<BusinessAccountOption[]>([]);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
     const [selectedReturnType, setSelectedReturnType] = useState<string>("");
     const [returnTypeCode, setReturnTypeCode] = useState<string>("");
@@ -54,15 +55,6 @@ export const useCreateReturn = () => {
     const [situationId, setSituationId] = useState("");
     const [returnProducts, setReturnProducts] = useState<ReturnProduct[]>([]);
     const [exchangeProducts, setExchangeProducts] = useState<ExchangeProduct[]>([]);
-
-    // Multiple payment methods (same pattern as CreateSale)
-    const [payments, setPayments] = useState<ReturnPayment[]>([]);
-    const [currentPayment, setCurrentPayment] = useState<ReturnPayment>(createEmptyPayment());
-
-    // Voucher modal
-    const voucherFileInputRef = useRef<HTMLInputElement>(null);
-    const [voucherModalOpen, setVoucherModalOpen] = useState(false);
-    const [selectedVoucherPreview, setSelectedVoucherPreview] = useState<string | null>(null);
 
     // Edge function state (used for both CAM and non-CAM order selection)
     const [orderSourceType, setOrderSourceType] = useState<"orders" | "returns">("orders");
@@ -104,11 +96,12 @@ export const useCreateReturn = () => {
             const moduleData = await returnsService.getModuleInfo("RTU");
             setModuleId(moduleData.id);
 
-            const [typesData, situationsData, docTypesData, paymentMethodsData] = await Promise.all([
+            const [typesData, situationsData, docTypesData, paymentMethodsData, businessAccountsData] = await Promise.all([
                 typesByModuleCode("RTU"),
                 returnsService.getSituations(moduleData.id),
                 returnsService.getDocumentTypes(),
                 returnsService.getPaymentMethods(),
+                getBusinessAccountIsActiveTrue(),
             ]);
 
             setReturnTypes(typesData as ReturnType[]);
@@ -121,6 +114,7 @@ export const useCreateReturn = () => {
             );
             setDocumentTypes(docTypesData);
             setPaymentMethods(paymentMethodsData);
+            setBusinessAccounts(businessAccountsData);
         } catch (error: any) {
             console.error("Error loading data:", error);
             toastError(error, "Error al cargar los datos");
@@ -225,10 +219,16 @@ export const useCreateReturn = () => {
                 product_name: p.product_name,
                 sku: p.sku ?? '',
                 quantity: p.quantity,
+                pending_quantity: p.pending_quantity ?? undefined,
                 product_price: p.product_price,
                 product_discount: p.product_discount ?? 0,
                 terms: p.terms ?? [],
             }));
+            const returnable = orderProductsData.filter((p) => (p.pending_quantity ?? p.quantity) > 0);
+            if (!isFromReturn && returnable.length === 0) {
+                toast({ title: "Esta venta ya no tiene productos por devolver", variant: "destructive" });
+                return;
+            }
 
             setOrderProducts(orderProductsData);
             setDocumentType((header.document_type || selectedOrder.document_type).toString());
@@ -248,16 +248,17 @@ export const useCreateReturn = () => {
             }
 
             if (selectedType?.code === "DVT") {
-                const allProducts: ReturnProduct[] = orderProductsData.map((p) => ({
+                // La total devuelve lo que queda de cada producto.
+                const allProducts: ReturnProduct[] = returnable.map((p) => ({
                     product_variation_id: p.product_variation_id,
-                    quantity: p.quantity,
+                    quantity: p.pending_quantity ?? p.quantity,
                     product_name: p.product_name ?? '',
                     sku: p.sku ?? '',
                     variation_name: p.terms?.map(t => t.term_name).join(' / ') ?? '',
                     // T-630: product_discount es un MONTO por unidad, no un porcentaje.
                     price: p.product_price - p.product_discount,
                     output: false,
-                    maxQuantity: p.quantity,
+                    maxQuantity: p.pending_quantity ?? p.quantity,
                 }));
                 setReturnProducts(allProducts);
             }
@@ -268,45 +269,6 @@ export const useCreateReturn = () => {
             toastError(error, "Error al cargar los productos de la orden");
         }
     };
-
-    // ── Payment methods ────────────────────────────────────────────────────────
-    const addPayment = useCallback(() => {
-        if (!currentPayment.paymentMethodId || !currentPayment.amount) {
-            toast({ title: "Seleccione un método de pago y monto", variant: "destructive" });
-            return;
-        }
-        const amount = parseFloat(currentPayment.amount);
-        if (isNaN(amount) || amount <= 0) {
-            toast({ title: "El monto debe ser mayor a cero", variant: "destructive" });
-            return;
-        }
-        setPayments((prev) => [...prev, { ...currentPayment, id: crypto.randomUUID() }]);
-        setCurrentPayment(createEmptyPayment());
-    }, [currentPayment]);
-
-    const removePayment = useCallback((id: string) => {
-        setPayments((prev) => prev.filter((p) => p.id !== id));
-    }, []);
-
-    const handleVoucherSelect = useCallback((file: File) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-            setCurrentPayment((prev) => ({
-                ...prev,
-                voucherFile: file,
-                voucherPreview: reader.result as string,
-            }));
-        };
-        reader.readAsDataURL(file);
-    }, []);
-
-    const removeVoucher = useCallback(() => {
-        setCurrentPayment((prev) => ({
-            ...prev,
-            voucherFile: undefined,
-            voucherPreview: undefined,
-        }));
-    }, []);
 
     // ── Return products ────────────────────────────────────────────────────────
     const toggleReturnProduct = (product: OrderProduct, quantity: number) => {
@@ -328,7 +290,7 @@ export const useCreateReturn = () => {
                 // T-630: product_discount es un MONTO por unidad, no un porcentaje.
                 price: product.product_price - product.product_discount,
                 output: false,
-                maxQuantity: product.quantity,
+                maxQuantity: product.pending_quantity ?? product.quantity,
             };
 
             if (existing) {
@@ -401,6 +363,13 @@ export const useCreateReturn = () => {
         return -(calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
     };
 
+    const returnPayments = useReturnPayments({
+        netDifference: calculateNetDifference(),
+        enabled: returnMovesMoney(returnTypeCode, orderSituationCode),
+        savedPayments: NO_SAVED_PAYMENTS,
+        paymentMethods,
+    });
+
     const getSelectedSituation = () => {
         return situations.find((s) => s.id === parseInt(situationId));
     };
@@ -408,6 +377,7 @@ export const useCreateReturn = () => {
     // ── Submit ─────────────────────────────────────────────────────────────────
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const labels = getReturnLabels(returnTypeCode);
 
         if (!selectedOrder || !selectedReturnType || !situationId) {
             toast({ title: "Complete todos los campos requeridos", variant: "destructive" });
@@ -415,18 +385,18 @@ export const useCreateReturn = () => {
         }
 
         if (!reason.trim()) {
-            toast({ title: "El motivo de la devolución/cambio es obligatorio", variant: "destructive" });
+            toast({ title: labels.reasonRequired, variant: "destructive" });
             return;
         }
 
-        const validPayments = payments.filter((p) => p.paymentMethodId && p.amount);
-        //if (validPayments.length === 0) {
-        //    toast({ title: "Agregue al menos un método de pago", variant: "destructive" });
-        //    return;
-        //}
-
         if (returnProducts.length === 0) {
             toast({ title: "Debe seleccionar al menos un producto a devolver", variant: "destructive" });
+            return;
+        }
+
+        const paymentsError = returnPayments.getPaymentsError();
+        if (paymentsError) {
+            toast({ title: paymentsError, variant: "destructive" });
             return;
         }
 
@@ -462,24 +432,8 @@ export const useCreateReturn = () => {
 
             const allProducts = [...returnProductsPayload, ...exchangeProductsPayload];
 
-            const getBusinessAccountId = (methodId: string) =>
-                paymentMethods.find((pm) => pm.id === parseInt(methodId))?.business_account_id || null;
-
-            // Upload vouchers before sending
-            const paymentsWithUrls = await Promise.all(
-                validPayments.map(async (p) => {
-                    if (p.voucherFile) {
-                        const url = await returnsService.uploadReturnVoucher(p.voucherFile);
-                        return { ...p, voucherUrl: url };
-                    }
-                    return p;
-                })
-            );
-
-            const netDiff = calculateNetDifference();
-            const paymentSign = netDiff < 0 ? -1 : 1;
-
-            const firstPayment = paymentsWithUrls[0] ?? null;
+            const paymentsPayload = await returnPayments.buildPaymentsPayload();
+            const firstPayment = paymentsPayload[0] ?? null;
 
             const payload = {
                 module_code: "RTU",
@@ -498,14 +452,9 @@ export const useCreateReturn = () => {
                 total_refund_amount: totalRefundAmount,
                 total_exchange_difference: totalExchangeDifference,
                 return_products: allProducts,
-                payment_method_id: firstPayment ? parseInt(firstPayment.paymentMethodId) : null,
-                business_account_id: firstPayment ? getBusinessAccountId(firstPayment.paymentMethodId) : null,
-                payment_methods: paymentsWithUrls.map((p) => ({
-                    payment_method_id: parseInt(p.paymentMethodId),
-                    amount: parseFloat(p.amount) * paymentSign,
-                    business_account_id: getBusinessAccountId(p.paymentMethodId),
-                    voucher_url: p.voucherUrl || null,
-                })),
+                payment_method_id: firstPayment?.payment_method_id ?? null,
+                business_account_id: firstPayment?.business_account_id ?? null,
+                payment_methods: paymentsPayload,
                 branch_id: userProfile?.branch_id || 1,
                 warehouse_id: userProfile?.warehouse_id || 1,
             };
@@ -513,14 +462,18 @@ export const useCreateReturn = () => {
             const data = await returnsService.createReturn(payload);
 
             if (!data?.success) {
-                const errMsg = data?.error || data?.message || "Error al crear la devolución";
+                const errMsg = data?.error || data?.message || labels.createError;
                 const errDetail = data?.detail || data?.hint || data?.details || "";
                 const errCode = data?.code ? ` [${data.code}]` : "";
                 const fullMsg = [errMsg, errDetail].filter(Boolean).join(" — ") + errCode;
                 throw new Error(fullMsg);
             }
 
-            toast({ title: "Devolución/Cambio creado exitosamente", variant: "success" });
+            toast({
+                title: labels.created,
+                description: returnPayments.remainingNotice,
+                variant: "success",
+            });
             navigate("/returns");
           });
         } catch (error) {
@@ -528,7 +481,7 @@ export const useCreateReturn = () => {
             // + un JSON.parse sobre `error.context`, que es un Response y no un
             // string). Eso lo hace ya `invokeFunction`, y el detalle técnico va
             // a consola en vez de al toast.
-            toastError(error, "Error al crear la devolución/cambio");
+            toastError(error, labels.createError);
         } finally {
             setSaving(false);
         }
@@ -543,6 +496,7 @@ export const useCreateReturn = () => {
         situations,
         documentTypes,
         paymentMethods,
+        businessAccounts,
         selectedOrder,
         setSelectedOrder,
         selectedReturnType,
@@ -562,18 +516,7 @@ export const useCreateReturn = () => {
         setShippingCost,
         situationId,
         setSituationId,
-        payments,
-        currentPayment,
-        setCurrentPayment,
-        addPayment,
-        removePayment,
-        voucherFileInputRef,
-        handleVoucherSelect,
-        removeVoucher,
-        voucherModalOpen,
-        setVoucherModalOpen,
-        selectedVoucherPreview,
-        setSelectedVoucherPreview,
+        returnPayments,
         returnProducts,
         exchangeProducts,
         orderSourceType,
@@ -599,7 +542,6 @@ export const useCreateReturn = () => {
         calculateReturnTotal,
         calculateExchangeTotal,
         calculateDifference,
-        calculateNetDifference,
         handleSubmit,
     };
 };

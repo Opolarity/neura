@@ -13,6 +13,8 @@ export interface OrderProduct {
     id: number;
     product_variation_id: number;
     quantity: number;
+    /** Lo que queda por devolver; no viene si se parte de otro cambio. */
+    pending_quantity?: number;
     product_price: number;
     product_discount: number;
     product_name?: string;
@@ -170,7 +172,44 @@ export interface ReturnPayment {
     id: string;
     paymentMethodId: string;
     amount: string;
+    /** Solo si el método no tiene cuenta fija. */
+    businessAccountId?: string;
     voucherFile?: File;
     voucherPreview?: string;
     voucherUrl?: string;
+}
+
+/** Pago que ya está en la base. No se edita ni se vuelve a enviar. */
+export interface SavedReturnPayment {
+    id: number;
+    paymentMethodId: string;
+    businessAccountId: string;
+    /** Con signo: positivo si entró dinero, negativo si salió. */
+    amount: number;
+    voucherUrl?: string;
+}
+
+/**
+ * Hacia dónde va el dinero que falta mover: "collect" si el cliente paga,
+ * "refund" si se le devuelve, "none" si no hay nada pendiente.
+ */
+export type PaymentDirection = "collect" | "refund" | "none";
+
+/** Formato que esperan sp_create_return y sp_update_return. */
+export interface ReturnPaymentPayload {
+    payment_method_id: number;
+    amount: number;
+    business_account_id: number | null;
+    voucher_url: string | null;
+}
+
+export interface PaymentMethodOption {
+    id: number;
+    name: string;
+    business_account_id: number | null;
+}
+
+export interface BusinessAccountOption {
+    id: number;
+    name: string;
 }

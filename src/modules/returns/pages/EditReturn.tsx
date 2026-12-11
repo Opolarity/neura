@@ -24,12 +24,7 @@ import { Switch } from "@/components/ui/switch";
 import {
   Loader2,
   ArrowLeft,
-  Plus,
   Trash2,
-  CreditCard,
-  Paperclip,
-  Upload,
-  X,
 } from "lucide-react";
 import { PageLoader } from "@/shared/components/page-loader";
 import { useEditReturn } from "../hooks/useEditReturn";
@@ -38,7 +33,8 @@ import { ReturnSelectionCambio } from "../components/returns/ReturnSelectionCamb
 import { ReturnSummary } from "../components/returns/ReturnSummary";
 import { DVPProductsTable } from "../components/returns/DVPProductsTable";
 import { OrderProductsInfoTable } from "../components/returns/OrderProductsInfoTable";
-import { VoucherPreviewModal } from "@/modules/sales/components/sales/VoucherPreviewModal";
+import { ReturnPaymentsCard } from "../components/returns/ReturnPaymentsCard";
+import { getReturnLabels } from "../utils/returnLabels";
 
 const EditReturn = () => {
   const navigate = useNavigate();
@@ -50,7 +46,6 @@ const EditReturn = () => {
     returnTypes,
     selectedReturnType,
     returnTypeCode,
-    orderSituationCode,
     orderSituationName,
     orderProducts,
     reason,
@@ -68,18 +63,8 @@ const EditReturn = () => {
     returnProducts,
     exchangeProducts,
     paymentMethods,
-    payments,
-    currentPayment,
-    setCurrentPayment,
-    addPayment,
-    removePayment,
-    voucherFileInputRef,
-    handleVoucherSelect,
-    removeVoucher,
-    voucherModalOpen,
-    setVoucherModalOpen,
-    selectedVoucherPreview,
-    setSelectedVoucherPreview,
+    businessAccounts,
+    returnPayments,
     addReturnProduct,
     removeReturnProduct,
     updateReturnProductQuantity,
@@ -87,6 +72,7 @@ const EditReturn = () => {
     removeExchangeProduct,
     updateExchangeProduct,
     isReadOnly,
+    onlyPayments,
     productsReadOnly,
     isFranchiseReturn,
     franchiseCode,
@@ -98,8 +84,13 @@ const EditReturn = () => {
   } = useEditReturn();
 
   if (loading) {
-    return <PageLoader message="Cargando devolución..." />;
+    return <PageLoader message="Cargando..." />;
   }
+
+  const labels = getReturnLabels(returnTypeCode);
+  const canEditLines = !productsReadOnly && returnTypeCode !== "DVT";
+  const showPayments =
+    returnPayments.direction !== "none" || returnPayments.savedPayments.length > 0;
 
   return (
     <div className="p-6">
@@ -112,10 +103,18 @@ const EditReturn = () => {
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">Editar devolución/cambio</h1>
-            {isFranchiseReturn && (
-              <Badge variant="secondary">Franquiciado · {franchiseCode}</Badge>
+          <div>
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-foreground">{labels.editTitle}</h1>
+              {isFranchiseReturn && (
+                <Badge variant="secondary">Franquiciado · {franchiseCode}</Badge>
+              )}
+            </div>
+            {/* No es descripción: avisa de por qué el formulario está bloqueado. */}
+            {onlyPayments && (
+              <p className="text-sm text-muted-foreground mt-1">
+                {returnTypeCode === "CAM" ? "Cambio aceptado" : "Devolución aceptada"}: solo se pueden registrar pagos
+              </p>
             )}
           </div>
         </div>
@@ -125,7 +124,7 @@ const EditReturn = () => {
           </Button>
           <Button onClick={handleSave} disabled={saving}>
             {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            Guardar Devolución/Cambio
+            Guardar
           </Button>
         </div>
       </div>
@@ -133,7 +132,7 @@ const EditReturn = () => {
       <div className="grid gap-6">
         {/* Top row: payment (left, narrow) + info básica (right) */}
         <div
-          className={`grid gap-6 items-start ${!orderSituationCode.includes("VIR") && !isFranchiseReturn ? "grid-cols-[700px_1fr]" : "grid-cols-1"}`}
+          className={`grid gap-6 items-start ${showPayments ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}
         >
           {/* ── Información Básica ────────────────────────────────────── */}
           <Card>
@@ -186,7 +185,7 @@ const EditReturn = () => {
               </div>
 
               <div>
-                <Label htmlFor="returnType">Tipo de Devolución/Cambio</Label>
+                <Label htmlFor="returnType">Tipo</Label>
                 <Select value={selectedReturnType} disabled={true}>
                   <SelectTrigger id="returnType" className="bg-muted">
                     <SelectValue placeholder="Seleccionar tipo" />
@@ -202,12 +201,12 @@ const EditReturn = () => {
               </div>
 
               <div>
-                <Label htmlFor="reason">Razón de la Devolución/Cambio *</Label>
+                <Label htmlFor="reason">{labels.reason} *</Label>
                 <Textarea
                   id="reason"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  placeholder="Describa el motivo de la devolución/cambio"
+                  placeholder={labels.reasonPlaceholder}
                   disabled={isReadOnly}
                 />
               </div>
@@ -263,168 +262,13 @@ const EditReturn = () => {
             </CardContent>
           </Card>
 
-          {/* ── Métodos de Pago ───────────────────────────────────────── */}
-          {!orderSituationCode.includes("VIR") && !isFranchiseReturn && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Métodos de Pago</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {/* Pagos registrados */}
-                {payments.filter((p) => p.paymentMethodId).length > 0 && (
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">
-                      Pagos Registrados
-                    </Label>
-                    {payments
-                      .filter((p) => p.paymentMethodId)
-                      .map((p) => {
-                        const method = paymentMethods.find(
-                          (pm) => pm.id.toString() === p.paymentMethodId,
-                        );
-                        return (
-                          <div
-                            key={p.id}
-                            className="flex items-center justify-between p-2 bg-muted/50 rounded-md"
-                          >
-                            <div className="flex items-center gap-2">
-                              <CreditCard className="w-4 h-4 text-muted-foreground" />
-                              <span className="text-sm">
-                                {method?.name || "Método"}
-                              </span>
-                              <span className="text-sm font-medium">
-                                {formatCurrency(parseFloat(p.amount) || 0)}
-                              </span>
-                              {p.voucherPreview && (
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-6 w-6"
-                                  onClick={() => {
-                                    setSelectedVoucherPreview(
-                                      p.voucherPreview!,
-                                    );
-                                    setVoucherModalOpen(true);
-                                  }}
-                                  title="Ver comprobante"
-                                >
-                                  <Paperclip className="w-3 h-3" />
-                                </Button>
-                              )}
-                            </div>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              onClick={() => removePayment(p.id)}
-                            >
-                              <Trash2 className="w-3 h-3 text-destructive" />
-                            </Button>
-                          </div>
-                        );
-                      })}
-                  </div>
-                )}
-
-                {/* Agregar nuevo pago */}
-                <div className="space-y-2 p-3 border rounded-md bg-muted/30">
-                  <Label className="text-sm font-medium">Método de Pago</Label>
-                  <Select
-                    value={currentPayment.paymentMethodId}
-                    onValueChange={(v) =>
-                      setCurrentPayment((prev) => ({
-                        ...prev,
-                        paymentMethodId: v,
-                      }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione método" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {paymentMethods.map((pm) => (
-                        <SelectItem key={pm.id} value={pm.id.toString()}>
-                          {pm.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    value={currentPayment.amount}
-                    onChange={(e) =>
-                      setCurrentPayment((prev) => ({
-                        ...prev,
-                        amount: e.target.value,
-                      }))
-                    }
-                    placeholder="Monto"
-                  />
-                  {/* Voucher preview */}
-                  {currentPayment.voucherPreview && (
-                    <div className="flex items-center gap-2 p-2 bg-muted/50 rounded-md">
-                      <img
-                        src={currentPayment.voucherPreview}
-                        alt="Comprobante"
-                        className="h-10 w-10 object-cover rounded"
-                      />
-                      <span className="text-xs text-muted-foreground flex-1 truncate">
-                        {currentPayment.voucherFile?.name}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6"
-                        onClick={removeVoucher}
-                      >
-                        <X className="w-3 h-3 text-destructive" />
-                      </Button>
-                    </div>
-                  )}
-                  <input
-                    type="file"
-                    ref={voucherFileInputRef}
-                    className="hidden"
-                    accept="image/*,.pdf"
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) handleVoucherSelect(f);
-                      e.target.value = "";
-                    }}
-                  />
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      type="button"
-                      variant={
-                        currentPayment.voucherPreview ? "default" : "outline"
-                      }
-                      size="sm"
-                      className="w-full"
-                      onClick={() => voucherFileInputRef.current?.click()}
-                    >
-                      <Upload className="w-4 h-4 mr-1" />
-                      {currentPayment.voucherPreview
-                        ? "Cambiar"
-                        : "Comprobante"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      className="w-full"
-                      onClick={addPayment}
-                    >
-                      <Plus className="w-4 h-4 mr-1" />
-                      Agregar
-                    </Button>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          {/* ── Pagos ─────────────────────────────────────────────────── */}
+          {showPayments && (
+            <ReturnPaymentsCard
+              state={returnPayments}
+              paymentMethods={paymentMethods}
+              businessAccounts={businessAccounts}
+            />
           )}
         </div>
 
@@ -480,7 +324,7 @@ const EditReturn = () => {
                                 <TableHead>Cantidad</TableHead>
                                 <TableHead>Precio Unitario</TableHead>
                                 <TableHead>Total</TableHead>
-                                {!productsReadOnly && (
+                                {canEditLines && (
                                   <TableHead className="text-right">
                                     Acción
                                   </TableHead>
@@ -496,7 +340,7 @@ const EditReturn = () => {
                                   </TableCell>
                                   <TableCell>{product.sku}</TableCell>
                                   <TableCell>
-                                    {productsReadOnly ? (
+                                    {!canEditLines ? (
                                       product.quantity
                                     ) : (
                                       <Input
@@ -521,7 +365,7 @@ const EditReturn = () => {
                                       product.price * product.quantity,
                                     )}
                                   </TableCell>
-                                  {!productsReadOnly && (
+                                  {canEditLines && (
                                     <TableCell className="text-right">
                                       <Button
                                         variant="ghost"
@@ -573,11 +417,6 @@ const EditReturn = () => {
         />
         )}
       </div>
-      <VoucherPreviewModal
-        open={voucherModalOpen}
-        onOpenChange={setVoucherModalOpen}
-        voucherSrc={selectedVoucherPreview || ""}
-      />
     </div>
   );
 };
