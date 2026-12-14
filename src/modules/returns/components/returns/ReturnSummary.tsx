@@ -10,6 +10,13 @@ interface ReturnSummaryProps {
     formatCurrency: (amount: number) => string;
 }
 
+const SummaryRow = ({ label, value, className = "" }: { label: string; value: string; className?: string }) => (
+    <div className={`flex items-baseline justify-between gap-4 ${className}`}>
+        <span>{label}</span>
+        <span className="tabular-nums whitespace-nowrap">{value}</span>
+    </div>
+);
+
 export const ReturnSummary = ({
     isCAM,
     orderTotal = 0,
@@ -27,19 +34,17 @@ export const ReturnSummary = ({
                 <CardHeader>
                     <CardTitle>Resumen de Cambio</CardTitle>
                 </CardHeader>
-                <CardContent>
-                    <div className="space-y-2 text-right">
-                        <p>Total Productos Devueltos: {formatCurrency(calculateReturnTotal())}</p>
-                        {shippingReturn && (
-                            <p>Costo de envío a devolver: {formatCurrency(shippingCost)}</p>
-                        )}
-                        <p>Total Productos Cambio: {formatCurrency(calculateExchangeTotal())}</p>
-                        <p className={`text-lg font-bold ${camDifference < 0 ? 'text-destructive' : camDifference > 0 ? 'text-success' : ''}`}>
-                            {camDifference < 0
-                                ? `A Reembolsar: ${formatCurrency(camDifference)}`
-                                : `Diferencia a Pagar: ${formatCurrency(camDifference)}`}
-                        </p>
-                    </div>
+                <CardContent className="space-y-2 text-sm">
+                    <SummaryRow label="Total productos devueltos" value={formatCurrency(calculateReturnTotal())} />
+                    {shippingReturn && (
+                        <SummaryRow label="Costo de envío a devolver" value={formatCurrency(shippingCost)} />
+                    )}
+                    <SummaryRow label="Total productos cambio" value={formatCurrency(calculateExchangeTotal())} />
+                    <SummaryRow
+                        label={camDifference < 0 ? "A reembolsar" : "Diferencia a pagar"}
+                        value={formatCurrency(camDifference)}
+                        className={`border-t pt-2 text-base font-bold ${camDifference < 0 ? 'text-destructive' : camDifference > 0 ? 'text-success' : ''}`}
+                    />
                 </CardContent>
             </Card>
         );
@@ -54,21 +59,23 @@ export const ReturnSummary = ({
             <CardHeader>
                 <CardTitle>Resumen de Devolución</CardTitle>
             </CardHeader>
-            <CardContent>
-                <div className="space-y-2 text-right">
-                    <p>Total productos a devolver: {formatCurrency(productsTotal)}</p>
-                    {shippingReturn && (
-                        <p>Costo de envío a devolver: {formatCurrency(shippingCost)}</p>
-                    )}
-                    <p className="text-lg font-bold text-destructive">
-                        Total a reembolsar: {formatCurrency(-refundWithShipping)}
-                    </p>
-                    {orderTotal > 0 && (
-                        <p className="text-muted-foreground text-sm">
-                            Diferencia con la orden: {formatCurrency(orderDifference)}
-                        </p>
-                    )}
-                </div>
+            <CardContent className="space-y-2 text-sm">
+                <SummaryRow label="Total productos a devolver" value={formatCurrency(productsTotal)} />
+                {shippingReturn && (
+                    <SummaryRow label="Costo de envío a devolver" value={formatCurrency(shippingCost)} />
+                )}
+                <SummaryRow
+                    label="Total a reembolsar"
+                    value={formatCurrency(-refundWithShipping)}
+                    className="border-t pt-2 text-base font-bold text-destructive"
+                />
+                {orderTotal > 0 && (
+                    <SummaryRow
+                        label="Diferencia con la orden"
+                        value={formatCurrency(orderDifference)}
+                        className="text-muted-foreground"
+                    />
+                )}
             </CardContent>
         </Card>
     );

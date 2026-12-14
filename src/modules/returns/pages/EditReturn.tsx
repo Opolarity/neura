@@ -92,6 +92,8 @@ const EditReturn = () => {
   const showPayments =
     returnPayments.direction !== "none" || returnPayments.savedPayments.length > 0;
 
+  const hasSidebar = !isFranchiseReturn || showPayments;
+
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -129,31 +131,43 @@ const EditReturn = () => {
         </div>
       </div>
 
-      <div className="grid gap-6">
-        {/* Top row: payment (left, narrow) + info básica (right) */}
-        <div
-          className={`grid gap-6 items-start ${showPayments ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}
-        >
+      <div
+        className={`grid gap-6 items-start ${hasSidebar ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}
+      >
+        <div className="space-y-6 min-w-0">
           {/* ── Información Básica ────────────────────────────────────── */}
           <Card>
             <CardHeader>
               <CardTitle>Información del Cliente</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <Label>ID de Orden</Label>
-                  <Input value={`#${displayOrderId}` || ""} disabled />
+                  <Input value={`#${displayOrderId}`} disabled />
                 </div>
-
-                <div className="flex flex-col gap-1">
-                  <Label>
-                    Estado de orden al momento de retorno
-                  </Label>
+                <div>
+                  <Label title="Estado de la orden al momento del retorno">Estado de la orden</Label>
                   <Input value={orderSituationName || "—"} disabled />
                 </div>
+                <div>
+                  <Label htmlFor="returnType">Tipo</Label>
+                  <Select value={selectedReturnType} disabled={true}>
+                    <SelectTrigger id="returnType" className="bg-muted">
+                      <SelectValue placeholder="Seleccionar tipo" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {returnTypes.map((type) => (
+                        <SelectItem key={type.id} value={type.id.toString()}>
+                          {type.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div>
                   <Label htmlFor="documentType">Tipo de Documento</Label>
                   <Select
@@ -182,22 +196,28 @@ const EditReturn = () => {
                     disabled={productsReadOnly}
                   />
                 </div>
-              </div>
-
-              <div>
-                <Label htmlFor="returnType">Tipo</Label>
-                <Select value={selectedReturnType} disabled={true}>
-                  <SelectTrigger id="returnType" className="bg-muted">
-                    <SelectValue placeholder="Seleccionar tipo" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {returnTypes.map((type) => (
-                      <SelectItem key={type.id} value={type.id.toString()}>
-                        {type.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <div>
+                  <Label htmlFor="situation">Situación *</Label>
+                  <Select
+                    value={situationId}
+                    onValueChange={setSituationId}
+                    disabled={isReadOnly}
+                  >
+                    <SelectTrigger id="situation">
+                      <SelectValue placeholder="Seleccionar situación" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {situations.map((situation) => (
+                        <SelectItem
+                          key={situation.id}
+                          value={situation.id.toString()}
+                        >
+                          {situation.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
               <div>
@@ -211,30 +231,7 @@ const EditReturn = () => {
                 />
               </div>
 
-              <div>
-                <Label htmlFor="situation">Situación *</Label>
-                <Select
-                  value={situationId}
-                  onValueChange={setSituationId}
-                  disabled={isReadOnly}
-                >
-                  <SelectTrigger id="situation">
-                    <SelectValue placeholder="Seleccionar situación" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {situations.map((situation) => (
-                      <SelectItem
-                        key={situation.id}
-                        value={situation.id.toString()}
-                      >
-                        {situation.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex items-center justify-between p-4 border rounded-lg">
+              <div className="flex flex-wrap items-center justify-between gap-4 p-4 border rounded-lg">
                 <div className="flex items-center space-x-2">
                   <Switch
                     id="shippingReturn"
@@ -262,159 +259,163 @@ const EditReturn = () => {
             </CardContent>
           </Card>
 
-          {/* ── Pagos ─────────────────────────────────────────────────── */}
-          {showPayments && (
-            <ReturnPaymentsCard
-              state={returnPayments}
-              paymentMethods={paymentMethods}
-              businessAccounts={businessAccounts}
+          {/* ── Productos a Devolver ─────────────────────────────────────── */}
+          {(returnTypeCode === "DVT" ||
+            returnTypeCode === "DVP" ||
+            returnTypeCode === "CAM") && (
+            <Card>
+              <CardContent className="pt-6 space-y-6">
+                <div className="space-y-4">
+                  {(returnTypeCode === "DVT" ||
+                    returnTypeCode === "DVP" ||
+                    returnTypeCode === "CAM") && (
+                    <>
+                      {isFranchiseReturn ? (
+                        <p className="text-sm text-muted-foreground">
+                          Devolución registrada por el franquiciado. Las cantidades solo
+                          se cambian desde su sistema; aquí se registra la nota y se
+                          acepta o se anula.
+                        </p>
+                      ) : (
+                      <div>
+                        <Label>Productos de la Orden</Label>
+                        <div className="mt-2">
+                          {returnTypeCode === "DVT" ? (
+                            <OrderProductsInfoTable
+                              orderProducts={orderProducts}
+                              formatCurrency={formatCurrency}
+                            />
+                          ) : (
+                            <DVPProductsTable
+                              orderProducts={orderProducts}
+                              returnProducts={returnProducts}
+                              onAddProduct={addReturnProduct}
+                              formatCurrency={formatCurrency}
+                              isReadOnly={isReadOnly}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      )}
+
+                      {returnProducts.length > 0 && (
+                        <div>
+                          <Label>Productos Seleccionados</Label>
+                          <div className="border rounded-lg mt-2">
+                            <Table>
+                              <TableHeader className="[&_th]:whitespace-nowrap">
+                                <TableRow>
+                                  <TableHead>Producto</TableHead>
+                                  <TableHead>Variación</TableHead>
+                                  <TableHead>SKU</TableHead>
+                                  <TableHead>Cantidad</TableHead>
+                                  <TableHead>Precio Unitario</TableHead>
+                                  <TableHead>Total</TableHead>
+                                  {canEditLines && (
+                                    <TableHead className="text-right">
+                                      Acción
+                                    </TableHead>
+                                  )}
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {returnProducts.map((product, index) => (
+                                  <TableRow key={index}>
+                                    <TableCell className="min-w-[200px]">{product.product_name}</TableCell>
+                                    <TableCell className="text-muted-foreground text-sm">
+                                      {product.variation_name ?? ""}
+                                    </TableCell>
+                                    <TableCell>{product.sku}</TableCell>
+                                    <TableCell>
+                                      {!canEditLines ? (
+                                        product.quantity
+                                      ) : (
+                                        <Input
+                                          type="number"
+                                          min="1"
+                                          value={product.quantity}
+                                          onChange={(e) =>
+                                            updateReturnProductQuantity(
+                                              index,
+                                              Number(e.target.value),
+                                            )
+                                          }
+                                          className="w-20"
+                                        />
+                                      )}
+                                    </TableCell>
+                                    <TableCell>
+                                      {formatCurrency(product.price)}
+                                    </TableCell>
+                                    <TableCell>
+                                      {formatCurrency(
+                                        product.price * product.quantity,
+                                      )}
+                                    </TableCell>
+                                    {canEditLines && (
+                                      <TableCell className="text-right">
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          onClick={() =>
+                                            removeReturnProduct(index)
+                                          }
+                                        >
+                                          <Trash2 className="w-4 h-4 text-destructive" />
+                                        </Button>
+                                      </TableCell>
+                                    )}
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ── Productos de Cambio ──────────────────────────────────────── */}
+          {returnTypeCode === "CAM" && (
+            <ReturnSelectionCambio
+              exchangeProducts={exchangeProducts}
+              returnProducts={returnProducts}
+              onAddExchangeProduct={addExchangeProduct}
+              onUpdateProduct={updateExchangeProduct}
+              onRemoveProduct={removeExchangeProduct}
+              formatCurrency={formatCurrency}
+              isReadOnly={isReadOnly}
             />
           )}
         </div>
 
-        {/* ── Productos a Devolver ─────────────────────────────────────── */}
-        {(returnTypeCode === "DVT" ||
-          returnTypeCode === "DVP" ||
-          returnTypeCode === "CAM") && (
-          <Card>
-            <CardContent className="pt-6 space-y-6">
-              <div className="space-y-4">
-                {(returnTypeCode === "DVT" ||
-                  returnTypeCode === "DVP" ||
-                  returnTypeCode === "CAM") && (
-                  <>
-                    {isFranchiseReturn ? (
-                      <p className="text-sm text-muted-foreground">
-                        Devolución registrada por el franquiciado. Las cantidades solo
-                        se cambian desde su sistema; aquí se registra la nota y se
-                        acepta o se anula.
-                      </p>
-                    ) : (
-                    <div>
-                      <Label>Productos de la Orden</Label>
-                      <div className="mt-2">
-                        {returnTypeCode === "DVT" ? (
-                          <OrderProductsInfoTable
-                            orderProducts={orderProducts}
-                            formatCurrency={formatCurrency}
-                          />
-                        ) : (
-                          <DVPProductsTable
-                            orderProducts={orderProducts}
-                            returnProducts={returnProducts}
-                            onAddProduct={addReturnProduct}
-                            formatCurrency={formatCurrency}
-                            isReadOnly={isReadOnly}
-                          />
-                        )}
-                      </div>
-                    </div>
-                    )}
+        {/* Columna lateral: lo que resulta de la operación y cómo se paga */}
+        {hasSidebar && (
+          <div className="space-y-6">
+            {!isFranchiseReturn && (
+              <ReturnSummary
+                isCAM={returnTypeCode === "CAM"}
+                orderTotal={orderTotal}
+                calculateReturnTotal={calculateReturnTotal}
+                calculateExchangeTotal={calculateExchangeTotal}
+                shippingReturn={shippingReturn}
+                shippingCost={shippingCost}
+                formatCurrency={formatCurrency}
+              />
+            )}
 
-                    {returnProducts.length > 0 && (
-                      <div>
-                        <Label>Productos Seleccionados</Label>
-                        <div className="border rounded-lg mt-2">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead>Producto</TableHead>
-                                <TableHead>Variación</TableHead>
-                                <TableHead>SKU</TableHead>
-                                <TableHead>Cantidad</TableHead>
-                                <TableHead>Precio Unitario</TableHead>
-                                <TableHead>Total</TableHead>
-                                {canEditLines && (
-                                  <TableHead className="text-right">
-                                    Acción
-                                  </TableHead>
-                                )}
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {returnProducts.map((product, index) => (
-                                <TableRow key={index}>
-                                  <TableCell>{product.product_name}</TableCell>
-                                  <TableCell className="text-muted-foreground text-sm">
-                                    {product.variation_name ?? ""}
-                                  </TableCell>
-                                  <TableCell>{product.sku}</TableCell>
-                                  <TableCell>
-                                    {!canEditLines ? (
-                                      product.quantity
-                                    ) : (
-                                      <Input
-                                        type="number"
-                                        min="1"
-                                        value={product.quantity}
-                                        onChange={(e) =>
-                                          updateReturnProductQuantity(
-                                            index,
-                                            Number(e.target.value),
-                                          )
-                                        }
-                                        className="w-20"
-                                      />
-                                    )}
-                                  </TableCell>
-                                  <TableCell>
-                                    {formatCurrency(product.price)}
-                                  </TableCell>
-                                  <TableCell>
-                                    {formatCurrency(
-                                      product.price * product.quantity,
-                                    )}
-                                  </TableCell>
-                                  {canEditLines && (
-                                    <TableCell className="text-right">
-                                      <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                          removeReturnProduct(index)
-                                        }
-                                      >
-                                        <Trash2 className="w-4 h-4 text-destructive" />
-                                      </Button>
-                                    </TableCell>
-                                  )}
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* ── Productos de Cambio ──────────────────────────────────────── */}
-        {returnTypeCode === "CAM" && (
-          <ReturnSelectionCambio
-            exchangeProducts={exchangeProducts}
-            returnProducts={returnProducts}
-            onAddExchangeProduct={addExchangeProduct}
-            onUpdateProduct={updateExchangeProduct}
-            onRemoveProduct={removeExchangeProduct}
-            formatCurrency={formatCurrency}
-            isReadOnly={isReadOnly}
-          />
-        )}
-
-        {!isFranchiseReturn && (
-        <ReturnSummary
-          isCAM={returnTypeCode === "CAM"}
-          orderTotal={orderTotal}
-          calculateReturnTotal={calculateReturnTotal}
-          calculateExchangeTotal={calculateExchangeTotal}
-          shippingReturn={shippingReturn}
-          shippingCost={shippingCost}
-          formatCurrency={formatCurrency}
-        />
+            {showPayments && (
+              <ReturnPaymentsCard
+                state={returnPayments}
+                paymentMethods={paymentMethods}
+                businessAccounts={businessAccounts}
+              />
+            )}
+          </div>
         )}
       </div>
     </div>
