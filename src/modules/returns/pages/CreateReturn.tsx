@@ -151,30 +151,44 @@ const CreateReturn = () => {
           </div>
         </div>
 
-        <form id="return-form" onSubmit={handleSubmit} className="space-y-6">
-          <div
-            className={`grid gap-6 items-start ${showPaymentSection ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""}`}
-          >
+        <form
+          id="return-form"
+          onSubmit={handleSubmit}
+          className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_360px]"
+        >
+          <div className="space-y-6 min-w-0">
             <Card>
               <CardHeader>
                 <CardTitle>Información Básica</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <Label>ID de Orden</Label>
                     <Input value={selectedOrder?.id || ""} disabled />
                   </div>
-
-                  <div className="flex flex-col gap-1">
-                    <Label>
-                      Estado de orden al momento de retorno
-                    </Label>
+                  <div>
+                    <Label title="Estado de la orden al momento del retorno">Estado de la orden</Label>
                     <Input value={orderSituationName || "—"} disabled />
+                  </div>
+                  <div>
+                    <Label htmlFor="returnType">Tipo</Label>
+                    <Select value={selectedReturnType} disabled={true}>
+                      <SelectTrigger id="returnType" className="bg-muted">
+                        <SelectValue placeholder="Seleccionar tipo" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {returnTypes.map((type) => (
+                          <SelectItem key={type.id} value={type.id.toString()}>
+                            {type.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-3">
                   <div>
                     <Label>Tipo de Documento</Label>
                     <Select
@@ -202,22 +216,28 @@ const CreateReturn = () => {
                       required
                     />
                   </div>
-                </div>
-
-                <div>
-                  <Label htmlFor="returnType">Tipo</Label>
-                  <Select value={selectedReturnType} disabled={true}>
-                    <SelectTrigger id="returnType" className="bg-muted">
-                      <SelectValue placeholder="Seleccionar tipo" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {returnTypes.map((type) => (
-                        <SelectItem key={type.id} value={type.id.toString()}>
-                          {type.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div>
+                    <Label>Situación *</Label>
+                    <Select
+                      value={situationId}
+                      onValueChange={setSituationId}
+                      required
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Seleccione la situación" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {situations.map((situation) => (
+                          <SelectItem
+                            key={situation.id}
+                            value={situation.id.toString()}
+                          >
+                            {situation.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
 
                 <div>
@@ -230,30 +250,7 @@ const CreateReturn = () => {
                   />
                 </div>
 
-                <div>
-                  <Label>Situación *</Label>
-                  <Select
-                    value={situationId}
-                    onValueChange={setSituationId}
-                    required
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccione la situación" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {situations.map((situation) => (
-                        <SelectItem
-                          key={situation.id}
-                          value={situation.id.toString()}
-                        >
-                          {situation.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex items-center justify-between p-4 border rounded-lg">
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 border rounded-lg">
                   <div className="flex items-center space-x-2">
                     <Switch
                       checked={shippingReturn}
@@ -280,6 +277,169 @@ const CreateReturn = () => {
               </CardContent>
             </Card>
 
+            {isDVP ? (
+              <Card>
+                <CardContent className="pt-6 space-y-6">
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos de la Orden
+                    </p>
+                    <DVPProductsTable
+                      orderProducts={orderProducts}
+                      returnProducts={returnProducts}
+                      onAddProduct={toggleReturnProduct}
+                      formatCurrency={currencyFormatter}
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos a Devolver
+                    </p>
+                    <ReturnProductsTable
+                      orderProducts={orderProducts}
+                      returnProducts={returnProducts}
+                      onQuantityChange={toggleReturnProduct}
+                      isDVT={false}
+                      isDVP
+                      onRemoveProduct={removeReturnProduct}
+                      formatCurrency={currencyFormatter}
+                    />
+                    {returnProducts.length > 0 && (
+                      <div className="mt-4 text-right">
+                        <p className="text-lg font-bold">
+                          Total a Devolver:{" "}
+                          {formatCurrency(calculateReturnTotal())}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ) : isDVT ? (
+              <Card>
+                <CardContent className="pt-6 space-y-6">
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos de la Orden
+                    </p>
+                    <OrderProductsInfoTable
+                      orderProducts={orderProducts}
+                      formatCurrency={currencyFormatter}
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos a Devolver
+                      <span className="text-sm font-normal text-muted-foreground ml-2">
+                        (Devolución Total - Todos los productos)
+                      </span>
+                    </p>
+                    <ReturnProductsTable
+                      orderProducts={orderProducts}
+                      returnProducts={returnProducts}
+                      onQuantityChange={toggleReturnProduct}
+                      isDVT={true}
+                      formatCurrency={currencyFormatter}
+                    />
+                    <div className="mt-4 text-right">
+                      <p className="text-lg font-bold">
+                        Total a Devolver: {formatCurrency(calculateReturnTotal())}
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : isCAM ? (
+              <Card>
+                <CardContent className="pt-6 space-y-6">
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos de la Orden
+                    </p>
+                    <DVPProductsTable
+                      orderProducts={orderProducts}
+                      returnProducts={returnProducts}
+                      onAddProduct={toggleReturnProduct}
+                      formatCurrency={currencyFormatter}
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos a Devolver
+                    </p>
+                    <ReturnProductsTable
+                      orderProducts={orderProducts}
+                      returnProducts={returnProducts}
+                      onQuantityChange={toggleReturnProduct}
+                      isDVT={false}
+                      isDVP
+                      onRemoveProduct={removeReturnProduct}
+                      formatCurrency={currencyFormatter}
+                    />
+                    {returnProducts.length > 0 && (
+                      <div className="mt-4 text-right">
+                        <p className="text-lg font-bold">
+                          Total a Devolver:{" "}
+                          {formatCurrency(calculateReturnTotal())}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-base font-semibold mb-3">
+                      Productos de Cambio (Salida)
+                    </p>
+                    <ReturnSelectionCambio
+                      exchangeProducts={exchangeProducts}
+                      returnProducts={returnProducts}
+                      onAddExchangeProduct={addExchangeProduct}
+                      onUpdateProduct={updateExchangeProduct}
+                      onRemoveProduct={removeExchangeProduct}
+                      formatCurrency={currencyFormatter}
+                      embeddedMode
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Productos a Devolver</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ReturnProductsTable
+                    orderProducts={orderProducts}
+                    returnProducts={returnProducts}
+                    onQuantityChange={toggleReturnProduct}
+                    isDVT={false}
+                    formatCurrency={currencyFormatter}
+                  />
+                  <div className="mt-4 text-right">
+                    <p className="text-lg font-bold">
+                      Total a Devolver: {formatCurrency(calculateReturnTotal())}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+
+          {/* Columna lateral: lo que resulta de la operación y cómo se paga */}
+          <div className="space-y-6">
+            <ReturnSummary
+              isCAM={isCAM}
+              orderTotal={orderTotal}
+              calculateReturnTotal={calculateReturnTotal}
+              calculateExchangeTotal={calculateExchangeTotal}
+              shippingReturn={shippingReturn}
+              shippingCost={shippingCost}
+              formatCurrency={currencyFormatter}
+            />
+
             {showPaymentSection && (
               <ReturnPaymentsCard
                 state={returnPayments}
@@ -288,166 +448,6 @@ const CreateReturn = () => {
               />
             )}
           </div>
-
-          {isDVP ? (
-            <Card>
-              <CardContent className="pt-6 space-y-6">
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos de la Orden
-                  </p>
-                  <DVPProductsTable
-                    orderProducts={orderProducts}
-                    returnProducts={returnProducts}
-                    onAddProduct={toggleReturnProduct}
-                    formatCurrency={currencyFormatter}
-                  />
-                </div>
-
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos a Devolver
-                  </p>
-                  <ReturnProductsTable
-                    orderProducts={orderProducts}
-                    returnProducts={returnProducts}
-                    onQuantityChange={toggleReturnProduct}
-                    isDVT={false}
-                    isDVP
-                    onRemoveProduct={removeReturnProduct}
-                    formatCurrency={currencyFormatter}
-                  />
-                  {returnProducts.length > 0 && (
-                    <div className="mt-4 text-right">
-                      <p className="text-lg font-bold">
-                        Total a Devolver:{" "}
-                        {formatCurrency(calculateReturnTotal())}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ) : isDVT ? (
-            <Card>
-              <CardContent className="pt-6 space-y-6">
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos de la Orden
-                  </p>
-                  <OrderProductsInfoTable
-                    orderProducts={orderProducts}
-                    formatCurrency={currencyFormatter}
-                  />
-                </div>
-
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos a Devolver
-                    <span className="text-sm font-normal text-muted-foreground ml-2">
-                      (Devolución Total - Todos los productos)
-                    </span>
-                  </p>
-                  <ReturnProductsTable
-                    orderProducts={orderProducts}
-                    returnProducts={returnProducts}
-                    onQuantityChange={toggleReturnProduct}
-                    isDVT={true}
-                    formatCurrency={currencyFormatter}
-                  />
-                  <div className="mt-4 text-right">
-                    <p className="text-lg font-bold">
-                      Total a Devolver: {formatCurrency(calculateReturnTotal())}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ) : isCAM ? (
-            <Card>
-              <CardContent className="pt-6 space-y-6">
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos de la Orden
-                  </p>
-                  <DVPProductsTable
-                    orderProducts={orderProducts}
-                    returnProducts={returnProducts}
-                    onAddProduct={toggleReturnProduct}
-                    formatCurrency={currencyFormatter}
-                  />
-                </div>
-
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos a Devolver
-                  </p>
-                  <ReturnProductsTable
-                    orderProducts={orderProducts}
-                    returnProducts={returnProducts}
-                    onQuantityChange={toggleReturnProduct}
-                    isDVT={false}
-                    isDVP
-                    onRemoveProduct={removeReturnProduct}
-                    formatCurrency={currencyFormatter}
-                  />
-                  {returnProducts.length > 0 && (
-                    <div className="mt-4 text-right">
-                      <p className="text-lg font-bold">
-                        Total a Devolver:{" "}
-                        {formatCurrency(calculateReturnTotal())}
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <p className="text-base font-semibold mb-3">
-                    Productos de Cambio (Salida)
-                  </p>
-                  <ReturnSelectionCambio
-                    exchangeProducts={exchangeProducts}
-                    returnProducts={returnProducts}
-                    onAddExchangeProduct={addExchangeProduct}
-                    onUpdateProduct={updateExchangeProduct}
-                    onRemoveProduct={removeExchangeProduct}
-                    formatCurrency={currencyFormatter}
-                    embeddedMode
-                  />
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Productos a Devolver</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ReturnProductsTable
-                  orderProducts={orderProducts}
-                  returnProducts={returnProducts}
-                  onQuantityChange={toggleReturnProduct}
-                  isDVT={false}
-                  formatCurrency={currencyFormatter}
-                />
-                <div className="mt-4 text-right">
-                  <p className="text-lg font-bold">
-                    Total a Devolver: {formatCurrency(calculateReturnTotal())}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          <ReturnSummary
-            isCAM={isCAM}
-            orderTotal={orderTotal}
-            calculateReturnTotal={calculateReturnTotal}
-            calculateExchangeTotal={calculateExchangeTotal}
-            shippingReturn={shippingReturn}
-            shippingCost={shippingCost}
-            formatCurrency={currencyFormatter}
-          />
         </form>
       </div>
     </>

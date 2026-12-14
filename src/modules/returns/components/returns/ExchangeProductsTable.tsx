@@ -38,7 +38,7 @@ export const ExchangeProductsTable = ({
 }: ExchangeProductsTableProps) => {
     return (
         <Table>
-            <TableHeader>
+            <TableHeader className="[&_th]:whitespace-nowrap">
                 <TableRow>
                     <TableHead>Producto</TableHead>
                     <TableHead>Variación</TableHead>
@@ -60,7 +60,7 @@ export const ExchangeProductsTable = ({
                 )}
                 {exchangeProducts.map((product, index) => (
                     <TableRow key={index}>
-                        <TableCell>{product.product_name}</TableCell>
+                        <TableCell className="min-w-[200px]">{product.product_name}</TableCell>
                         <TableCell>{product.variation_name}</TableCell>
                         <TableCell>
                             {isReadOnly ? formatCurrency(product.price) : (

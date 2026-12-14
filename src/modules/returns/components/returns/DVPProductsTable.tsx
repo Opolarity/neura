@@ -50,7 +50,7 @@ export const DVPProductsTable = ({
 
     return (
         <Table>
-            <TableHeader>
+            <TableHeader className="[&_th]:whitespace-nowrap">
                 <TableRow>
                     <TableHead>Producto</TableHead>
                     <TableHead>Variación</TableHead>
@@ -69,7 +69,7 @@ export const DVPProductsTable = ({
                     const unitPrice = product.product_price - (product.product_discount ?? 0);
                     return (
                         <TableRow key={product.id} className={added ? "opacity-50" : ""}>
-                            <TableCell>{product.product_name ?? product.variations?.products?.title ?? ""}</TableCell>
+                            <TableCell className="min-w-[200px]">{product.product_name ?? product.variations?.products?.title ?? ""}</TableCell>
                             <TableCell className="text-muted-foreground text-sm">
                                 {product.terms?.map((t) => t.term_name).join(" / ") ?? ""}
                             </TableCell>

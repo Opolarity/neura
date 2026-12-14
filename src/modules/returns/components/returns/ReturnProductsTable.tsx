@@ -44,7 +44,7 @@ export const ReturnProductsTable = ({
 
     return (
         <Table>
-            <TableHeader>
+            <TableHeader className="[&_th]:whitespace-nowrap">
                 <TableRow>
                     <TableHead>Producto</TableHead>
                     <TableHead>Variación</TableHead>
@@ -72,7 +72,7 @@ export const ReturnProductsTable = ({
 
                     return (
                         <TableRow key={orderProduct.id}>
-                            <TableCell>{orderProduct.product_name ?? orderProduct.variations?.products?.title ?? ''}</TableCell>
+                            <TableCell className="min-w-[200px]">{orderProduct.product_name ?? orderProduct.variations?.products?.title ?? ''}</TableCell>
                             <TableCell className="text-muted-foreground text-sm">{orderProduct.terms?.map(t => t.term_name).join(' / ') ?? ''}</TableCell>
                             <TableCell>{orderProduct.sku ?? orderProduct.variations?.sku ?? ''}</TableCell>
                             <TableCell>{formatCurrency(unitPrice)}</TableCell>
