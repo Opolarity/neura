@@ -1,6 +1,5 @@
 import React from "react";
 import {
-    Table,
     TableBody,
     TableCell,
     TableHead,
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { ExchangeProduct, ReturnProduct } from "../../types/Returns.types";
+import { LineCell, MoneyCell, MoneyHead, ProductCell, ReturnLinesTable } from "./ReturnLinesTable";
 
 interface ExchangeProductsTableProps {
     exchangeProducts: ExchangeProduct[];
@@ -37,54 +37,56 @@ export const ExchangeProductsTable = ({
     isReadOnly = false,
 }: ExchangeProductsTableProps) => {
     return (
-        <Table>
-            <TableHeader className="[&_th]:whitespace-nowrap">
+        <ReturnLinesTable>
+            <TableHeader>
                 <TableRow>
                     <TableHead>Producto</TableHead>
-                    <TableHead>Variación</TableHead>
-                    <TableHead>Precio</TableHead>
+                    <MoneyHead>Precio unitario</MoneyHead>
                     <TableHead>Cantidad</TableHead>
-                    <TableHead>Descuento %</TableHead>
-                    <TableHead>Subtotal</TableHead>
+                    <TableHead>Dscto. %</TableHead>
+                    <MoneyHead>Subtotal</MoneyHead>
                     {/* <TableHead>Vinculado a</TableHead> */}
-                    {!isReadOnly && <TableHead></TableHead>}
+                    {!isReadOnly && <TableHead aria-label="Quitar" />}
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {exchangeProducts.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={isReadOnly ? 6 : 7} className="text-center text-muted-foreground py-6">
+                        <TableCell colSpan={isReadOnly ? 5 : 6} className="text-center text-muted-foreground py-6">
                             Sin productos agregados
                         </TableCell>
                     </TableRow>
                 )}
                 {exchangeProducts.map((product, index) => (
                     <TableRow key={index}>
-                        <TableCell className="min-w-[200px]">{product.product_name}</TableCell>
-                        <TableCell>{product.variation_name}</TableCell>
-                        <TableCell>
+                        <ProductCell
+                            name={product.product_name}
+                            variation={product.variation_name}
+                            sku={product.sku}
+                        />
+                        <MoneyCell label="Precio unitario">
                             {isReadOnly ? formatCurrency(product.price) : (
                                 <Input
                                     type="number"
                                     step="0.01"
                                     value={product.price}
                                     onChange={(e) => onUpdateProduct(index, "price", parseFloat(e.target.value) || 0)}
-                                    className="w-24"
+                                    className="ml-auto w-24 text-right max-lg:ml-0"
                                 />
                             )}
-                        </TableCell>
-                        <TableCell>
+                        </MoneyCell>
+                        <LineCell label="Cantidad">
                             {isReadOnly ? product.quantity : (
                                 <Input
                                     type="number"
                                     min="1"
                                     value={product.quantity}
                                     onChange={(e) => onUpdateProduct(index, "quantity", parseInt(e.target.value) || 1)}
-                                    className="w-20"
+                                    className="w-16"
                                 />
                             )}
-                        </TableCell>
-                        <TableCell>
+                        </LineCell>
+                        <LineCell label="Dscto. %">
                             {isReadOnly ? `${product.discount}%` : (
                                 <Input
                                     type="number"
@@ -92,13 +94,13 @@ export const ExchangeProductsTable = ({
                                     max="100"
                                     value={product.discount}
                                     onChange={(e) => onUpdateProduct(index, "discount", parseFloat(e.target.value) || 0)}
-                                    className="w-20"
+                                    className="w-16"
                                 />
                             )}
-                        </TableCell>
-                        <TableCell>
+                        </LineCell>
+                        <MoneyCell label="Subtotal" className="font-semibold">
                             {formatCurrency(product.price * (1 - product.discount / 100) * product.quantity)}
-                        </TableCell>
+                        </MoneyCell>
                         {/* <TableCell>
                             <Select
                                 value={product.linked_return_index?.toString() || ""}
@@ -133,6 +135,6 @@ export const ExchangeProductsTable = ({
                     </TableRow>
                 ))}
             </TableBody>
-        </Table>
+        </ReturnLinesTable>
     );
 };

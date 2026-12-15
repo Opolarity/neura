@@ -69,7 +69,7 @@ export const ReturnSelectionCambio = ({
 
     const content = (
         <div className="space-y-4">
-            {!isReadOnly && <div className="flex gap-2">
+            {!isReadOnly && <div className="flex flex-wrap gap-2">
                 <CMovementSelectProductTypes
                     productStatusTypes={productStatusTypes}
                     productStatusType={productStatusType?.id}

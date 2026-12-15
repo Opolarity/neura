@@ -1,12 +1,11 @@
 import {
-    Table,
     TableBody,
-    TableCell,
     TableHead,
     TableHeader,
-    TableRow
+    TableRow,
 } from "@/components/ui/table";
 import { OrderProduct } from "../../types/Returns.types";
+import { LineCell, MoneyCell, MoneyHead, ProductCell, ReturnLinesTable } from "./ReturnLinesTable";
 
 interface OrderProductsInfoTableProps {
     orderProducts: OrderProduct[];
@@ -15,15 +14,13 @@ interface OrderProductsInfoTableProps {
 
 export const OrderProductsInfoTable = ({ orderProducts, formatCurrency }: OrderProductsInfoTableProps) => {
     return (
-        <Table>
+        <ReturnLinesTable>
             <TableHeader>
                 <TableRow>
                     <TableHead>Producto</TableHead>
-                    <TableHead>Variación</TableHead>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Precio Unitario</TableHead>
+                    <MoneyHead>Precio unitario</MoneyHead>
                     <TableHead>Cantidad</TableHead>
-                    <TableHead>Subtotal</TableHead>
+                    <MoneyHead>Subtotal</MoneyHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -32,18 +29,20 @@ export const OrderProductsInfoTable = ({ orderProducts, formatCurrency }: OrderP
                     const unitPrice = product.product_price - product.product_discount;
                     return (
                         <TableRow key={product.id}>
-                            <TableCell>{product.product_name ?? product.variations?.products?.title ?? ""}</TableCell>
-                            <TableCell className="text-muted-foreground text-sm">
-                                {product.terms?.map((t) => t.term_name).join(" / ") ?? ""}
-                            </TableCell>
-                            <TableCell>{product.sku ?? product.variations?.sku ?? ""}</TableCell>
-                            <TableCell>{formatCurrency(unitPrice)}</TableCell>
-                            <TableCell>{product.quantity}</TableCell>
-                            <TableCell>{formatCurrency(unitPrice * product.quantity)}</TableCell>
+                            <ProductCell
+                                name={product.product_name ?? product.variations?.products?.title}
+                                variation={product.terms?.map((t) => t.term_name).join(" / ")}
+                                sku={product.sku ?? product.variations?.sku}
+                            />
+                            <MoneyCell label="Precio unitario">{formatCurrency(unitPrice)}</MoneyCell>
+                            <LineCell label="Cantidad">{product.quantity}</LineCell>
+                            <MoneyCell label="Subtotal" className="font-semibold">
+                                {formatCurrency(unitPrice * product.quantity)}
+                            </MoneyCell>
                         </TableRow>
                     );
                 })}
             </TableBody>
-        </Table>
+        </ReturnLinesTable>
     );
 };

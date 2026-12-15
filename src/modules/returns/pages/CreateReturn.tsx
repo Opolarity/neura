@@ -155,7 +155,7 @@ const CreateReturn = () => {
         <form
           id="return-form"
           onSubmit={handleSubmit}
-          className="grid gap-6 items-start lg:grid-cols-[minmax(0,1fr)_360px]"
+          className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_360px]"
         >
           <div className="space-y-6 min-w-0">
             <Card>

@@ -1,16 +1,15 @@
 import { useState } from "react";
 import {
-    Table,
     TableBody,
-    TableCell,
     TableHead,
     TableHeader,
-    TableRow
+    TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { OrderProduct, ReturnProduct } from "../../types/Returns.types";
+import { LineCell, MoneyCell, MoneyHead, ProductCell, ReturnLinesTable } from "./ReturnLinesTable";
 
 interface DVPProductsTableProps {
     orderProducts: OrderProduct[];
@@ -49,15 +48,13 @@ export const DVPProductsTable = ({
     };
 
     return (
-        <Table>
-            <TableHeader className="[&_th]:whitespace-nowrap">
+        <ReturnLinesTable>
+            <TableHeader>
                 <TableRow>
                     <TableHead>Producto</TableHead>
-                    <TableHead>Variación</TableHead>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Precio Unitario</TableHead>
+                    <MoneyHead>Precio unitario</MoneyHead>
                     <TableHead>Cantidad</TableHead>
-                    <TableHead>Acción</TableHead>
+                    <TableHead>Agregar</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -69,19 +66,19 @@ export const DVPProductsTable = ({
                     const unitPrice = product.product_price - (product.product_discount ?? 0);
                     return (
                         <TableRow key={product.id} className={added ? "opacity-50" : ""}>
-                            <TableCell className="min-w-[200px]">{product.product_name ?? product.variations?.products?.title ?? ""}</TableCell>
-                            <TableCell className="text-muted-foreground text-sm">
-                                {product.terms?.map((t) => t.term_name).join(" / ") ?? ""}
-                            </TableCell>
-                            <TableCell>{product.sku ?? product.variations?.sku ?? ""}</TableCell>
-                            <TableCell>{formatCurrency(unitPrice)}</TableCell>
-                            <TableCell>
+                            <ProductCell
+                                name={product.product_name ?? product.variations?.products?.title}
+                                variation={product.terms?.map((t) => t.term_name).join(" / ")}
+                                sku={product.sku ?? product.variations?.sku}
+                            />
+                            <MoneyCell label="Precio unitario">{formatCurrency(unitPrice)}</MoneyCell>
+                            <LineCell label="Cantidad">
                                 {product.quantity}
                                 {max < product.quantity && (
-                                    <div className="text-xs text-muted-foreground">Pendiente: {max}</div>
+                                    <div className="whitespace-nowrap text-xs text-muted-foreground">Pendiente: {max}</div>
                                 )}
-                            </TableCell>
-                            <TableCell>
+                            </LineCell>
+                            <LineCell label="Agregar">
                                 <div className="flex items-center gap-2">
                                     <Input
                                         type="number"
@@ -90,7 +87,7 @@ export const DVPProductsTable = ({
                                         value={added || agotado ? "" : getQty(product)}
                                         onChange={(e) => handleQtyChange(product, e.target.value)}
                                         onFocus={(e) => e.target.select()}
-                                        className="w-20"
+                                        className="w-16"
                                         disabled={added || agotado || isReadOnly}
                                     />
                                     <Button
@@ -102,11 +99,11 @@ export const DVPProductsTable = ({
                                         <Plus className="w-4 h-4" />
                                     </Button>
                                 </div>
-                            </TableCell>
+                            </LineCell>
                         </TableRow>
                     );
                 })}
             </TableBody>
-        </Table>
+        </ReturnLinesTable>
     );
 };
