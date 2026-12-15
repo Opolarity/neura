@@ -1,6 +1,5 @@
 import React from "react";
 import {
-    Table,
     TableBody,
     TableCell,
     TableHead,
@@ -11,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { OrderProduct, ReturnProduct } from "../../types/Returns.types";
+import { LineCell, MoneyCell, MoneyHead, ProductCell, ReturnLinesTable } from "./ReturnLinesTable";
 
 interface ReturnProductsTableProps {
     orderProducts: OrderProduct[];
@@ -43,23 +43,20 @@ export const ReturnProductsTable = ({
           }));
 
     return (
-        <Table>
-            <TableHeader className="[&_th]:whitespace-nowrap">
+        <ReturnLinesTable>
+            <TableHeader>
                 <TableRow>
                     <TableHead>Producto</TableHead>
-                    <TableHead>Variación</TableHead>
-                    <TableHead>SKU</TableHead>
-                    <TableHead>Precio Unitario</TableHead>
-                    <TableHead>Cantidad Máx.</TableHead>
-                    <TableHead>Cantidad a Devolver</TableHead>
-                    <TableHead>Subtotal</TableHead>
-                    {isDVP && <TableHead>Acciones</TableHead>}
+                    <MoneyHead>Precio unitario</MoneyHead>
+                    <TableHead>Cantidad</TableHead>
+                    <MoneyHead>Subtotal</MoneyHead>
+                    {isDVP && <TableHead aria-label="Quitar" />}
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {rows.length === 0 && (
                     <TableRow>
-                        <TableCell colSpan={isDVP ? 8 : 7} className="text-center text-muted-foreground py-6">
+                        <TableCell colSpan={isDVP ? 5 : 4} className="text-center text-muted-foreground py-6">
                             Sin productos agregados
                         </TableCell>
                     </TableRow>
@@ -72,19 +69,13 @@ export const ReturnProductsTable = ({
 
                     return (
                         <TableRow key={orderProduct.id}>
-                            <TableCell className="min-w-[200px]">{orderProduct.product_name ?? orderProduct.variations?.products?.title ?? ''}</TableCell>
-                            <TableCell className="text-muted-foreground text-sm">{orderProduct.terms?.map(t => t.term_name).join(' / ') ?? ''}</TableCell>
-                            <TableCell>{orderProduct.sku ?? orderProduct.variations?.sku ?? ''}</TableCell>
-                            <TableCell>{formatCurrency(unitPrice)}</TableCell>
-                            <TableCell>
-                                {max}
-                                {max < orderProduct.quantity && (
-                                    <div className="text-xs text-muted-foreground">
-                                        de {orderProduct.quantity} vendidas
-                                    </div>
-                                )}
-                            </TableCell>
-                            <TableCell>
+                            <ProductCell
+                                name={orderProduct.product_name ?? orderProduct.variations?.products?.title}
+                                variation={orderProduct.terms?.map(t => t.term_name).join(' / ')}
+                                sku={orderProduct.sku ?? orderProduct.variations?.sku}
+                            />
+                            <MoneyCell label="Precio unitario">{formatCurrency(unitPrice)}</MoneyCell>
+                            <LineCell label="Cantidad">
                                 {isDVP ? (
                                     <span>{returnProduct?.quantity ?? 0}</span>
                                 ) : (
@@ -98,14 +89,21 @@ export const ReturnProductsTable = ({
                                             onQuantityChange(orderProduct, Math.min(val, max));
                                         }}
                                         onFocus={(e) => e.target.select()}
-                                        className="w-24"
+                                        className="w-16"
                                         disabled={isDVT}
                                     />
                                 )}
-                            </TableCell>
-                            <TableCell>
+                                {/* Al agregar por línea, el tope ya se ve en la tabla de arriba. */}
+                                {!isDVP && (
+                                    <div className="whitespace-nowrap text-xs text-muted-foreground">
+                                        Máx. {max}
+                                        {max < orderProduct.quantity && ` de ${orderProduct.quantity}`}
+                                    </div>
+                                )}
+                            </LineCell>
+                            <MoneyCell label="Subtotal" className="font-semibold">
                                 {formatCurrency((returnProduct?.quantity || 0) * unitPrice)}
-                            </TableCell>
+                            </MoneyCell>
                             {isDVP && (
                                 <TableCell>
                                     <Button
@@ -122,6 +120,6 @@ export const ReturnProductsTable = ({
                     );
                 })}
             </TableBody>
-        </Table>
+        </ReturnLinesTable>
     );
 };

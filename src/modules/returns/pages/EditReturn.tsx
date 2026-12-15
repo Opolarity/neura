@@ -12,7 +12,6 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -34,6 +33,13 @@ import { ReturnSummary } from "../components/returns/ReturnSummary";
 import { DVPProductsTable } from "../components/returns/DVPProductsTable";
 import { OrderProductsInfoTable } from "../components/returns/OrderProductsInfoTable";
 import { ReturnPaymentsCard } from "../components/returns/ReturnPaymentsCard";
+import {
+  LineCell,
+  MoneyCell,
+  MoneyHead,
+  ProductCell,
+  ReturnLinesTable,
+} from "../components/returns/ReturnLinesTable";
 import { getReturnLabels } from "../utils/returnLabels";
 
 const EditReturn = () => {
@@ -133,7 +139,7 @@ const EditReturn = () => {
       </div>
 
       <div
-        className={`grid gap-6 items-start ${hasSidebar ? "lg:grid-cols-[minmax(0,1fr)_360px]" : ""}`}
+        className={`grid gap-6 items-start ${hasSidebar ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}
       >
         <div className="space-y-6 min-w-0">
           {/* ── Información Básica ────────────────────────────────────── */}
@@ -310,31 +316,28 @@ const EditReturn = () => {
                         <div>
                           <Label>Productos Seleccionados</Label>
                           <div className="border rounded-lg mt-2">
-                            <Table>
-                              <TableHeader className="[&_th]:whitespace-nowrap">
+                            <ReturnLinesTable>
+                              <TableHeader>
                                 <TableRow>
                                   <TableHead>Producto</TableHead>
-                                  <TableHead>Variación</TableHead>
-                                  <TableHead>SKU</TableHead>
+                                  <MoneyHead>Precio unitario</MoneyHead>
                                   <TableHead>Cantidad</TableHead>
-                                  <TableHead>Precio Unitario</TableHead>
-                                  <TableHead>Total</TableHead>
-                                  {canEditLines && (
-                                    <TableHead className="text-right">
-                                      Acción
-                                    </TableHead>
-                                  )}
+                                  <MoneyHead>Subtotal</MoneyHead>
+                                  {canEditLines && <TableHead aria-label="Quitar" />}
                                 </TableRow>
                               </TableHeader>
                               <TableBody>
                                 {returnProducts.map((product, index) => (
                                   <TableRow key={index}>
-                                    <TableCell className="min-w-[200px]">{product.product_name}</TableCell>
-                                    <TableCell className="text-muted-foreground text-sm">
-                                      {product.variation_name ?? ""}
-                                    </TableCell>
-                                    <TableCell>{product.sku}</TableCell>
-                                    <TableCell>
+                                    <ProductCell
+                                      name={product.product_name}
+                                      variation={product.variation_name}
+                                      sku={product.sku}
+                                    />
+                                    <MoneyCell label="Precio unitario">
+                                      {formatCurrency(product.price)}
+                                    </MoneyCell>
+                                    <LineCell label="Cantidad">
                                       {!canEditLines ? (
                                         product.quantity
                                       ) : (
@@ -348,23 +351,18 @@ const EditReturn = () => {
                                               Number(e.target.value),
                                             )
                                           }
-                                          className="w-20"
+                                          className="w-16"
                                         />
                                       )}
-                                    </TableCell>
-                                    <TableCell>
-                                      {formatCurrency(product.price)}
-                                    </TableCell>
-                                    <TableCell>
-                                      {formatCurrency(
-                                        product.price * product.quantity,
-                                      )}
-                                    </TableCell>
+                                    </LineCell>
+                                    <MoneyCell label="Subtotal" className="font-semibold">
+                                      {formatCurrency(product.price * product.quantity)}
+                                    </MoneyCell>
                                     {canEditLines && (
-                                      <TableCell className="text-right">
+                                      <TableCell>
                                         <Button
                                           variant="ghost"
-                                          size="sm"
+                                          size="icon"
                                           onClick={() =>
                                             removeReturnProduct(index)
                                           }
@@ -376,7 +374,7 @@ const EditReturn = () => {
                                   </TableRow>
                                 ))}
                               </TableBody>
-                            </Table>
+                            </ReturnLinesTable>
                           </div>
                         </div>
                       )}
