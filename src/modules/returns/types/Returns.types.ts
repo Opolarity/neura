@@ -13,7 +13,7 @@ export interface OrderProduct {
     id: number;
     product_variation_id: number;
     quantity: number;
-    /** Lo que queda por devolver; no viene si se parte de otro cambio. */
+    /** Lo que queda por devolver. */
     pending_quantity?: number;
     product_price: number;
     product_discount: number;
