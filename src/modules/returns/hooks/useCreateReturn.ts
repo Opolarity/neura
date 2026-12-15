@@ -37,6 +37,8 @@ export const useCreateReturn = () => {
     const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
     const [businessAccounts, setBusinessAccounts] = useState<BusinessAccountOption[]>([]);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+    // Cambio del que parte este, si se eligió en "Buscar en: Retornos"
+    const [parentReturnId, setParentReturnId] = useState<number | null>(null);
     const [selectedReturnType, setSelectedReturnType] = useState<string>("");
     const [returnTypeCode, setReturnTypeCode] = useState<string>("");
     const [orderProducts, setOrderProducts] = useState<OrderProduct[]>([]);
@@ -140,6 +142,8 @@ export const useCreateReturn = () => {
                     size,
                     page,
                     search: search || null,
+                    // Solo se puede partir de un cambio ya aceptado
+                    status: source === "returns" ? "CFM" : null,
                 },
             });
 
@@ -181,7 +185,7 @@ export const useCreateReturn = () => {
 
     const handleEdgeItemSelect = (item: any) => {
         setSelectedEdgeItem(item);
-        // Always use item.id: SP distinguishes orders vs CAM-returns by checking both tables
+        // En retornos es el id del cambio: al continuar se reemplaza por el de su orden
         setSelectedOrder({
             id: item.id,
             document_number: item.document_number || String(item.id),
@@ -225,9 +229,21 @@ export const useCreateReturn = () => {
                 terms: p.terms ?? [],
             }));
             const returnable = orderProductsData.filter((p) => (p.pending_quantity ?? p.quantity) > 0);
-            if (!isFromReturn && returnable.length === 0) {
-                toast({ title: "Esta venta ya no tiene productos por devolver", variant: "destructive" });
+            if (returnable.length === 0) {
+                toast({
+                    title: isFromReturn
+                        ? "Este cambio ya no tiene productos por cambiar"
+                        : "Esta venta ya no tiene productos por devolver",
+                    variant: "destructive",
+                });
                 return;
+            }
+
+            // El cambio nuevo se registra sobre la orden original
+            if (isFromReturn) {
+                if (!header.order_id) throw new Error("El cambio elegido no tiene una orden");
+                setParentReturnId(selectedOrder.id);
+                setSelectedOrder({ ...selectedOrder, id: header.order_id });
             }
 
             setOrderProducts(orderProductsData);
@@ -438,6 +454,7 @@ export const useCreateReturn = () => {
             const payload = {
                 module_code: "RTU",
                 order_id: selectedOrder.id,
+                parent_return_id: parentReturnId,
                 return_type_id: parseInt(selectedReturnType),
                 return_type_code: returnTypeCode,
                 customer_document_number: documentNumber,
@@ -499,6 +516,7 @@ export const useCreateReturn = () => {
         businessAccounts,
         selectedOrder,
         setSelectedOrder,
+        parentReturnId,
         selectedReturnType,
         setSelectedReturnType,
         selectedReturnTypeCode,

@@ -41,6 +41,7 @@ const CreateReturn = () => {
     paymentMethods,
     businessAccounts,
     selectedOrder,
+    parentReturnId,
     selectedReturnType,
     setSelectedReturnType,
     returnTypeCode,
@@ -166,6 +167,11 @@ const CreateReturn = () => {
                   <div>
                     <Label>ID de Orden</Label>
                     <Input value={selectedOrder?.id || ""} disabled />
+                    {parentReturnId && (
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Desde el cambio #{parentReturnId}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <Label title="Estado de la orden al momento del retorno">Estado de la orden</Label>
@@ -356,7 +362,7 @@ const CreateReturn = () => {
                 <CardContent className="pt-6 space-y-6">
                   <div>
                     <p className="text-base font-semibold mb-3">
-                      Productos de la Orden
+                      {parentReturnId ? `Productos del cambio #${parentReturnId}` : "Productos de la Orden"}
                     </p>
                     <DVPProductsTable
                       orderProducts={orderProducts}

@@ -37,6 +37,8 @@ export const useEditReturn = () => {
     const [orderSituationName, setOrderSituationName] = useState<string>('');
     const [orderProducts, setOrderProducts] = useState<OrderProduct[]>([]);
     const [displayOrderId, setDisplayOrderId] = useState<number>(0);
+    // Cambio del que parte este, si la prenda venía de otro cambio
+    const [parentReturnId, setParentReturnId] = useState<number | null>(null);
     const [moduleId, setModuleId] = useState<number>(0);
     const [userProfile, setUserProfile] = useState<any>(null);
     const [orderTotal, setOrderTotal] = useState<number>(0);
@@ -73,7 +75,11 @@ export const useEditReturn = () => {
         try {
             const details = await returnsService.getReturnDetails(Number(id));
 
-            const response = await returnsService.getDocumentProducts({ order_id: details.order_id });
+            // Si parte de otro cambio, las prendas son las que salieron en él
+            const parentId: number | null = details.parent_return_id ?? null;
+            const response = await returnsService.getDocumentProducts(
+                parentId ? { return_id: parentId } : { order_id: details.order_id }
+            );
             const rawOrderProducts = response?.products ?? [];
             const header: Partial<DocumentHeader> = response?.header ?? {};
 
@@ -92,17 +98,21 @@ export const useEditReturn = () => {
                 product_variation_id: p.product_variation_id,
                 product_name: p.product_name,
                 sku: p.sku ?? '',
-                quantity: returnProductsMap.has(p.product_variation_id)
+                quantity: !parentId && returnProductsMap.has(p.product_variation_id)
                     ? returnProductsMap.get(p.product_variation_id)
                     : p.quantity,
                 pending_quantity: p.pending_quantity == null
                     ? undefined
-                    : p.pending_quantity + ownQuantity(p.product_variation_id),
+                    : Math.min(
+                        p.pending_quantity + ownQuantity(p.product_variation_id),
+                        parentId ? p.quantity : Infinity,
+                    ),
                 product_price: p.product_price,
                 product_discount: p.product_discount ?? 0,
                 terms: p.terms ?? [],
             }));
             setDisplayOrderId(details.order_id);
+            setParentReturnId(parentId);
             setShippingCost(header.shipping_cost || 0);
             setOrderTotal(header.total || 0);
             const docTypesData = await returnsService.getDocumentTypes();
@@ -488,6 +498,7 @@ export const useEditReturn = () => {
         isFranchiseReturn,
         franchiseCode,
         displayOrderId,
+        parentReturnId,
         situations,
         documentTypes,
         returnTypes,

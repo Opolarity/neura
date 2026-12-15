@@ -77,6 +77,7 @@ const EditReturn = () => {
     isFranchiseReturn,
     franchiseCode,
     displayOrderId,
+    parentReturnId,
     orderTotal,
     calculateReturnTotal,
     calculateExchangeTotal,
@@ -145,6 +146,11 @@ const EditReturn = () => {
                 <div>
                   <Label>ID de Orden</Label>
                   <Input value={`#${displayOrderId}`} disabled />
+                  {parentReturnId && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Desde el cambio #{parentReturnId}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <Label title="Estado de la orden al momento del retorno">Estado de la orden</Label>
@@ -278,7 +284,9 @@ const EditReturn = () => {
                         </p>
                       ) : (
                       <div>
-                        <Label>Productos de la Orden</Label>
+                        <Label>
+                          {parentReturnId ? `Productos del cambio #${parentReturnId}` : "Productos de la Orden"}
+                        </Label>
                         <div className="mt-2">
                           {returnTypeCode === "DVT" ? (
                             <OrderProductsInfoTable
