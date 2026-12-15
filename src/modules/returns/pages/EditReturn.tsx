@@ -102,15 +102,15 @@ const EditReturn = () => {
   const hasSidebar = !isFranchiseReturn || showPayments;
 
   return (
-    <div className="p-6">
-      <div className="flex items-center justify-between mb-6">
+    <div className="space-y-6 min-w-0">
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <Button
-            variant="ghost"
-            size="icon"
+            variant="outline"
+            size="sm"
             onClick={() => navigate("/returns")}
           >
-            <ArrowLeft className="w-5 h-5" />
+            <ArrowLeft className="w-4 h-4" />
           </Button>
           <div>
             <div className="flex items-center gap-3">
@@ -127,7 +127,7 @@ const EditReturn = () => {
             )}
           </div>
         </div>
-        <div className="flex gap-4">
+        <div className="flex gap-3">
           <Button variant="outline" onClick={() => navigate("/returns")}>
             Cancelar
           </Button>
@@ -138,17 +138,15 @@ const EditReturn = () => {
         </div>
       </div>
 
-      <div
-        className={`grid gap-6 items-start ${hasSidebar ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""}`}
-      >
-        <div className="space-y-6 min-w-0">
+      <div className="flex flex-col gap-5 lg:flex-row">
+        <div className="flex-1 min-w-0 space-y-6">
           {/* ── Información Básica ────────────────────────────────────── */}
           <Card>
             <CardHeader>
               <CardTitle>Información del Cliente</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
                 <div>
                   <Label>ID de Orden</Label>
                   <Input value={`#${displayOrderId}`} disabled />
@@ -179,7 +177,7 @@ const EditReturn = () => {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
                 <div>
                   <Label htmlFor="documentType">Tipo de Documento</Label>
                   <Select
@@ -399,9 +397,11 @@ const EditReturn = () => {
           )}
         </div>
 
-        {/* Columna lateral: lo que resulta de la operación y cómo se paga */}
+        {/* Columna lateral: lo que resulta de la operación y cómo se paga.
+            Queda fija mientras se recorren los productos; si no cabe en el alto
+            de la pantalla, se desplaza por su cuenta. */}
         {hasSidebar && (
-          <div className="space-y-6">
+          <div className="w-full shrink-0 space-y-5 lg:sticky lg:top-4 lg:h-fit lg:max-h-[calc(100dvh-6rem)] lg:w-80 lg:overflow-y-auto">
             {!isFranchiseReturn && (
               <ReturnSummary
                 isCAM={returnTypeCode === "CAM"}

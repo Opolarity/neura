@@ -71,7 +71,7 @@ export const ExchangeProductsTable = ({
                                     step="0.01"
                                     value={product.price}
                                     onChange={(e) => onUpdateProduct(index, "price", parseFloat(e.target.value) || 0)}
-                                    className="ml-auto w-24 text-right max-lg:ml-0"
+                                    className="ml-auto w-24 text-right max-xl:ml-0"
                                 />
                             )}
                         </MoneyCell>

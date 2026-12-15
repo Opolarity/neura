@@ -5,16 +5,16 @@ import { cn } from "@/shared/utils/utils";
 /**
  * Piezas comunes de las tablas de productos de crear y editar. No llevan scroll
  * horizontal: el producto ocupa el ancho que sobra y parte el texto, y el dinero
- * nunca se corta. Por debajo de `lg` cada producto se apila, con el nombre arriba
+ * nunca se corta. Por debajo de `xl` cada producto se apila, con el nombre arriba
  * y el resto de datos debajo con su etiqueta.
  */
 export const ReturnLinesTable = ({ children }: { children: ReactNode }) => (
     <Table
         className={cn(
             "[&_th]:h-auto [&_th]:px-2 [&_th]:py-2 [&_th]:leading-tight [&_td]:px-2 [&_td]:py-3",
-            "max-lg:block max-lg:[&_thead]:hidden max-lg:[&_tbody]:block",
-            "max-lg:[&_tr]:flex max-lg:[&_tr]:flex-wrap max-lg:[&_tr]:gap-x-4 max-lg:[&_tr]:py-2",
-            "max-lg:[&_td]:block max-lg:[&_td]:py-1 max-lg:[&_td]:text-left",
+            "max-xl:block max-xl:[&_thead]:hidden max-xl:[&_tbody]:block",
+            "max-xl:[&_tr]:flex max-xl:[&_tr]:flex-wrap max-xl:[&_tr]:gap-x-4 max-xl:[&_tr]:py-2",
+            "max-xl:[&_td]:block max-xl:[&_td]:py-1 max-xl:[&_td]:text-left",
         )}
     >
         {children}
@@ -51,8 +51,8 @@ export const LineCell = ({ label, children, className }: LineCellProps) => (
     <TableCell
         data-label={label}
         className={cn(
-            "max-lg:before:block max-lg:before:text-xs max-lg:before:font-normal",
-            "max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-label)]",
+            "max-xl:before:block max-xl:before:text-xs max-xl:before:font-normal",
+            "max-xl:before:text-muted-foreground max-xl:before:content-[attr(data-label)]",
             className,
         )}
     >
