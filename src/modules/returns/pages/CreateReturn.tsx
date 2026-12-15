@@ -125,19 +125,19 @@ const CreateReturn = () => {
         formatCurrency={currencyFormatter}
       />
 
-      <div className="p-6 space-y-6">
+      <div className="space-y-6 min-w-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button
-              variant="ghost"
-              size="icon"
+              variant="outline"
+              size="sm"
               onClick={() => navigate("/returns")}
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-4 h-4" />
             </Button>
             <h1 className="text-2xl font-bold text-foreground">{labels.newTitle}</h1>
           </div>
-          <div className="flex gap-4">
+          <div className="flex gap-3">
             <Button
               type="button"
               variant="outline"
@@ -155,15 +155,15 @@ const CreateReturn = () => {
         <form
           id="return-form"
           onSubmit={handleSubmit}
-          className="grid gap-6 items-start xl:grid-cols-[minmax(0,1fr)_360px]"
+          className="flex flex-col gap-5 lg:flex-row"
         >
-          <div className="space-y-6 min-w-0">
+          <div className="flex-1 min-w-0 space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>Información Básica</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
                   <div>
                     <Label>ID de Orden</Label>
                     <Input value={selectedOrder?.id || ""} disabled />
@@ -194,7 +194,7 @@ const CreateReturn = () => {
                   </div>
                 </div>
 
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
                   <div>
                     <Label>Tipo de Documento</Label>
                     <Select
@@ -434,8 +434,10 @@ const CreateReturn = () => {
             )}
           </div>
 
-          {/* Columna lateral: lo que resulta de la operación y cómo se paga */}
-          <div className="space-y-6">
+          {/* Columna lateral: lo que resulta de la operación y cómo se paga.
+              Queda fija mientras se recorren los productos; si no cabe en el alto
+              de la pantalla, se desplaza por su cuenta. */}
+          <div className="w-full shrink-0 space-y-5 lg:sticky lg:top-4 lg:h-fit lg:max-h-[calc(100dvh-6rem)] lg:w-80 lg:overflow-y-auto">
             <ReturnSummary
               isCAM={isCAM}
               orderTotal={orderTotal}
