@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react"
+import { useEffect, useState, useMemo, type ReactNode } from "react"
 import { useEditor, useNode } from "@craftjs/core"
 import { useVisibilityStyle } from "@/modules/ecommerce/editor/hooks/use-visibility-style"
 import { useEditorCarouselReset } from "@/modules/ecommerce/editor/hooks/use-editor-carousel-reset"
@@ -14,6 +14,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import { Plus, Trash2, Copy, ImageIcon, GripVertical, Info } from "lucide-react"
 import {
@@ -71,6 +72,9 @@ interface CategorySlide {
     fit?: "cover" | "contain" | "fill"
     // Ids de categoria separados por coma. Vacio = visible en todas las categorias.
     categoryIds?: string
+    // Adonde lleva el banner. Vacio = sin enlace.
+    href?: string
+    openInNewTab?: boolean
 }
 
 interface EditableCategoryCarouselProps {
@@ -138,6 +142,36 @@ function spacingLegacyOf(props: {
             mobile: measureFromCss(mobile),
         },
     }
+}
+
+// El enlace del banner. Sin direccion no pinta ningun <a>: la imagen queda como
+// siempre. En el editor el clic selecciona el bloque, no navega.
+function SlideLink({
+    slide,
+    enabled,
+    className,
+    children,
+}: {
+    slide: CategorySlide
+    enabled: boolean
+    className: string
+    children: ReactNode
+}) {
+    const href = slide.href?.trim()
+    if (!href) return <>{children}</>
+    return (
+        <a
+            href={href}
+            target={slide.openInNewTab ? "_blank" : undefined}
+            rel={slide.openInNewTab ? "noreferrer noopener" : undefined}
+            className={`block w-full ${className}`}
+            onClick={(e) => {
+                if (enabled) e.preventDefault()
+            }}
+        >
+            {children}
+        </a>
+    )
 }
 
 // ── Component ──────────────────────────────────────────
@@ -260,7 +294,7 @@ export function EditableCategoryCarousel(props: EditableCategoryCarouselProps) {
                                             <p className="text-[10px] opacity-60">Se muestra la imagen de BD de la categoría del catálogo</p>
                                         </div>
                                     ) : (
-                                        <>
+                                        <SlideLink slide={slide} enabled={enabled} className={imgHeightClass}>
                                             <img
                                                 src={slide.src}
                                                 alt={slide.alt}
@@ -275,7 +309,7 @@ export function EditableCategoryCarousel(props: EditableCategoryCarouselProps) {
                                                     style={{ objectFit: slide.fit || "cover" }}
                                                 />
                                             )}
-                                        </>
+                                        </SlideLink>
                                     )}
                                     {enabled && !slide.isCategoryImage && (
                                         <span className="absolute bottom-1 left-1 z-10 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded pointer-events-none">
@@ -357,7 +391,7 @@ function EditableCategoryCarouselSettings() {
     // Que items estan desplegados, para tintar solo esas cabeceras.
     const [openItems, setOpenItems] = useState<Record<string, boolean>>({})
 
-    const updateSlide = (index: number, field: keyof CategorySlide, value: string) => {
+    const updateSlide = (index: number, field: keyof CategorySlide, value: string | boolean) => {
         setProp((props: Required<EditableCategoryCarouselProps>) => {
             const newSlides = [...props.slides]
             newSlides[index] = { ...newSlides[index], [field]: value }
@@ -531,6 +565,31 @@ function EditableCategoryCarouselSettings() {
                                             placeholder="Alt"
                                         />
                                     </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label htmlFor={`enlace-${itemKey}`} className="text-[11px] font-bold text-foreground/80">Enlace (opcional)</Label>
+                                        <Input
+                                            id={`enlace-${itemKey}`}
+                                            className="h-8 text-[12px] md:text-[12px]"
+                                            value={slide.href ?? ""}
+                                            onChange={(e) => updateSlide(index, "href", e.target.value)}
+                                            placeholder="/p/mi-pagina"
+                                        />
+                                        <p className="text-[11px] text-muted-foreground">
+                                            Para páginas de la tienda usa la ruta sin el dominio: así no se recarga.
+                                        </p>
+                                    </div>
+                                    {slide.href?.trim() && (
+                                        <div className="flex items-center justify-between">
+                                            <Label htmlFor={`pestana-${itemKey}`} className="text-[11px] text-foreground/80">
+                                                Abrir en nueva pestaña
+                                            </Label>
+                                            <Switch
+                                                id={`pestana-${itemKey}`}
+                                                checked={Boolean(slide.openInNewTab)}
+                                                onCheckedChange={(val) => updateSlide(index, "openInNewTab", val)}
+                                            />
+                                        </div>
+                                    )}
                                     <div className="flex flex-col gap-1.5">
                                         <Label className="text-[11px] font-bold text-foreground/80">Ids de categoría (coma, vacío = todas)</Label>
                                         <Input
