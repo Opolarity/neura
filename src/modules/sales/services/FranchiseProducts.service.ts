@@ -35,6 +35,13 @@ export type FranchiseProductRow = {
   total: number;
   franchiseName: string | null;
   isFranchisee: boolean;
+  /** accounts.tenant_reference: código del franquiciado. */
+  tenantReference: string | null;
+  /**
+   * Franquiciado que no usa Neura: no confirma recepciones ni reporta ventas,
+   * así que el SP lista todo lo que Overtake ya le despachó.
+   */
+  withoutNeura: boolean;
 };
 
 export type FranchiseProductsFilters = {
@@ -66,6 +73,8 @@ export type FranchiseeOption = {
   id: number;
   name: string;
   isFranchisee: boolean;
+  tenantReference: string | null;
+  withoutNeura: boolean;
 };
 
 export type FranchiseSummary = {
@@ -123,12 +132,16 @@ type RawFranchiseProduct = {
   promo_names: string[] | null;
   franchise_name: string | null;
   is_franchisee: boolean;
+  tenant_reference?: string | null;
+  without_neura?: boolean | null;
 };
 
 type RawFranchiseeOption = {
   id: number;
   name: string | null;
   is_franchisee: boolean;
+  tenant_reference?: string | null;
+  without_neura?: boolean | null;
 };
 
 const toNumber = (value: number | string | null | undefined): number => {
@@ -211,6 +224,8 @@ export const fetchFranchiseProducts = async (
         total: productPrice * quantity,
         franchiseName: item.franchise_name ?? null,
         isFranchisee: item.is_franchisee ?? false,
+        tenantReference: item.tenant_reference ?? null,
+        withoutNeura: item.without_neura ?? false,
       };
     },
   );
@@ -274,6 +289,8 @@ export const fetchFranchiseProducts = async (
     id: item.id,
     name: item.name ?? "-",
     isFranchisee: item.is_franchisee ?? false,
+    tenantReference: item.tenant_reference ?? null,
+    withoutNeura: item.without_neura ?? false,
   }));
 
   return { data: rows, pagination, summary, franchisees };

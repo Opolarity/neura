@@ -224,6 +224,7 @@ const FranchiseFilterModal = ({
                 <Label>Franquiciado</Label>
                 <FranchiseeMultiSelect
                   options={franchisees}
+                  scrollable
                   value={selectedAccountIds}
                   onChange={setSelectedAccountIds}
                 />

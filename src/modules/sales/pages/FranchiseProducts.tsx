@@ -356,7 +356,10 @@ const FranchiseProducts = () => {
 
     return franchiseeOptions.map((franchisee) => {
       const tenant = byAccountId.get(franchisee.id);
-      const storeName = tenant?.name?.trim();
+      // Sin Neura no hay tenant que cruzar: su código hace de nombre de tienda.
+      const storeName =
+        tenant?.name?.trim() ||
+        (franchisee.withoutNeura ? franchisee.tenantReference : null);
 
       return {
         id: franchisee.id,
@@ -365,6 +368,7 @@ const FranchiseProducts = () => {
         // haciendo de etiqueta: repetirlo debajo sería ruido.
         accountName: storeName ? franchisee.name : null,
         provinceName: tenant?.province_name ?? null,
+        withoutNeura: franchisee.withoutNeura,
       };
     });
   }, [franchiseeOptions, tenants]);
@@ -614,7 +618,7 @@ const FranchiseProducts = () => {
                       colSpan={11}
                       className="py-8 text-center text-muted-foreground"
                     >
-                      No hay productos recibidos por franquicia.
+                      No hay productos de franquicia con los filtros aplicados.
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -666,6 +670,12 @@ const FranchiseProducts = () => {
                       </TableCell>
                       <TableCell className="min-w-[180px]">
                         {item.franchiseName ?? "-"}
+                        {item.withoutNeura && (
+                          <div className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+                            {item.tenantReference}
+                            <Badge variant="outline">Sin Neura</Badge>
+                          </div>
+                        )}
                       </TableCell>
                       <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
                         <TableCell>
