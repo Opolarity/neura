@@ -16,6 +16,7 @@ import {
 import { toastError } from "@/shared/utils/toastError";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
 import { getReturnLabels } from "../utils/returnLabels";
+import { getExchangeStockError } from "../utils/exchangeStock";
 
 // Igual que al crear: lo que se devuelve es el precio ya descontado.
 const unitPrice = (p: OrderProduct) => p.product_price - (p.product_discount ?? 0);
@@ -205,6 +206,7 @@ export const useEditReturn = () => {
                         price: rp.product_amount || 0,
                         discount: 0,
                         linked_return_index: null,
+                        stock_type_id: rp.stock_type_id ?? undefined,
                     }));
                 setExchangeProducts(loadedExchangeProducts);
             }
@@ -295,6 +297,7 @@ export const useEditReturn = () => {
             linked_return_index: null,
             imageUrl: product.imageUrl,
             stock: product.stock,
+            stock_type_id: product.stock_type_id ?? undefined,
         };
 
         setExchangeProducts([...exchangeProducts, newProduct]);
@@ -416,6 +419,14 @@ export const useEditReturn = () => {
                 toast({ title: 'Debe agregar productos de cambio', variant: "destructive" });
                 return;
             }
+            // Al anular no sale nada: la reserva se libera.
+            const stockError = currentSituation?.code === 'HDN'
+                ? null
+                : getExchangeStockError(exchangeProducts, returnProducts);
+            if (stockError) {
+                toast({ title: stockError, variant: "destructive" });
+                return;
+            }
         }
 
         setSaving(true);
@@ -441,6 +452,7 @@ export const useEditReturn = () => {
                         quantity: p.quantity,
                         product_amount: p.price * (1 - p.discount / 100),
                         output: true,
+                        stock_type_id: p.stock_type_id ?? null,
                     })),
                 ];
             }
@@ -466,7 +478,7 @@ export const useEditReturn = () => {
                 payment_methods: await returnPayments.buildPaymentsPayload(),
                 business_account_id: userProfile?.business_account_id || 0,
                 branch_id: userProfile?.branch_id || 1,
-                warehouse_id: userProfile?.branches?.warehouse_id || 1,
+                warehouse_id: userProfile?.warehouse_id || 1,
             };
 
             await returnsService.updateReturnFull(payload);

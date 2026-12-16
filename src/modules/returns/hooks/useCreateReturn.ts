@@ -22,6 +22,7 @@ import { toastError } from "@/shared/utils/toastError";
 import { measure } from "@/lib/rum";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
 import { getReturnLabels } from "../utils/returnLabels";
+import { getExchangeStockError } from "../utils/exchangeStock";
 
 const NO_SAVED_PAYMENTS: SavedReturnPayment[] = [];
 
@@ -264,17 +265,26 @@ export const useCreateReturn = () => {
             }
 
             if (selectedType?.code === "DVT") {
-                // La total devuelve lo que queda de cada producto.
-                const allProducts: ReturnProduct[] = returnable.map((p) => ({
+                // La total devuelve lo que queda de cada producto. Lo pendiente viene
+                // por variación: si está en varias líneas, se reparte entre ellas.
+                const pendingByVariation = new Map<number, number>();
+                const lines = returnable.map((p) => {
+                    const pending = pendingByVariation.get(p.product_variation_id)
+                        ?? p.pending_quantity ?? p.quantity;
+                    const quantity = Math.min(p.quantity, pending);
+                    pendingByVariation.set(p.product_variation_id, pending - quantity);
+                    return { ...p, quantity };
+                }).filter((p) => p.quantity > 0);
+                const allProducts: ReturnProduct[] = lines.map((p) => ({
                     product_variation_id: p.product_variation_id,
-                    quantity: p.pending_quantity ?? p.quantity,
+                    quantity: p.quantity,
                     product_name: p.product_name ?? '',
                     sku: p.sku ?? '',
                     variation_name: p.terms?.map(t => t.term_name).join(' / ') ?? '',
                     // T-630: product_discount es un MONTO por unidad, no un porcentaje.
                     price: p.product_price - p.product_discount,
                     output: false,
-                    maxQuantity: p.pending_quantity ?? p.quantity,
+                    maxQuantity: p.quantity,
                 }));
                 setReturnProducts(allProducts);
             }
@@ -407,6 +417,14 @@ export const useCreateReturn = () => {
 
         if (returnProducts.length === 0) {
             toast({ title: "Debe seleccionar al menos un producto a devolver", variant: "destructive" });
+            return;
+        }
+
+        const stockError = returnTypeCode === "CAM"
+            ? getExchangeStockError(exchangeProducts, returnProducts)
+            : null;
+        if (stockError) {
+            toast({ title: stockError, variant: "destructive" });
             return;
         }
 

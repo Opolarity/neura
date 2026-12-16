@@ -17,6 +17,8 @@ import {
 } from "@/components/ui/select";
 import { Trash2 } from "lucide-react";
 import { ExchangeProduct, ReturnProduct } from "../../types/Returns.types";
+import { getExchangeAvailable } from "../../utils/exchangeStock";
+import { cn } from "@/shared/utils/utils";
 import { LineCell, MoneyCell, MoneyHead, ProductCell, ReturnLinesTable } from "./ReturnLinesTable";
 
 interface ExchangeProductsTableProps {
@@ -57,7 +59,12 @@ export const ExchangeProductsTable = ({
                         </TableCell>
                     </TableRow>
                 )}
-                {exchangeProducts.map((product, index) => (
+                {exchangeProducts.map((product, index) => {
+                    const available = isReadOnly
+                        ? null
+                        : getExchangeAvailable(index, exchangeProducts, returnProducts);
+                    const exceedsStock = available !== null && product.quantity > available;
+                    return (
                     <TableRow key={index}>
                         <ProductCell
                             name={product.product_name}
@@ -82,8 +89,17 @@ export const ExchangeProductsTable = ({
                                     min="1"
                                     value={product.quantity}
                                     onChange={(e) => onUpdateProduct(index, "quantity", parseInt(e.target.value) || 1)}
-                                    className="w-16"
+                                    aria-invalid={exceedsStock}
+                                    className={cn("w-16", exceedsStock && "border-destructive")}
                                 />
+                            )}
+                            {available !== null && (
+                                <p className={cn(
+                                    "mt-1 whitespace-nowrap text-xs",
+                                    exceedsStock ? "text-destructive" : "text-muted-foreground",
+                                )}>
+                                    Disp.: {available}
+                                </p>
                             )}
                         </LineCell>
                         <LineCell label="Dscto. %">
@@ -133,7 +149,8 @@ export const ExchangeProductsTable = ({
                             </TableCell>
                         )}
                     </TableRow>
-                ))}
+                    );
+                })}
             </TableBody>
         </ReturnLinesTable>
     );
