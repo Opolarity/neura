@@ -9,15 +9,14 @@ import {
 import { permissionsCatalogApi } from "../services/Permissions.services";
 import { roleDetailAdapter } from "../adapters/Roles.adapters";
 import { permissionsCatalogAdapter } from "../adapters/Permissions.adapters";
-import { PermissionTree } from "../types/Permissions.types";
+import { PermissionCatalog } from "../types/Permissions.types";
+import { togglePermission as toggleInSelection } from "../utils/permissionSelection";
 import { RolePayload } from "../types/Roles.types";
 import { toastError } from "@/shared/utils/toastError";
 
-const EMPTY_TREE: PermissionTree = {
-  permissions: [],
+const EMPTY_CATALOG: PermissionCatalog = {
+  modules: [],
   allPermissionIds: [],
-  parentOf: new Map(),
-  descendantsOf: new Map(),
 };
 
 const useCreateRole = (roleId?: number) => {
@@ -31,7 +30,7 @@ const useCreateRole = (roleId?: number) => {
     admin: false,
     permissions: [],
   });
-  const [tree, setTree] = useState<PermissionTree>(EMPTY_TREE);
+  const [catalog, setCatalog] = useState<PermissionCatalog>(EMPTY_CATALOG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [permissionSearch, setPermissionSearch] = useState("");
@@ -52,8 +51,8 @@ const useCreateRole = (roleId?: number) => {
           isEdit && roleId ? roleDetailApi(roleId) : Promise.resolve(null),
         ]);
 
-        const permissionTree = permissionsCatalogAdapter(catalogResponse);
-        setTree(permissionTree);
+        const permissionCatalog = permissionsCatalogAdapter(catalogResponse);
+        setCatalog(permissionCatalog);
 
         if (detailResponse) {
           const detail = roleDetailAdapter(detailResponse);
@@ -64,7 +63,7 @@ const useCreateRole = (roleId?: number) => {
             admin: detail.admin,
             // Un rol admin no guarda asignaciones: se muestran todas marcadas.
             permissions: detail.admin
-              ? permissionTree.allPermissionIds
+              ? permissionCatalog.allPermissionIds
               : detail.permissions,
           });
         }
@@ -85,42 +84,14 @@ const useCreateRole = (roleId?: number) => {
     setFormData((prev) => ({ ...prev, name }));
   };
 
-  /**
-   * Cascada de selección: marcar un hijo marca toda su cadena de padres (un
-   * permiso hijo sin su padre no tiene sentido) y desmarcar un padre desmarca
-   * a todos sus descendientes.
-   */
-  const buildNextSelection = useCallback(
-    (current: number[], id: number) => {
-      const next = new Set(current);
-
-      if (next.has(id)) {
-        next.delete(id);
-        (tree.descendantsOf.get(id) ?? []).forEach((childId) =>
-          next.delete(childId)
-        );
-      } else {
-        next.add(id);
-        let parentId = tree.parentOf.get(id) ?? null;
-        while (parentId !== null && !next.has(parentId)) {
-          next.add(parentId);
-          parentId = tree.parentOf.get(parentId) ?? null;
-        }
-      }
-
-      return Array.from(next);
-    },
-    [tree]
-  );
-
   const togglePermission = useCallback(
     (id: number) => {
       setFormData((prev) => ({
         ...prev,
-        permissions: buildNextSelection(prev.permissions, id),
+        permissions: toggleInSelection(prev.permissions, catalog.modules, id),
       }));
     },
-    [buildNextSelection]
+    [catalog]
   );
 
   const handleToggleAdmin = (isAdmin: boolean) => {
@@ -130,7 +101,7 @@ const useCreateRole = (roleId?: number) => {
         return {
           ...prev,
           admin: true,
-          permissions: tree.allPermissionIds,
+          permissions: catalog.allPermissionIds,
         };
       }
 
@@ -186,7 +157,7 @@ const useCreateRole = (roleId?: number) => {
     formData,
     loading,
     saving,
-    permissionNodes: tree.permissions,
+    permissionModules: catalog.modules,
     permissionSearch,
     setPermissionSearch,
     handleNameChange,
