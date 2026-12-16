@@ -23,6 +23,7 @@ import BrandQuickAddForm from '../components/products/BrandQuickAddForm';
 import ExhibitionSection from '../components/products/ExhibitionSection';
 import { PageLoader } from '@/shared/components/page-loader';
 import { buildCategoryTree, flattenCategoryTree } from '../utils/categoryTree';
+import { useHideBrands } from '@/shared/hooks/useHideBrands';
 
 const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
   const {
@@ -119,6 +120,7 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
   // Las marcas no tienen jerarquía (son filas de `tags` con type = 'brand'),
   // pero se ordenan alfabéticamente igual que cada nivel del árbol de categorías
   // para que una marca recién creada no quede al final de la lista.
+  const [hideBrands] = useHideBrands();
   const sortedBrands = useMemo(
     () => [...brands].sort((a, b) => a.name.localeCompare(b.name)),
     [brands]
@@ -745,37 +747,39 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
           </Card>
 
           {/* Marcas Card */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Marcas</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-1 max-h-[300px] overflow-y-auto">
-                {sortedBrands.map(brand => (
-                  <div key={brand.id} className="flex items-center space-x-2">
-                    <Checkbox
-                      id={`brand-${brand.id}`}
-                      checked={selectedBrands.includes(brand.id)}
-                      onCheckedChange={() => toggleBrandsSelection(brand.id)}
-                      disabled={viewOnly}
-                    />
-                    <Label
-                      htmlFor={`brand-${brand.id}`}
-                      className="text-sm cursor-pointer flex items-center gap-1"
-                    >
-                      {brand.name}
-                    </Label>
-                  </div>
-                ))}
-              </div>
-
-              {!viewOnly && (
-                <div className="mt-3">
-                  <BrandQuickAddForm onCreate={createBrandInline} />
+          {!hideBrands && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Marcas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-1 max-h-[300px] overflow-y-auto">
+                  {sortedBrands.map(brand => (
+                    <div key={brand.id} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={`brand-${brand.id}`}
+                        checked={selectedBrands.includes(brand.id)}
+                        onCheckedChange={() => toggleBrandsSelection(brand.id)}
+                        disabled={viewOnly}
+                      />
+                      <Label
+                        htmlFor={`brand-${brand.id}`}
+                        className="text-sm cursor-pointer flex items-center gap-1"
+                      >
+                        {brand.name}
+                      </Label>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </CardContent>
-          </Card>
+
+                {!viewOnly && (
+                  <div className="mt-3">
+                    <BrandQuickAddForm onCreate={createBrandInline} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Sizes Image Card */}
           <Card>

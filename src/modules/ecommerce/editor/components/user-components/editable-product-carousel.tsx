@@ -43,6 +43,7 @@ import { BorderSection, useBorderCss } from "@/modules/ecommerce/editor/componen
 import { SpacingSection, useSpacingCss, uniformSpacing, type SpacingLegacy } from "@/modules/ecommerce/editor/components/spacing-section"
 import { TypographySection, useTypographyCss } from "@/modules/ecommerce/editor/components/typography-section"
 import type { BorderStyle } from "@/modules/ecommerce/editor/components/box-measures"
+import { useHideBrands } from "@/shared/hooks/useHideBrands"
 
 interface EditableProductCarouselProps {
     slidesDesktop?: number
@@ -300,6 +301,7 @@ const orderOptions = [
 ]
 
 function EditableProductCarouselSettings() {
+    const [hideBrands] = useHideBrands()
     const {
         actions: { setProp },
         slidesDesktop,
@@ -405,7 +407,9 @@ function EditableProductCarouselSettings() {
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                                {productSourceOptions.map((opt) => (
+                                {productSourceOptions.filter(
+                                    (opt) => opt.value !== "brandId" || !hideBrands || dataSource === "brandId"
+                                ).map((opt) => (
                                     <SelectItem className="text-[12px]" key={opt.value} value={opt.value}>
                                         {opt.label}
                                     </SelectItem>

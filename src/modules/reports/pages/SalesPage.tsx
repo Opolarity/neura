@@ -18,9 +18,11 @@ const SalesDashboard = lazyWithReload(() =>
   import('../components/sales/SalesDashboard').then((m) => ({ default: m.SalesDashboard })),
 );
 import { toastError } from "@/shared/utils/toastError";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 export default function SalesPage() {
   const { filters, draft, applyImmediate } = useReportsFilters();
+  const [hideBrands] = useHideBrands();
   const [isExporting, setIsExporting] = useState(false);
 
   // El catálogo ya está cacheado por el filtro de situación; se lee aquí solo
@@ -77,6 +79,7 @@ export default function SalesPage() {
         detailRows,
         filters.startDate ?? '',
         filters.endDate ?? '',
+        hideBrands,
       );
       toast({ title: `${rows.length} ventas y ${detailRows.length} ítems exportados`, variant: "success" });
     } catch (error) {

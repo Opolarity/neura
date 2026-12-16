@@ -26,6 +26,7 @@ import {
 import { ChevronsUpDown } from "lucide-react";
 import { cn } from "@/shared/utils/utils";
 import { useEffect, useState } from "react";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 interface ProductsFilterModalProps {
   /**
@@ -74,6 +75,7 @@ const ProductsFilterModal = ({
   onClose,
   onApply,
 }: ProductsFilterModalProps) => {
+  const [hideBrands] = useHideBrands();
   const [internalFilters, setInternalFilters] =
     useState<ProductFilters>(filters);
   // Borrador de la selección: igual que el resto de filtros, solo se confirma
@@ -215,29 +217,31 @@ const ProductsFilterModal = ({
                   />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label className="text-sm font-medium">Marcas</Label>
-                <div className="flex gap-2">
-                  <Select
-                    value={
-                      internalFilters?.brand ? String(internalFilters.brand) : "none"
-                    }
-                    onValueChange={handleBrandChange}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Todas las marcas" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Todas las marcas</SelectItem>
-                      {brands.map((b) => (
-                        <SelectItem key={b.id} value={String(b.id)}>
-                          {b.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+              {(!hideBrands || !!internalFilters?.brand) && (
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Marcas</Label>
+                  <div className="flex gap-2">
+                    <Select
+                      value={
+                        internalFilters?.brand ? String(internalFilters.brand) : "none"
+                      }
+                      onValueChange={handleBrandChange}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Todas las marcas" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Todas las marcas</SelectItem>
+                        {brands.map((b) => (
+                          <SelectItem key={b.id} value={String(b.id)}>
+                            {b.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="space-y-2">
                 <Label className="text-sm font-medium">Etiquetas</Label>
                 <div className="flex gap-2">

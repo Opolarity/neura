@@ -9,13 +9,14 @@ export function generateSalesReportExcel(
   rows: SalesReportRow[],
   detailRows: SalesDetailReportRow[],
   startDate: string,
-  endDate: string
+  endDate: string,
+  hideBrands = false,
 ): void {
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, buildSalesSheet(rows), "Ventas");
   XLSX.utils.book_append_sheet(
     wb,
-    buildDetailSheet(detailRows),
+    buildDetailSheet(detailRows, hideBrands),
     "Ventas Detalle"
   );
   XLSX.writeFile(wb, `reporte-ventas-${startDate}-${endDate}.xlsx`);
@@ -118,7 +119,7 @@ function buildSalesSheet(rows: SalesReportRow[]): XLSX.WorkSheet {
 // ------------------------------------------------------------
 // Hoja "Ventas Detalle" — una fila por item vendido
 // ------------------------------------------------------------
-function buildDetailSheet(rows: SalesDetailReportRow[]): XLSX.WorkSheet {
+function buildDetailSheet(rows: SalesDetailReportRow[], hideBrands: boolean): XLSX.WorkSheet {
   const headerRow = [
     "ID Orden",
     "Fecha",
@@ -154,6 +155,8 @@ function buildDetailSheet(rows: SalesDetailReportRow[]): XLSX.WorkSheet {
   // "esta variacion no tiene costo cargado".
   const num = (v: number | null) => (v === null || v === undefined ? "-" : v);
 
+  const keepColumn = (_: unknown, i: number) => !hideBrands || headerRow[i] !== "Marca";
+
   const dataRows = rows.map((r) => [
     r.order_id,
     r.order_date ? formatDateTime(r.order_date) : "-",
@@ -180,7 +183,9 @@ function buildDetailSheet(rows: SalesDetailReportRow[]): XLSX.WorkSheet {
     r.warehouse ?? "-",
   ]);
 
-  const ws = XLSX.utils.aoa_to_sheet([headerRow, ...dataRows]);
+  const ws = XLSX.utils.aoa_to_sheet(
+    [headerRow, ...dataRows].map((row) => row.filter(keepColumn))
+  );
 
   ws["!cols"] = [
     { wch: 10 }, // ID Orden
@@ -206,7 +211,7 @@ function buildDetailSheet(rows: SalesDetailReportRow[]): XLSX.WorkSheet {
     { wch: 14 }, // Margen Línea
     { wch: 11 }, // Margen %
     { wch: 20 }, // Almacén
-  ];
+  ].filter(keepColumn);
 
   return ws;
 }

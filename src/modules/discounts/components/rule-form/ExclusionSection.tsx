@@ -4,6 +4,7 @@ import type { ExclusionFilter } from "../../types/priceRule.types";
 import { ProductReferenceField } from "./ProductReferenceField";
 import { CategoryReferenceField } from "./CategoryReferenceField";
 import { TagReferenceField } from "./TagReferenceField";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 interface ExclusionSectionProps {
   exclusions: ExclusionFilter | null;
@@ -20,6 +21,7 @@ const EMPTY: ExclusionFilter = {
 };
 
 export const ExclusionSection = ({ exclusions, onChange }: ExclusionSectionProps) => {
+  const [hideBrands] = useHideBrands();
   const current: ExclusionFilter = exclusions ?? EMPTY;
 
   const hasAny = (source: ExclusionFilter) =>
@@ -74,12 +76,14 @@ export const ExclusionSection = ({ exclusions, onChange }: ExclusionSectionProps
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <TagReferenceField
-          kind="brand"
-          label="Marcas excluidas"
-          ids={current.brand_ids ?? []}
-          onChangeIds={(ids) => update({ brand_ids: ids })}
-        />
+        {(!hideBrands || !!current.brand_ids?.length) && (
+          <TagReferenceField
+            kind="brand"
+            label="Marcas excluidas"
+            ids={current.brand_ids ?? []}
+            onChangeIds={(ids) => update({ brand_ids: ids })}
+          />
+        )}
 
         <TagReferenceField
           kind="tag"
