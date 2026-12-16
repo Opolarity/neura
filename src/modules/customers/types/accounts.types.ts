@@ -16,6 +16,9 @@ export interface AccountsApiResponse {
       account_access?: boolean | null;
       total_purchases: number;
       total_spent: number;
+      /** Código de franquiciado; null si es un cliente normal. */
+      tenant_reference?: string | null;
+      without_neura?: boolean | null;
     }>;
     page: {
       page: number;
@@ -49,6 +52,9 @@ export interface Account {
   documentTypeId?: number;
   totalPurchases: number;
   totalSpent: number;
+  /** Código de franquiciado; null si es un cliente normal. */
+  franchiseeCode: string | null;
+  franchiseeWithoutNeura: boolean;
 }
 
 export interface AccountsFilters {

@@ -226,6 +226,8 @@ export const useCreateSale = () => {
   const [sendedToFranchiseBy, setSendedToFranchiseBy] = useState<string | null>(null);
   const [clientHasTenantReference, setClientHasTenantReference] = useState(false);
   const [clientTenantReference, setClientTenantReference] = useState<string | null>(null);
+  // Franquiciado sin Neura: no hay sistema al que enviarle la consignación.
+  const [clientWithoutNeura, setClientWithoutNeura] = useState(false);
   const [customerUserId, setCustomerUserId] = useState<string | null>(null);
   const [customerAccountId, setCustomerAccountId] = useState<number | null>(null);
   const clientPrefillRef = useRef<ClientPrefill>({});
@@ -926,13 +928,17 @@ export const useCreateSale = () => {
         const docNumber = String(adapted.formData.documentNumber).trim();
         const docTypeId = parseInt(adapted.formData.documentType || "");
 
-        let accountData: { id: number; tenant_reference: string | null } | null = null;
+        let accountData: {
+          id: number;
+          tenant_reference: string | null;
+          franchise_without_neura: boolean;
+        } | null = null;
 
         // Try with both document_type_id + document_number (more precise)
         if (!isNaN(docTypeId)) {
           const { data } = await supabase
             .from("accounts")
-            .select("id, tenant_reference")
+            .select("id, tenant_reference, franchise_without_neura")
             .eq("document_type_id", docTypeId)
             .eq("document_number", docNumber)
             .maybeSingle();
@@ -943,7 +949,7 @@ export const useCreateSale = () => {
         if (!accountData) {
           const { data } = await supabase
             .from("accounts")
-            .select("id, tenant_reference")
+            .select("id, tenant_reference, franchise_without_neura")
             .eq("document_number", docNumber)
             .maybeSingle();
           accountData = data;
@@ -954,6 +960,7 @@ export const useCreateSale = () => {
           setIsExistingClient(true);
           setClientHasTenantReference(accountData.tenant_reference != null);
           setClientTenantReference(accountData.tenant_reference ?? null);
+          setClientWithoutNeura(accountData.franchise_without_neura);
         }
       }
 
@@ -1100,6 +1107,7 @@ export const useCreateSale = () => {
       setCartGifts([]);
       setClientHasTenantReference(false);
       setClientTenantReference(null);
+      setClientWithoutNeura(false);
       setIsConsignment(false);
       applyClientPrefill({});
     }
@@ -1635,6 +1643,7 @@ export const useCreateSale = () => {
           setCustomerAccountId(client.id);
           setClientHasTenantReference(data?.tenant_reference != null);
           setClientTenantReference(data?.tenant_reference ?? null);
+          setClientWithoutNeura(data?.franchise_without_neura === true);
           if (data?.tenant_reference == null) setIsConsignment(false);
           applyClientPrefill({
             email: client.email ?? "",
@@ -1645,6 +1654,7 @@ export const useCreateSale = () => {
           setIsExistingClient(false); // Not in accounts table
           setClientHasTenantReference(false);
           setClientTenantReference(null);
+          setClientWithoutNeura(false);
           setIsConsignment(false);
           // Client not found - check document type code
           const selectedDocType = salesData?.documentTypes.find(
@@ -2741,6 +2751,7 @@ export const useCreateSale = () => {
     sendedToFranchiseBy,
     clientHasTenantReference,
     clientTenantReference,
+    clientWithoutNeura,
     // Computed: true when the saved order situation's status code (last_row) is "COM"
     isCompleted: currentStatusCode === "COM",
     needsBusinessAccountSelect,

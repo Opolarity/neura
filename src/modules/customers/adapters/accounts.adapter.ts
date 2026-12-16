@@ -22,6 +22,8 @@ export const accountsAdapter = (response: AccountsApiResponse) => {
             documentTypeId: item.document_type_id,
             totalPurchases: item.total_purchases || 0,
             totalSpent: item.total_spent || 0,
+            franchiseeCode: item.tenant_reference ?? null,
+            franchiseeWithoutNeura: item.without_neura === true,
         };
     });
 

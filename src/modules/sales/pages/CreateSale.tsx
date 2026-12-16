@@ -188,6 +188,7 @@ const CreateSale = () => {
     sendedToFranchiseBy,
     isCompleted,
     clientHasTenantReference,
+    clientWithoutNeura,
     needsBusinessAccountSelect,
     needsChangeBusinessAccountSelect,
     businessAccounts,
@@ -574,7 +575,7 @@ const CreateSale = () => {
           <Button variant="outline" onClick={() => navigate("/sales")}>
             Cancelar
           </Button>
-          {isConsignment && isCompleted && !sendedToFranchiseAt && (
+          {isConsignment && isCompleted && !sendedToFranchiseAt && !clientWithoutNeura && (
             <Button
               variant="secondary"
               type="button"
