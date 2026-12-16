@@ -21,4 +21,6 @@ export const messagingSettingsAdapter = (row: MessagingSettingsApi): MessagingSe
     username: a.username?.trim() || null,
     connectedAt: a.connected_at,
   })),
+  mediaImages: row.media_images ?? null,
+  mediaAudio: row.media_audio ?? null,
 });

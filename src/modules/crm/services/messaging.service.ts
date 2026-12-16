@@ -103,6 +103,15 @@ export const setNetworkBotEnabledApi = async (
   return settingsFrom(data, error, "No se pudo cambiar el bot de la red.");
 };
 
+/** Qué más entiende el bot: imágenes y audios. Lo que no se manda no cambia. */
+export const setBotMediaApi = async (change: { images?: boolean; audio?: boolean }): Promise<MessagingSettings> => {
+  const { data, error } = await db.rpc("sp_crm_set_bot_media", {
+    p_images: change.images ?? null,
+    p_audio: change.audio ?? null,
+  });
+  return settingsFrom(data, error, "No se pudo guardar el cambio.");
+};
+
 /**
  * Enlace de conexión del número de WhatsApp: lo firma el servicio del bot y
  * abre su página de Embedded Signup. El ERP no recibe tokens.

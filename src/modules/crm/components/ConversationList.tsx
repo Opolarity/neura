@@ -24,6 +24,7 @@ import type {
   Situation,
 } from "../types/crm.types";
 import { isMediaMarker, MEDIA_ICON, mediaPreview } from "../utils/attachments";
+import { splitBotReading } from "../utils/botReadings";
 import { CHANNEL_LABEL, CHANNELS } from "../utils/channels";
 import { ChannelIcon } from "./ChannelIcon";
 import { ConversationAvatar } from "./ConversationAvatar";
@@ -92,7 +93,10 @@ const LastMessage = ({ conversation: c }: { conversation: Conversation }) => {
   }
 
   const Icon = MEDIA_ICON[type];
-  const caption = isMediaMarker(c.lastMessage) || /URL:\s*https?:\/\//i.test(c.lastMessage) ? "" : c.lastMessage;
+  const { text, reading } = splitBotReading(c.lastMessage);
+  const caption = reading?.kind === "transcript"
+    ? reading.text
+    : isMediaMarker(text) || /URL:\s*https?:\/\//i.test(text) ? "" : text;
   return (
     <p className="flex min-w-0 items-center gap-1 text-[11.5px] text-muted-foreground">
       {authorPrefix(c.lastMessageFrom) && <span className="shrink-0">{authorPrefix(c.lastMessageFrom)}</span>}
