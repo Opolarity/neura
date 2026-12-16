@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ArrowLeft, Save } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import useCreateRole from "../hooks/useCreateRole";
-import PermissionTreeSelector from "../components/roles/PermissionTreeSelector";
+import PermissionModuleSelector from "../components/roles/PermissionModuleSelector";
 import { useAuth } from "@/modules/auth";
 
 const CreateRole = () => {
@@ -19,7 +19,7 @@ const CreateRole = () => {
     formData,
     loading,
     saving,
-    permissionNodes,
+    permissionModules,
     permissionSearch,
     setPermissionSearch,
     handleNameChange,
@@ -89,8 +89,8 @@ const CreateRole = () => {
                 <CardTitle>Permisos</CardTitle>
               </CardHeader>
               <CardContent>
-                <PermissionTreeSelector
-                  nodes={permissionNodes}
+                <PermissionModuleSelector
+                  modules={permissionModules}
                   selectedIds={formData.permissions}
                   onToggle={togglePermission}
                   disabled={formData.admin}
