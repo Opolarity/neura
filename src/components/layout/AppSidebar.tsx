@@ -5,8 +5,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { APP_PERMISSIONS_CONFIG, getFilterSidebar } from "@/app/data/permissions";
 import { useAuth } from "@/modules/auth";
 import { AiConnectCard } from "@/modules/ai-connect";
-import { ComponentPermission } from "@/shared/components/component-permission";
 import { POSOpenWarningDialog } from "@/modules/pos/components/POSOpenWarningDialog";
+import { PlanLockIcon, PlanLockedPopover, useHideLockedFeatures } from "@/shared/components/plan-lock";
 import { useSupportUnread } from "@/modules/support/context/SupportUnreadProvider";
 import { Badge } from "@/components/ui/badge";
 
@@ -71,6 +71,11 @@ const SUB_LABEL_COLORS = "text-sidebar-ring";
 
 const TOOLTIP_COLORS = "border-0 bg-sidebar-primary text-sidebar-primary-foreground";
 
+// Ítems que el plan no incluye (solo los ve un admin). Sin aria-disabled a
+// propósito: el primitivo del sidebar le pone pointer-events-none y el clic que
+// abre el aviso no llegaría.
+const LOCKED_COLORS = "text-sidebar-foreground/50";
+
 const USER_POPOVER_CODE = "__user__";
 
 // Las rutas con lienzo propio (los chats del CRM) se abren en otra pestaña:
@@ -113,6 +118,24 @@ function SidebarModule({
   }, [isModuleActive]);
 
   // ============================================
+  // BLOQUEADO POR PLAN: una sola fila, no se despliega
+  // ============================================
+
+  if (item.lockedPlan) {
+    return (
+      <SidebarMenuItem>
+        <PlanLockedPopover plan={item.lockedPlan}>
+          <SidebarMenuButton data-locked="true" className={LOCKED_COLORS}>
+            <item.icon />
+            <span>{item.name}</span>
+            {!isCollapsed && <PlanLockIcon />}
+          </SidebarMenuButton>
+        </PlanLockedPopover>
+      </SidebarMenuItem>
+    );
+  }
+
+  // ============================================
   // COLAPSADO: el submenú vive en un popover
   // ============================================
 
@@ -152,6 +175,21 @@ function SidebarModule({
             className="max-h-[80vh] w-56 overflow-y-auto border-white/10 bg-sidebar p-1 text-white shadow-2xl shadow-black/50 sidebar-scroll"
           >
             {item.node.map((subItem) => {
+              if ("path" in subItem && subItem.lockedPlan) {
+                return (
+                  <PlanLockedPopover key={subItem.code} plan={subItem.lockedPlan}>
+                    <button
+                      type="button"
+                      data-locked="true"
+                      className={`flex w-full select-none items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-white/5 ${LOCKED_COLORS}`}
+                    >
+                      <span className="truncate">{subItem.name}</span>
+                      <PlanLockIcon />
+                    </button>
+                  </PlanLockedPopover>
+                );
+              }
+
               if ("path" in subItem) {
                 return (
                   <Link
@@ -213,6 +251,21 @@ function SidebarModule({
               // ENLACE
               // ============================================
 
+              if ("path" in subItem && subItem.lockedPlan) {
+                return (
+                  <SidebarMenuSubItem key={subItem.code}>
+                    <PlanLockedPopover plan={subItem.lockedPlan}>
+                      <SidebarMenuSubButton asChild className={LOCKED_COLORS}>
+                        <button type="button" data-locked="true" className="w-full">
+                          <span className="truncate text-sm">{subItem.name}</span>
+                          <PlanLockIcon />
+                        </button>
+                      </SidebarMenuSubButton>
+                    </PlanLockedPopover>
+                  </SidebarMenuSubItem>
+                );
+              }
+
               if ("path" in subItem) {
                 return (
                   <SidebarMenuSubItem key={subItem.code}>
@@ -257,6 +310,8 @@ export function AppSidebar({ posSessionOpen = false }: { posSessionOpen?: boolea
   const {
     permissionCodes,
     permissionsLoading,
+    isAdmin,
+    lockedPermissions,
     companyShortName,
     companyShortNameLoading,
     appUser,
@@ -274,10 +329,25 @@ export function AppSidebar({ posSessionOpen = false }: { posSessionOpen?: boolea
   const { count: supportUnread } = useSupportUnread();
   const supportUnreadLabel = supportUnread > 99 ? "99+" : String(supportUnread);
 
+  // Lo bloqueado por plan solo se le muestra al admin, que es quien decide
+  // subir de plan, y puede ocultarlo desde Configuración → Negocio. El resto ve
+  // únicamente lo que tiene.
+  const [hideLocked] = useHideLockedFeatures();
+  const showLocked = isAdmin && !hideLocked;
+
+  // "Conecta tu IA": con assistant.use la tarjeta normal; sin él, con candado si
+  // se muestra lo bloqueado.
+  const hasAiConnect = permissionCodes.includes("assistant.use");
+  const aiLockedPlan = showLocked && !hasAiConnect ? lockedPermissions["assistant.use"] ?? null : null;
+  const showAiConnect = !permissionsLoading && (hasAiConnect || !!aiLockedPlan);
+
   // Los códigos llegan por RPC: hasta entonces solo se muestra el Dashboard.
   const menuItems = useMemo(
-    () => (permissionsLoading ? [] : getFilterSidebar(APP_PERMISSIONS_CONFIG, permissionCodes)),
-    [permissionsLoading, permissionCodes]
+    () =>
+      permissionsLoading
+        ? []
+        : getFilterSidebar(APP_PERMISSIONS_CONFIG, permissionCodes, showLocked ? lockedPermissions : {}),
+    [permissionsLoading, permissionCodes, showLocked, lockedPermissions]
   );
 
   return (
@@ -351,11 +421,15 @@ export function AppSidebar({ posSessionOpen = false }: { posSessionOpen?: boolea
         <SidebarMenu>
           {/* Reemplaza a la pantalla Asistente IA. Reusa su permiso, que ya
               viene recortado por plan (sp_get_user_permissions). */}
-          <ComponentPermission codeIn={["assistant.use"]}>
+          {showAiConnect && (
             <SidebarMenuItem>
-              <AiConnectCard buttonClassName={MENU_BUTTON_COLORS} tooltipClassName={TOOLTIP_COLORS} />
+              <AiConnectCard
+                lockedPlan={aiLockedPlan}
+                buttonClassName={MENU_BUTTON_COLORS}
+                tooltipClassName={TOOLTIP_COLORS}
+              />
             </SidebarMenuItem>
-          </ComponentPermission>
+          )}
 
           <SidebarMenuItem>
             <Popover
