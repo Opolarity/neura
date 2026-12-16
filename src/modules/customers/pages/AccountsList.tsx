@@ -7,6 +7,7 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { useAuth } from '@/modules/auth';
 import { useAccounts } from '../hooks/useAccounts';
 import { AccountAccessDialog } from '../components/AccountAccessDialog';
+import { CreateFranchiseeDialog } from '../components/CreateFranchiseeDialog';
 import type { Account } from '../types/accounts.types';
 import { AccountsFilterBar } from '../components/AccountsFilterBar';
 import { AccountsTable } from '../components/AccountsTable';
@@ -20,6 +21,8 @@ const AccountsList = () => {
     const [accessAccount, setAccessAccount] = useState<Account | null>(null);
     const { permissionCodes } = useAuth();
     const canAccountAccess = permissionCodes.includes('customers.account_access');
+    const [isFranchiseeOpen, setIsFranchiseeOpen] = useState(false);
+    const canCreateFranchisee = permissionCodes.includes('sales_franchise.create');
 
     const {
         accounts,
@@ -42,6 +45,14 @@ const AccountsList = () => {
         setIsFilterModalOpen(true);
     };
 
+    // Se busca su documento para que quede a la vista: la lista va por monto
+    // gastado y uno nuevo saldría en la última página.
+    const handleFranchiseeCreated = (documentNumber: string) => {
+        setIsFranchiseeOpen(false);
+        clearFilters();
+        handleSearchChange(documentNumber);
+    };
+
     return (
         <div className="h-full min-h-0 flex flex-col gap-4">
             <AccountFilterModal
@@ -55,9 +66,20 @@ const AccountsList = () => {
                 account={accessAccount}
                 onClose={() => setAccessAccount(null)}
             />
+            <CreateFranchiseeDialog
+                open={isFranchiseeOpen}
+                onClose={() => setIsFranchiseeOpen(false)}
+                onCreated={handleFranchiseeCreated}
+            />
             {/* Header */}
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold text-foreground">Lista de clientes</h1>
+                {canCreateFranchisee && (
+                    <Button onClick={() => setIsFranchiseeOpen(true)}>
+                        <Plus className="w-4 h-4 mr-2" />
+                        Nuevo franquiciado
+                    </Button>
+                )}
             </div>
 
             {/* Tabla */}

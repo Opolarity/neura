@@ -59,7 +59,18 @@ export const AccountsTable = ({ accounts, loading, onAccountAccess }: AccountsTa
                       accounts.map((account) => (
                           <TableRow key={account.id}>
                               <TableCell className="font-medium">{account.id}</TableCell>
-                              <TableCell>{account.fullName}</TableCell>
+                              <TableCell>
+                                  {account.fullName}
+                                  {account.franchiseeCode && (
+                                      <div className="mt-1">
+                                          <Badge variant="outline" title={account.franchiseeCode}>
+                                              {account.franchiseeWithoutNeura
+                                                  ? 'Franquiciado sin Neura'
+                                                  : 'Franquiciado'}
+                                          </Badge>
+                                      </div>
+                                  )}
+                              </TableCell>
                               <TableCell>{account.documentTypeName || '—'}</TableCell>
                               <TableCell>{account.documentNumber || '—'}</TableCell>
                               <TableCell>

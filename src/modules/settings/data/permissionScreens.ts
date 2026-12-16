@@ -161,6 +161,7 @@ export const PERMISSION_MODULES: readonly PermissionModuleDef[] = [
         actions: [
           ver("customers.list"),
           accion("customers.account_access", "Dar acceso a su cuenta de la tienda"),
+          accion("sales_franchise.create", "Crear franquiciado sin Neura"),
         ],
       },
       {
