@@ -18,13 +18,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/shared/utils/utils";
 import { useCreateFranchisee } from "../hooks/useCreateFranchisee";
+import { FranchiseeLocationFields } from "./FranchiseeLocationFields";
 
 interface CreateFranchiseeDialogProps {
   open: boolean;
   onClose: () => void;
-  /** Recibe el documento del franquiciado recién creado. */
-  onCreated: (documentNumber: string) => void;
+  onCreated: () => void;
 }
 
 // Alta de un franquiciado que NO usa Neura. Primero se busca el documento: si ya
@@ -43,21 +44,23 @@ export const CreateFranchiseeDialog = ({
     documentValid,
     match,
     form,
+    location,
     busy,
     isCompany,
     onlyDigits,
-    alreadyDone,
     currentCode,
-    code,
     canSave,
     changeDocumentType,
     changeDocumentNumber,
     changeField,
+    changeLocation,
     search,
     save,
   } = useCreateFranchisee(open, onCreated);
 
   const saving = busy === "save";
+  // Al que ya es cliente no se le pide: cambiarlo cambiaría su ingreso a la tienda.
+  const asksEmail = match?.kind === "new";
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -71,9 +74,14 @@ export const CreateFranchiseeDialog = ({
     search();
   };
 
+  // Igual que en Añadir venta: al salir del campo se busca solo.
+  const handleDocumentBlur = () => {
+    if (!match) search();
+  };
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !saving && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Nuevo franquiciado</DialogTitle>
           <DialogDescription>
@@ -113,6 +121,7 @@ export const CreateFranchiseeDialog = ({
                   value={documentNumber}
                   onChange={(event) => changeDocumentNumber(event.target.value)}
                   onKeyDown={handleDocumentKeyDown}
+                  onBlur={handleDocumentBlur}
                   disabled={saving}
                 />
                 <Button
@@ -136,18 +145,22 @@ export const CreateFranchiseeDialog = ({
             <div className="rounded-md border p-3 text-sm">
               <p className="font-medium">{match.fullName}</p>
               <p className="text-muted-foreground">
-                {alreadyDone
-                  ? `Ya es un franquiciado sin Neura (${currentCode}).`
-                  : currentCode
-                    ? `Ya tiene el código de franquiciado ${currentCode}. Al guardar se comprueba que no use Neura.`
-                    : "Ya es cliente: pasará a ser franquiciado y conservará sus datos."}
+                {currentCode
+                  ? `Ya es franquiciado${match.withoutNeura ? " sin Neura" : ""}, con el código ${currentCode}. No se puede crear otra vez.`
+                  : "Ya es cliente: pasará a ser franquiciado y conservará sus datos."}
               </p>
+              {!currentCode && (
+                <p className="mt-2 break-all">
+                  <span className="text-muted-foreground">Correo: </span>
+                  {match.email ?? "sin correo registrado"}
+                </p>
+              )}
             </div>
           )}
 
           {match?.kind === "new" && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-2 sm:col-span-2">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className={isCompany ? "space-y-2 sm:col-span-3" : "space-y-2"}>
                 <Label htmlFor="franchisee-name">{isCompany ? "Razón social" : "Nombres"}</Label>
                 <Input
                   id="franchisee-name"
@@ -181,34 +194,52 @@ export const CreateFranchiseeDialog = ({
             </div>
           )}
 
-          {match && !alreadyDone && !currentCode && (
-            <div className="space-y-2">
-              <Label htmlFor="franchisee-store">Nombre de la tienda</Label>
-              <Input
-                id="franchisee-store"
-                placeholder="Ej.: Devas Huánuco"
-                maxLength={60}
-                value={form.storeName}
-                onChange={(event) => changeField("storeName", event.target.value)}
-                disabled={saving}
-              />
-              <p className="text-xs text-muted-foreground">
-                {code ? `Código: ${code}` : "Incluye la ciudad si tiene más de una tienda."}
-              </p>
+          {match && !currentCode && (
+            <div className={cn("grid gap-4", asksEmail ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+              <div className="space-y-2">
+                <Label htmlFor="franchisee-store">Nombre de la tienda</Label>
+                <Input
+                  id="franchisee-store"
+                  placeholder="Ej.: Devas Huánuco"
+                  maxLength={60}
+                  value={form.storeName}
+                  onChange={(event) => changeField("storeName", event.target.value)}
+                  disabled={saving}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="franchisee-code">Código</Label>
+                <Input
+                  id="franchisee-code"
+                  placeholder="Ej.: devas-huanuco"
+                  autoComplete="off"
+                  maxLength={60}
+                  value={form.code}
+                  onChange={(event) => changeField("code", event.target.value)}
+                  disabled={saving}
+                />
+              </div>
+              {asksEmail && (
+                <div className="space-y-2">
+                  <Label htmlFor="franchisee-email">Correo (opcional)</Label>
+                  <Input
+                    id="franchisee-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(event) => changeField("email", event.target.value)}
+                    disabled={saving}
+                  />
+                </div>
+              )}
             </div>
           )}
 
-          {match && !alreadyDone && (match.kind === "new" || !match.email) && (
-            <div className="space-y-2">
-              <Label htmlFor="franchisee-email">Correo (opcional)</Label>
-              <Input
-                id="franchisee-email"
-                type="email"
-                value={form.email}
-                onChange={(event) => changeField("email", event.target.value)}
-                disabled={saving}
-              />
-            </div>
+          {match && !currentCode && (
+            <FranchiseeLocationFields
+              value={location}
+              onChange={changeLocation}
+              disabled={saving}
+            />
           )}
 
           <DialogFooter>

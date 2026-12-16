@@ -6,12 +6,23 @@ export interface CreateFranchiseePayload {
   name: string;
   last_name: string;
   last_name2: string;
-  store_name: string;
+  code: string;
   email: string;
+  country_id: number | null;
+  state_id: number | null;
+  city_id: number | null;
+  neighborhood_id: number | null;
 }
 
-/** created: cuenta nueva · converted: ya era cliente · marked: ya tenía código de franquiciado. */
-export type CreateFranchiseeAction = "created" | "converted" | "marked";
+export interface FranchiseeLocation {
+  countryId: number | null;
+  stateId: number | null;
+  cityId: number | null;
+  neighborhoodId: number | null;
+}
+
+/** created: cuenta nueva · converted: ya era cliente. */
+export type CreateFranchiseeAction = "created" | "converted";
 
 export interface CreateFranchiseeResponse {
   success: boolean;
@@ -32,14 +43,20 @@ export interface FranchiseeDocumentType {
   maxLength: number;
 }
 
+/** Qué respondió RENIEC/SUNAT. skipped: ese tipo de documento no se consulta. */
+export type FranchiseeLookupStatus = "found" | "not_found" | "error" | "skipped";
+
 /** Lo que se sabe del documento antes de guardar. */
 export type FranchiseeDocumentMatch =
   | {
       /** Ya es cliente de Overtake. */
       kind: "existing";
       fullName: string;
-      email: string;
-      /** Código de franquiciado, si ya lo tiene. */
+      /** El de su usuario de la tienda. Solo se muestra: con él inicia sesión. */
+      email: string | null;
+      /** La que ya tiene guardada, para proponerla en el formulario. */
+      location: FranchiseeLocation;
+      /** Código de franquiciado. Si lo tiene, ya es franquiciado y no se puede crear. */
       tenantReference: string | null;
       withoutNeura: boolean;
     }
@@ -49,4 +66,5 @@ export type FranchiseeDocumentMatch =
       name: string;
       lastName: string;
       lastName2: string;
+      lookup: FranchiseeLookupStatus;
     };

@@ -12175,6 +12175,10 @@ export type Database = {
             }
             Returns: Json
           }
+      sp_get_franchisee_candidate: {
+        Args: { p_account_id: number }
+        Returns: Json
+      }
       sp_get_guia_for_emit: { Args: { p_invoice_id: number }; Returns: Json }
       sp_get_inventory: {
         Args: {
