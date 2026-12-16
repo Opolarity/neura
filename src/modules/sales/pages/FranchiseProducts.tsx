@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Boxes, ListFilter, Loader2, RefreshCw, Search, SquarePen } from "lucide-react";
+import {
+  Boxes,
+  ChevronDown,
+  ListFilter,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Search,
+  SquarePen,
+} from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "@/shared/hooks/use-toast";
 import { FRANCHISE_MODAL_PARAM, type FranchiseModal } from "../utils/salesDeepLinks";
@@ -7,6 +16,7 @@ import { PagosConfirmarModal } from "../components/PagosConfirmarModal";
 import { CantidadesConfirmarModal } from "../components/CantidadesConfirmarModal";
 import { ErroresDespachoModal } from "../components/ErroresDespachoModal";
 import { AjustarPrecioVentaModal } from "../components/AjustarPrecioVentaModal";
+import { CreateFranchiseeDialog } from "../components/CreateFranchiseeDialog";
 import { fetchQuantityAdjustments } from "../services/PendingQuantityAdjustments.service";
 import FranchiseFilterModal, {
   type FranchiseFilterValues,
@@ -40,6 +50,12 @@ import {
   SelectionExport,
   useRowSelection,
 } from "@/shared/components/selection-guard";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 import { Input } from "@/components/ui/input";
 import {
@@ -59,6 +75,7 @@ import { ComponentPermission } from "@/shared/components/component-permission";
 
 // Solo Overtake ajusta precios: las franquicias no entran a este ERP.
 const ADJUST_PRICE_CODES = ["sales_franchise.adjust_price"];
+const CREATE_FRANCHISEE_CODES = ["sales_franchise.create"];
 
 const formatCurrency = (value: number | null): string => {
   if (value === null) return "-";
@@ -127,6 +144,7 @@ const FranchiseProducts = () => {
   const [pagosModalOpen, setPagosModalOpen] = useState(false);
   const [cantidadesModalOpen, setCantidadesModalOpen] = useState(false);
   const [erroresModalOpen, setErroresModalOpen] = useState(false);
+  const [createFranchiseeOpen, setCreateFranchiseeOpen] = useState(false);
   const [adjustingProduct, setAdjustingProduct] = useState<FranchiseProductRow | null>(null);
   // Diferencias de cantidad que esperan la confirmación del proveedor.
   const [pendingAdjustments, setPendingAdjustments] = useState(0);
@@ -234,6 +252,12 @@ const FranchiseProducts = () => {
   };
 
   const handleRefresh = () => loadProducts(filters);
+
+  // Se recarga: un cliente convertido puede tener ya consignaciones en la lista.
+  const handleFranchiseeCreated = () => {
+    setCreateFranchiseeOpen(false);
+    handleRefresh();
+  };
 
   const handleExportExcel = async () => {
     try {
@@ -434,7 +458,7 @@ const FranchiseProducts = () => {
         <h1 className="text-2xl font-bold text-foreground">
           Productos de franquicia
         </h1>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <ComponentPermission codeIn={["franchise_stock.list"]}>
             <Button
               variant="outline"
@@ -444,37 +468,43 @@ const FranchiseProducts = () => {
               Inventario
             </Button>
           </ComponentPermission>
-          <Button
-            variant="outline"
-            onClick={() => setPagosModalOpen(true)}
-          >
-            Pagos por confirmar
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setCantidadesModalOpen(true)}
-          >
-            Cantidades por confirmar
-            {pendingAdjustments > 0 && (
-              <Badge variant="warning" className="ml-2">
-                {pendingAdjustments}
-              </Badge>
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={() => setErroresModalOpen(true)}
-          >
-            Errores de despacho
-          </Button>
-          <Button variant="outline" onClick={handleRefresh} disabled={loading}>
-            {loading ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="mr-2 h-4 w-4" />
-            )}
-            Actualizar
-          </Button>
+          {/* Las bandejas que esperan una respuesta de Overtake. El contador va
+              también en el botón para verlo sin abrir el menú. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                Por revisar
+                {pendingAdjustments > 0 && (
+                  <Badge variant="warning" className="ml-2">
+                    {pendingAdjustments}
+                  </Badge>
+                )}
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setPagosModalOpen(true)}>
+                Pagos por confirmar
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setCantidadesModalOpen(true)}>
+                Cantidades por confirmar
+                {pendingAdjustments > 0 && (
+                  <Badge variant="warning" className="ml-auto">
+                    {pendingAdjustments}
+                  </Badge>
+                )}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setErroresModalOpen(true)}>
+                Errores de despacho
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <ComponentPermission codeIn={CREATE_FRANCHISEE_CODES}>
+            <Button onClick={() => setCreateFranchiseeOpen(true)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Nuevo franquiciado
+            </Button>
+          </ComponentPermission>
         </div>
       </div>
 
@@ -562,6 +592,19 @@ const FranchiseProducts = () => {
               onClick={() => setFilterModalOpen(true)}
               icon={<ListFilter className="h-4 w-4" />}
               label="Filtrar"
+            />
+            <TooltipIconButton
+              variant="outline"
+              onClick={handleRefresh}
+              disabled={loading}
+              icon={
+                loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4" />
+                )
+              }
+              label="Actualizar"
             />
             <SelectionExport
               selection={selection}
@@ -740,6 +783,12 @@ const FranchiseProducts = () => {
           />
         </CardFooter>
       </Card>
+
+      <CreateFranchiseeDialog
+        open={createFranchiseeOpen}
+        onClose={() => setCreateFranchiseeOpen(false)}
+        onCreated={handleFranchiseeCreated}
+      />
 
       <PagosConfirmarModal
         open={pagosModalOpen}

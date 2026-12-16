@@ -161,7 +161,6 @@ export const PERMISSION_MODULES: readonly PermissionModuleDef[] = [
         actions: [
           ver("customers.list"),
           accion("customers.account_access", "Dar acceso a su cuenta de la tienda"),
-          accion("sales_franchise.create", "Crear franquiciado sin Neura"),
         ],
       },
       {
@@ -212,6 +211,7 @@ export const PERMISSION_MODULES: readonly PermissionModuleDef[] = [
         actions: [
           ver("sales_franchise.list"),
           accion("sales_franchise.adjust_price", "Ajustar precio de venta"),
+          accion("sales_franchise.create", "Crear franquiciado sin Neura"),
         ],
       },
       { name: "Pendientes de aceptar", description: "Mercadería enviada que el franquiciado aún no recibe.", actions: [ver("franchise_pending_reception.list")] },

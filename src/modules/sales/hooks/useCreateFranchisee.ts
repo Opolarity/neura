@@ -10,17 +10,69 @@ import type {
   CreateFranchiseeAction,
   FranchiseeDocumentMatch,
   FranchiseeDocumentType,
+  FranchiseeLocation,
+  FranchiseeLookupStatus,
 } from "../types/franchisee.types";
-import { franchiseeCodeFrom } from "../utils/franchiseeCode";
+import { franchiseeCodeFrom, trimFranchiseeCode } from "../utils/franchiseeCode";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const EMPTY_FORM = { name: "", lastName: "", lastName2: "", storeName: "", email: "" };
+const EMPTY_FORM = {
+  name: "",
+  lastName: "",
+  lastName2: "",
+  storeName: "",
+  code: "",
+  email: "",
+};
+
+/** Lo que admiten los campos de tienda y código. */
+const MAX_LENGTH = 60;
+
+const EMPTY_LOCATION: FranchiseeLocation = {
+  countryId: null,
+  stateId: null,
+  cityId: null,
+  neighborhoodId: null,
+};
+
+/** Nombre de la tienda propuesto: la razón social o los nombres y apellidos. */
+const storeNameFrom = (names: { name: string; lastName: string; lastName2: string }) =>
+  [names.name, names.lastName, names.lastName2]
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .join(" ")
+    .slice(0, MAX_LENGTH)
+    .trim();
 
 const SUCCESS_TITLE: Record<CreateFranchiseeAction, string> = {
   created: "Franquiciado creado",
   converted: "El cliente ahora es franquiciado",
-  marked: "Franquiciado marcado como sin Neura",
+};
+
+/** Los mismos avisos que da Añadir venta al buscar el documento. */
+const notifyLookup = (status: FranchiseeLookupStatus, isCompany: boolean) => {
+  if (status === "found") {
+    toast({
+      title: "Datos encontrados",
+      description: isCompany
+        ? "Se encontraron datos de la empresa en SUNAT"
+        : "Se encontraron datos del documento en RENIEC",
+      variant: "success",
+    });
+  } else if (status === "not_found") {
+    toast({
+      title: "Documento no encontrado",
+      description: "No se encontraron datos para este documento. Ingrésalos a mano.",
+      variant: "destructive",
+    });
+  } else if (status === "error") {
+    toast({
+      title: "Error de consulta",
+      description: "No se pudo consultar el documento. Ingresa los datos a mano.",
+      variant: "destructive",
+    });
+  }
 };
 
 type Busy = null | "search" | "save";
@@ -28,14 +80,19 @@ type Busy = null | "search" | "save";
 /** Estado del diálogo "Nuevo franquiciado" (los que no usan Neura). */
 export const useCreateFranchisee = (
   open: boolean,
-  onCreated: (documentNumber: string) => void,
+  onCreated: () => void,
 ) => {
   const [documentTypes, setDocumentTypes] = useState<FranchiseeDocumentType[]>([]);
   const [documentTypeId, setDocumentTypeId] = useState("");
   const [documentNumber, setDocumentNumber] = useState("");
   const [match, setMatch] = useState<FranchiseeDocumentMatch | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [location, setLocation] = useState(EMPTY_LOCATION);
   const [busy, setBusy] = useState<Busy>(null);
+  // Razón social o nombres -> tienda -> código: cada uno se llena con el anterior
+  // hasta que se corrige a mano. Al borrarlo del todo se vuelve a vincular.
+  const isStoreEdited = useRef(false);
+  const isCodeEdited = useRef(false);
   // Si el documento cambia mientras se busca, la respuesta anterior ya no vale.
   const searchId = useRef(0);
 
@@ -43,12 +100,16 @@ export const useCreateFranchisee = (
     searchId.current += 1;
     setMatch(null);
     setForm(EMPTY_FORM);
+    setLocation(EMPTY_LOCATION);
+    isStoreEdited.current = false;
+    isCodeEdited.current = false;
     setBusy(null);
   };
 
   useEffect(() => {
-    if (!open) return;
+    // También al cerrar: una búsqueda en curso ya no debe avisar nada.
     resetSearch();
+    if (!open) return;
     setDocumentNumber("");
     getFranchiseeDocumentTypesApi()
       .then((types) => {
@@ -79,8 +140,31 @@ export const useCreateFranchisee = (
     resetSearch();
   };
 
-  const changeField = (field: keyof typeof EMPTY_FORM, value: string) =>
-    setForm((prev) => ({ ...prev, [field]: value }));
+  /** Pone el nombre de la tienda y, si no se corrigió a mano, su código. */
+  const withStoreName = (values: typeof EMPTY_FORM, storeName: string) => ({
+    ...values,
+    storeName,
+    code: isCodeEdited.current
+      ? values.code
+      : trimFranchiseeCode(franchiseeCodeFrom(storeName).slice(0, MAX_LENGTH)),
+  });
+
+  const changeField = (field: keyof typeof EMPTY_FORM, value: string) => {
+    if (field === "code") {
+      const code = franchiseeCodeFrom(value);
+      isCodeEdited.current = code !== "";
+      setForm((prev) => ({ ...prev, code }));
+      return;
+    }
+    if (field === "storeName") {
+      isStoreEdited.current = value.trim() !== "";
+      setForm((prev) => withStoreName(prev, value));
+      return;
+    }
+    const next = { ...form, [field]: value };
+    const followsNames = field !== "email" && !isStoreEdited.current;
+    setForm(followsNames ? withStoreName(next, storeNameFrom(next)) : next);
+  };
 
   const search = async () => {
     if (!documentType || !documentValid || busy) return;
@@ -90,12 +174,17 @@ export const useCreateFranchisee = (
       const found = await findFranchiseeDocumentApi(documentType, documentNumber);
       if (current !== searchId.current) return;
       setMatch(found);
-      setForm({
-        ...EMPTY_FORM,
-        ...(found.kind === "new"
-          ? { name: found.name, lastName: found.lastName, lastName2: found.lastName2 }
-          : { email: found.email }),
-      });
+      if (found.kind === "new") {
+        const { name, lastName, lastName2 } = found;
+        const names = { name, lastName, lastName2 };
+        setForm(withStoreName({ ...EMPTY_FORM, ...names }, storeNameFrom(names)));
+      } else {
+        // Del cliente solo se propone la tienda: sus nombres no se cambian.
+        const storeName = storeNameFrom({ name: found.fullName, lastName: "", lastName2: "" });
+        setForm(withStoreName(EMPTY_FORM, storeName));
+      }
+      setLocation(found.kind === "existing" ? found.location : EMPTY_LOCATION);
+      if (found.kind === "new") notifyLookup(found.lookup, documentType.code === "RUC");
     } catch (error) {
       if (current === searchId.current) toastError(error, "No se pudo buscar el documento");
     } finally {
@@ -103,10 +192,9 @@ export const useCreateFranchisee = (
     }
   };
 
-  const alreadyDone = match?.kind === "existing" && match.withoutNeura;
-  // Ya tiene código: se conserva, no se le pide el nombre de la tienda.
+  // Ya es franquiciado, use Neura o no: se avisa y no se puede guardar.
   const currentCode = match?.kind === "existing" ? match.tenantReference : null;
-  const code = currentCode ?? franchiseeCodeFrom(form.storeName);
+  const code = trimFranchiseeCode(form.code);
   const email = form.email.trim();
   const namesValid =
     match?.kind === "existing" ||
@@ -114,7 +202,7 @@ export const useCreateFranchisee = (
   const canSave =
     busy === null &&
     match !== null &&
-    !alreadyDone &&
+    currentCode === null &&
     namesValid &&
     code.length >= 3 &&
     (email === "" || EMAIL_RE.test(email));
@@ -129,15 +217,19 @@ export const useCreateFranchisee = (
         name: form.name.trim(),
         last_name: form.lastName.trim(),
         last_name2: form.lastName2.trim(),
-        store_name: form.storeName.trim(),
+        code,
         email,
+        country_id: location.countryId,
+        state_id: location.stateId,
+        city_id: location.cityId,
+        neighborhood_id: location.neighborhoodId,
       });
       toast({
         title: SUCCESS_TITLE[created.action],
         description: `${created.name} · ${created.tenant_reference}. Ya se le puede vender en consignación.`,
         variant: "success",
       });
-      onCreated(created.document_number);
+      onCreated();
     } catch (error) {
       toastError(error, "No se pudo crear el franquiciado");
     } finally {
@@ -153,16 +245,16 @@ export const useCreateFranchisee = (
     documentValid,
     match,
     form,
+    location,
     busy,
     isCompany,
     onlyDigits,
-    alreadyDone,
     currentCode,
-    code,
     canSave,
     changeDocumentType,
     changeDocumentNumber,
     changeField,
+    changeLocation: setLocation,
     search,
     save,
   };
