@@ -59,6 +59,7 @@ export type Database = {
           document_number: string
           document_type_id: number
           email: string | null
+          franchise_without_neura: boolean
           id: number
           is_active: boolean
           last_name: string | null
@@ -75,6 +76,7 @@ export type Database = {
           document_number: string
           document_type_id: number
           email?: string | null
+          franchise_without_neura?: boolean
           id?: number
           is_active?: boolean
           last_name?: string | null
@@ -90,6 +92,7 @@ export type Database = {
           document_number?: string
           document_type_id?: number
           email?: string | null
+          franchise_without_neura?: boolean
           id?: number
           is_active?: boolean
           last_name?: string | null

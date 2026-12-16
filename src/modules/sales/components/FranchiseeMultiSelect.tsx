@@ -10,6 +10,7 @@ import {
   CommandGroup,
   CommandInput,
   CommandItem,
+  CommandList,
 } from "@/components/ui/command";
 import {
   Popover,
@@ -27,6 +28,8 @@ export interface FranchiseeMultiSelectOption {
   accountName: string | null;
   /** Provincia del perfil de la cuenta ("Mariscal Caceres"). null si no la tiene cargada. */
   provinceName: string | null;
+  /** Franquiciado que no usa Neura; se marca con un badge. */
+  withoutNeura?: boolean;
 }
 
 interface FranchiseeMultiSelectProps {
@@ -34,6 +37,12 @@ interface FranchiseeMultiSelectProps {
   value: number[];
   onChange: (value: number[]) => void;
   placeholder?: string;
+  /**
+   * Limita el alto de la lista al espacio que queda en pantalla y le da scroll
+   * propio. Para usarlo dentro de un modal: el popover pasa a ser modal porque,
+   * si no, el Dialog bloquea la rueda del mouse sobre la lista.
+   */
+  scrollable?: boolean;
 }
 
 /**
@@ -60,6 +69,7 @@ export function FranchiseeMultiSelect({
   value,
   onChange,
   placeholder = "Todos los franquiciados",
+  scrollable = false,
 }: FranchiseeMultiSelectProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -73,8 +83,61 @@ export function FranchiseeMultiSelect({
 
   const clearAll = () => onChange([]);
 
+  const list = (
+    <>
+      <CommandEmpty>No encontrado.</CommandEmpty>
+
+      <CommandGroup>
+        {options.map((option) => (
+          <CommandItem
+            key={option.id}
+            // cmdk filtra por este value. Se le dan los tres datos para
+            // poder buscar por tienda, por dueño o por provincia.
+            value={[option.storeName, option.accountName, option.provinceName]
+              .filter(Boolean)
+              .join(" ")}
+            onSelect={() => toggle(option.id)}
+          >
+            <Check
+              className={cn(
+                "mr-2 h-4 w-4 shrink-0",
+                value.includes(option.id) ? "opacity-100" : "opacity-0",
+              )}
+            />
+            <span className="flex w-full min-w-0 flex-col gap-1">
+              <span className="truncate">{option.storeName}</span>
+              {/* Esta línea se pinta SIEMPRE, aunque no haya ningún dato:
+                  una opción sin dueño quedaba de una sola línea y la lista
+                  alternaba alturas de fila. El guión ocupa el sitio del
+                  dueño y todas miden igual. */}
+              <span className="flex w-full min-w-0 items-center gap-1.5">
+                {/* El dueño cede espacio y la provincia no (`shrink-0`):
+                    la provincia siempre tiene que verse entera. El
+                    truncado es por CSS, el texto completo sigue en el
+                    DOM. */}
+                <span className="min-w-0 truncate text-xs text-muted-foreground">
+                  {option.accountName || "—"}
+                </span>
+                {option.provinceName && (
+                  <span className={cn(badgeOutline, "shrink-0")}>
+                    {option.provinceName}
+                  </span>
+                )}
+                {option.withoutNeura && (
+                  <span className={cn(badgeOutline, "shrink-0")}>
+                    Sin Neura
+                  </span>
+                )}
+              </span>
+            </span>
+          </CommandItem>
+        ))}
+      </CommandGroup>
+    </>
+  );
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={setOpen} modal={scrollable}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
@@ -111,49 +174,13 @@ export function FranchiseeMultiSelect({
       >
         <Command>
           <CommandInput placeholder="Buscar..." />
-          <CommandEmpty>No encontrado.</CommandEmpty>
-
-          <CommandGroup>
-            {options.map((option) => (
-              <CommandItem
-                key={option.id}
-                // cmdk filtra por este value. Se le dan los tres datos para
-                // poder buscar por tienda, por dueño o por provincia.
-                value={[option.storeName, option.accountName, option.provinceName]
-                  .filter(Boolean)
-                  .join(" ")}
-                onSelect={() => toggle(option.id)}
-              >
-                <Check
-                  className={cn(
-                    "mr-2 h-4 w-4 shrink-0",
-                    value.includes(option.id) ? "opacity-100" : "opacity-0",
-                  )}
-                />
-                <span className="flex w-full min-w-0 flex-col gap-1">
-                  <span className="truncate">{option.storeName}</span>
-                  {/* Esta línea se pinta SIEMPRE, aunque no haya ningún dato:
-                      una opción sin dueño quedaba de una sola línea y la lista
-                      alternaba alturas de fila. El guión ocupa el sitio del
-                      dueño y todas miden igual. */}
-                  <span className="flex w-full min-w-0 items-center gap-1.5">
-                    {/* El dueño cede espacio y la provincia no (`shrink-0`):
-                        la provincia siempre tiene que verse entera. El
-                        truncado es por CSS, el texto completo sigue en el
-                        DOM. */}
-                    <span className="min-w-0 truncate text-xs text-muted-foreground">
-                      {option.accountName || "—"}
-                    </span>
-                    {option.provinceName && (
-                      <span className={cn(badgeOutline, "shrink-0")}>
-                        {option.provinceName}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          {scrollable ? (
+            <CommandList className="max-h-[min(300px,calc(var(--radix-popover-content-available-height)-7rem))]">
+              {list}
+            </CommandList>
+          ) : (
+            list
+          )}
 
           {value.length > 0 && (
             <div className="border-t p-2">
