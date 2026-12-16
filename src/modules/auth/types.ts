@@ -30,6 +30,12 @@ export interface AuthContextType {
   isAdmin: boolean;
   /** Plan contratado. Null hasta que llegue la RPC. */
   subscription: TenantSubscription | null;
+  /**
+   * `locked` de sp_get_user_permissions: code → plan mínimo que lo incluye.
+   * Solo le llega a un admin (vacío para el resto); es visual, para mostrar
+   * con candado lo que el plan no trae. Nunca lleva codes de permissionCodes.
+   */
+  lockedPermissions: Record<string, TenantSubscription>;
   permissionsLoading: boolean;
   appUser: AppUser | null;
   appUserLoading: boolean;

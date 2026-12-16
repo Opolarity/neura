@@ -124,6 +124,7 @@ import {
   Clock,
   type LucideIcon,
 } from "lucide-react";
+import type { TenantSubscription } from "@/modules/auth/types";
 
 interface ComponentPermission {
   code: string;
@@ -524,6 +525,37 @@ export type LeafPermissionCode =
 //#endregion
 
 //#region DATA ADAPTERS
+/** Codes que abren una ruta: el suyo más los de `codeIn`, si los tiene. */
+function routeCodes(route: Pick<RoutePermission, "code" | "codeIn">): string[] {
+  return [route.code, ...(route.codeIn ?? [])];
+}
+
+/** El plan que pide una ruta que el usuario no tiene: el del primer code bloqueado. */
+export function getLockedPlan(
+  codes: readonly string[],
+  granted: readonly string[],
+  locked: Record<string, TenantSubscription>,
+): TenantSubscription | null {
+  if (codes.some((c) => granted.includes(c))) return null;
+  const lockedCode = codes.find((c) => c in locked);
+  return lockedCode ? locked[lockedCode] : null;
+}
+
+/** ¿Hay alguna opción del menú que el plan no incluya? */
+export function hasLockedRoutes(
+  modules: readonly ModulePermission[],
+  granted: readonly string[],
+  locked: Record<string, TenantSubscription>,
+): boolean {
+  return modules.some((module) =>
+    module.node.some((subModule) =>
+      subModule.node.some(
+        (route) => route.showSidebar && getLockedPlan(routeCodes(route), granted, locked) !== null
+      )
+    )
+  );
+}
+
 export function getRoutes(
   modules: ModulePermission[]
 ): (Pick<RoutePermission, "code" | "codeIn" | "path" | "element"> & { canvas: boolean })[] {
@@ -565,24 +597,49 @@ export function getSidebar(modules: ModulePermission[]) {
   }));
 }
 
-export function getFilterSidebar(modules: ModulePermission[], codes: string[]) {
+// `locked` (code → plan mínimo) llega solo para un admin. Una ruta bloqueada se
+// muestra con `lockedPlan`; si TODAS las rutas visibles de un módulo lo están,
+// el módulo se pinta como una sola fila bloqueada (`lockedPlan` con el plan más
+// bajo de sus rutas y `node` vacío) para no llenar el menú de candados.
+export function getFilterSidebar(
+  modules: ModulePermission[],
+  codes: string[],
+  locked: Record<string, TenantSubscription> = {},
+) {
   return modules
-    .map(({ code, name, icon, node }) => ({
-      code,
-      name,
-      icon,
-      node: node.flatMap((subModule) => {
+    .map(({ code, name, icon, node }) => {
+      const subModules = node.flatMap((subModule) => {
         const routes = subModule.node
           .filter((route) => route.showSidebar)
-          .filter((route) => [route.code, ...(route.codeIn ?? [])].some((c) => codes.includes(c)))
-          .map(({ code, name, path, canvas }) => ({ code, name, path, canvas: canvas === true }));
+          .filter((route) => routeCodes(route).some((c) => codes.includes(c) || c in locked))
+          .map((route) => ({
+            code: route.code,
+            name: route.name,
+            path: route.path,
+            canvas: route.canvas === true,
+            lockedPlan: getLockedPlan(routeCodes(route), codes, locked),
+          }));
 
         return routes.length > 0
           ? [{ code: subModule.code, name: subModule.name }, ...routes]
           : [];
-      }),
-    }))
-    .filter((module) => module.node.length > 0);
+      });
+
+      const lockedRoutes = subModules.flatMap((item) =>
+        "path" in item && item.lockedPlan ? [item.lockedPlan] : []
+      );
+      const allLocked =
+        lockedRoutes.length > 0 &&
+        subModules.every((item) => !("path" in item) || item.lockedPlan);
+      const lockedPlan = allLocked
+        ? lockedRoutes.reduce((min, plan) =>
+            (plan.number ?? Infinity) < (min.number ?? Infinity) ? plan : min
+          )
+        : null;
+
+      return { code, name, icon, lockedPlan, node: lockedPlan ? [] : subModules };
+    })
+    .filter((module) => module.lockedPlan || module.node.length > 0);
 }
 
 export function getPermissions(modules: ModulePermission[]): WithNode<Pick<RoutePermission, "code" | "name">>[] {

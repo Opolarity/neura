@@ -67,6 +67,21 @@ function toSubscription(data: unknown): TenantSubscription | null {
   };
 }
 
+// `locked` llega solo para un admin: lo que su plan no incluye, con el plan
+// mínimo que lo trae. Backend viejo sin la clave o forma inesperada → {}: el
+// menú queda como antes, sin candados.
+function toLockedPermissions(data: unknown): Record<string, TenantSubscription> {
+  const raw = (data as { locked?: unknown })?.locked;
+  if (!Array.isArray(raw)) return {};
+  const locked: Record<string, TenantSubscription> = {};
+  for (const item of raw) {
+    const code = (item as { code?: unknown })?.code;
+    const plan = toSubscription(item);
+    if (typeof code === "string" && plan?.name) locked[code] = plan;
+  }
+  return locked;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -76,6 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [permissionCodes, setPermissionCodes] = useState<string[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   const [subscription, setSubscription] = useState<TenantSubscription | null>(null);
+  const [lockedPermissions, setLockedPermissions] = useState<Record<string, TenantSubscription>>({});
   const [permissionsLoading, setPermissionsLoading] = useState(true);
   const [appUser, setAppUser] = useState<AppUser | null>(null);
   const [appUserLoading, setAppUserLoading] = useState(true);
@@ -92,6 +108,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setPermissionCodes([]);
       setIsAdmin(false);
       setSubscription(null);
+      setLockedPermissions({});
       setPermissionsLoading(false);
       return;
     }
@@ -107,16 +124,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         setPermissionCodes([]);
         setIsAdmin(false);
         setSubscription(null);
+        setLockedPermissions({});
         return;
       }
       setPermissionCodes(toPermissionCodes(data));
       setIsAdmin(toIsAdmin(data));
       setSubscription(toSubscription(data));
+      setLockedPermissions(toLockedPermissions(data));
     } catch (error) {
       console.error('[AuthProvider] sp_get_user_permissions lanzó:', error);
       setPermissionCodes([]);
       setIsAdmin(false);
       setSubscription(null);
+      setLockedPermissions({});
     } finally {
       setPermissionsLoading(false);
     }
@@ -314,6 +334,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       permissionCodes,
       isAdmin,
       subscription,
+      lockedPermissions,
       permissionsLoading,
       appUser,
       appUserLoading,
@@ -332,6 +353,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       permissionCodes,
       isAdmin,
       subscription,
+      lockedPermissions,
       permissionsLoading,
       appUser,
       appUserLoading,

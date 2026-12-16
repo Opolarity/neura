@@ -3,6 +3,8 @@ import { Navigate } from "react-router-dom";
 import { toast } from "@/shared/hooks/use-toast";
 
 import { useAuth } from "@/modules/auth";
+import { PlanLockedPage } from "@/shared/components/plan-lock";
+import { getLockedPlan } from "@/app/data/permissions";
 
 type ProtectedRouteProps = {
   code: string;
@@ -16,19 +18,27 @@ export function ProtectedRoute({
   codeIn,
   children,
 }: ProtectedRouteProps) {
-  const { permissionCodes, permissionsLoading } = useAuth();
+  const codes = [code, ...(codeIn ?? [])];
+  const { permissionCodes, permissionsLoading, isAdmin, lockedPermissions } = useAuth();
 
-  const hasPermission = [code, ...(codeIn ?? [])].some((c) => permissionCodes.includes(c));
+  const hasPermission = codes.some((c) => permissionCodes.includes(c));
+  // Un admin que entra por URL a algo que su plan no incluye ve el aviso de
+  // subir de plan, igual que en el sidebar, en vez de un "No tienes acceso".
+  const lockedPlan = isAdmin ? getLockedPlan(codes, permissionCodes, lockedPermissions) : null;
 
   useEffect(() => {
-    if (!permissionsLoading && !hasPermission) {
+    if (!permissionsLoading && !hasPermission && !lockedPlan) {
       toast({ title: "No tienes acceso", variant: "destructive" });
     }
-  }, [permissionsLoading, hasPermission]);
+  }, [permissionsLoading, hasPermission, lockedPlan]);
 
   // Los códigos llegan por RPC: sin esto redirigiría antes de tenerlos.
   if (permissionsLoading) {
     return null;
+  }
+
+  if (lockedPlan) {
+    return <PlanLockedPage plan={lockedPlan} />;
   }
 
   if (!hasPermission) {
