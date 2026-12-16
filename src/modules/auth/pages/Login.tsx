@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useAuth } from "../hooks/useAuth";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { safeNext } from "../utils/safeNext";
+import { clearSuspended, isMarkedSuspended, SUSPENDED_MESSAGE } from "../utils/suspension";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -12,7 +13,8 @@ const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
+  // Si la sesión se cerró porque dieron de baja a la empresa, el login lo dice.
+  const [error, setError] = useState(() => (isMarkedSuspended() ? SUSPENDED_MESSAGE : ""));
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
@@ -24,12 +26,15 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     setError("");
+    clearSuspended();
 
     const { error } = await signIn(email, password);
 
     if (error) {
       setError(
-        error.code === "erp_access_denied"
+        error.code === "erp_suspended"
+          ? SUSPENDED_MESSAGE
+          : error.code === "erp_access_denied"
           ? "Tu cuenta no tiene acceso al ERP."
           : "Credenciales inválidas. Por favor, verifica tu email y contraseña."
       );

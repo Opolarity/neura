@@ -6,6 +6,12 @@ import { setUser as setRumUser } from "@/lib/rum";
 import { getHeaderUserData } from "@/shared/services/service";
 import { getParameter, getParameters } from "@/modules/settings/services/Parameters.service";
 import { AppUser, TenantSubscription } from "../types";
+import {
+  isMarkedSuspended,
+  markSuspended,
+  SUSPENDED_MESSAGE,
+  SUSPENSION_CHECK_MS,
+} from "../utils/suspension";
 
 /**
  * Los parámetros de la empresa que imprimen los documentos: los usa el editor
@@ -162,14 +168,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // El ERP comparte Supabase Auth con el ecommerce: solo los usuarios cuyo
   // account tiene el tipo COL pueden usarlo. La RPC valida contra
-  // profiles → account_types → types en el backend.
+  // profiles → account_types → types en el backend. Con el ERP dado de baja
+  // desde Tasks responde allowed = false y suspended = true.
   const validateErpAccess = useCallback(async (): Promise<boolean> => {
     const { data, error } = await supabase.rpc('sp_validate_erp_access');
     if (error) {
       console.error('[AuthProvider] sp_validate_erp_access falló:', error);
       return false;
     }
-    return (data as { allowed?: boolean } | null)?.allowed === true;
+    const access = data as { allowed?: boolean; suspended?: boolean } | null;
+    if (access?.suspended === true) markSuspended();
+    return access?.allowed === true;
   }, []);
 
   const maybeRefetchUserData = useCallback(async (currentUser: User | null) => {
@@ -287,6 +296,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     const allowed = await validateErpAccess();
     if (!allowed) {
       await supabase.auth.signOut({ scope: 'local' });
+      if (isMarkedSuspended()) {
+        return {
+          error: {
+            name: 'ErpSuspended',
+            code: 'erp_suspended',
+            message: SUSPENDED_MESSAGE,
+          },
+        };
+      }
       return {
         error: {
           name: 'ErpAccessDenied',
@@ -316,6 +334,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       setSigningOut(false);
     }
   }, []);
+
+  // Baja manual desde Tasks: el servidor ya cerró las sesiones y no renueva el
+  // token, pero el que está en memoria vale hasta una hora. Esto saca a quien
+  // está dentro en el siguiente minuto. Un fallo de red no expulsa a nadie.
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    const check = async () => {
+      if (document.visibilityState === "hidden") return;
+      const { data, error } = await supabase.rpc("sp_validate_erp_access");
+      if (cancelled || error) return;
+      if ((data as { suspended?: boolean } | null)?.suspended !== true) return;
+      markSuspended();
+      await signOut();
+    };
+    void check();
+    const timer = window.setInterval(check, SUSPENSION_CHECK_MS);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [userId, signOut]);
 
   const refreshPermissions = useCallback(async () => {
     await fetchPermissions(user);
