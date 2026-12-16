@@ -7,6 +7,7 @@ import {
   disconnectAccountApi,
   getMessagingSettingsApi,
   getWhatsappConnectLinkApi,
+  setBotMediaApi,
   setNetworkBotEnabledApi,
   setNetworkSaleTypeApi,
 } from "../services/messaging.service";
@@ -67,6 +68,15 @@ export const useMessagingSettings = () => {
         enabled ? `Bot activado en ${CHANNEL_LABEL[network]}` : `Bot desactivado en ${CHANNEL_LABEL[network]}`,
         "No se pudo cambiar el bot"
       ),
+    [save]
+  );
+
+  const setBotMedia = useCallback(
+    (change: { images?: boolean; audio?: boolean }) => {
+      const what = change.images !== undefined ? "Analizar imágenes" : "Escuchar audios";
+      const on = change.images ?? change.audio;
+      return save(() => setBotMediaApi(change), `${what}: ${on ? "activado" : "desactivado"}`, "No se pudo guardar el cambio");
+    },
     [save]
   );
 
@@ -170,6 +180,7 @@ export const useMessagingSettings = () => {
     reload: load,
     setSaleType,
     setNetworkBotEnabled,
+    setBotMedia,
     botEnabledFor,
     saleTypeFor,
     connectMeta,

@@ -41,6 +41,8 @@ export interface MessagingSettingsApi {
   issue: string | null;
   networks: MessagingNetworkApi[];
   accounts?: MessagingAccountApi[];
+  media_images?: boolean;
+  media_audio?: boolean;
   /** Solo al conectar: cuentas que ya son de otro negocio y no se tomaron. */
   rejected?: { network: string; external_id: string; name: string | null }[];
 }
@@ -72,6 +74,10 @@ export interface MessagingSettings {
   issue: string | null;
   networks: MessagingNetwork[];
   accounts: MessagingAccount[];
+  /** El bot analiza las imágenes y los PDF de los clientes. null = el backend todavía no lo tiene. */
+  mediaImages: boolean | null;
+  /** El bot transcribe los audios de los clientes. null = el backend todavía no lo tiene. */
+  mediaAudio: boolean | null;
 }
 
 export interface MessagingAccount {
