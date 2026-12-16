@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import PageLoader from "@/shared/components/page-loader/PageLoader";
 import { preloadFacebookSdk } from "@/shared/services/facebookLogin";
 import { useAuth } from "@/modules/auth";
+import { BotMediaCard } from "../components/BotMediaCard";
 import { ChannelIcon } from "../components/ChannelIcon";
 import { useMessagingChannels } from "../hooks/useMessagingChannels";
 import type { ConversationChannel } from "../types/crm.types";
@@ -64,6 +65,7 @@ const MessagingChannelsPage = () => {
     saving,
     setSaleType,
     setNetworkBotEnabled,
+    setBotMedia,
     connectMeta,
     connectWhatsapp,
     disconnectAccount,
@@ -87,6 +89,16 @@ const MessagingChannelsPage = () => {
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{settings.issue}</span>
         </p>
+      )}
+
+      {settings && settings.mediaImages !== null && settings.mediaAudio !== null && (
+        <BotMediaCard
+          images={settings.mediaImages}
+          audio={settings.mediaAudio}
+          canManage={canManage}
+          saving={saving}
+          onChange={(change) => void setBotMedia(change)}
+        />
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
