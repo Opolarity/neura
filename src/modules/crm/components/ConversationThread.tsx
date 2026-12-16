@@ -4,6 +4,7 @@ import { AlertCircle, Bot, MessageSquare } from "lucide-react";
 import { cn } from "@/shared/utils/utils";
 import type { ConversationMessage } from "../types/crm.types";
 import { isMediaMarker } from "../utils/attachments";
+import { READING_LABEL, splitBotReading } from "../utils/botReadings";
 import { ChatImage, MessageMedia } from "./MessageMedia";
 
 interface Props {
@@ -72,7 +73,8 @@ export const ConversationThread = ({ messages, loading }: Props) => {
           // que se guarda cuando va sin texto sobran: solo queda el pie.
           const imageUrl = m.media ? null : extractImageUrl(m.message);
           const clean = m.media || imageUrl ? stripImageBlock(m.message) : m.message;
-          const text = m.media && isMediaMarker(clean) ? "" : clean;
+          const { text: plain, reading } = splitBotReading(clean);
+          const text = m.media && isMediaMarker(plain) ? "" : plain;
 
           return (
             <div key={m.id} className="flex flex-col gap-2">
@@ -116,6 +118,18 @@ export const ConversationThread = ({ messages, loading }: Props) => {
                   {text && <p className={cn("whitespace-pre-wrap break-words", m.media && "mt-1")}>{text}</p>}
 
                   {imageUrl && <ChatImage url={imageUrl} />}
+
+                  {/* Lo que el bot entendió del archivo, para no tener que abrirlo. */}
+                  {reading && (
+                    <p
+                      className={cn(
+                        "mt-1 whitespace-pre-wrap break-words text-[12px] italic",
+                        mine || isBot ? "text-primary-foreground/80" : "text-muted-foreground"
+                      )}
+                    >
+                      {READING_LABEL[reading.kind]}: {reading.text}
+                    </p>
+                  )}
 
                   {/* Hora y acuse abajo a la derecha, como en WhatsApp, con el
                       tono suave que corresponde a cada burbuja. */}
