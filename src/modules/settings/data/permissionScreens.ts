@@ -287,8 +287,8 @@ export const PERMISSION_MODULES: readonly PermissionModuleDef[] = [
         name: "Lista de materiales",
         description: "Telas, avíos y otros insumos.",
         actions: [
-          accion("supplier_materials.list", "Ver, crear y eliminar"),
-          accion("supplier_materials.edit", "Abrir y editar ficha"),
+          accion("supplier_materials.list", "Ver y eliminar"),
+          accion("supplier_materials.edit", "Crear y editar"),
         ],
       },
       { name: "Inventario de materiales", description: "Stock de telas y avíos.", actions: [accion("material_inventory.list", "Ver y editar")] },
