@@ -360,6 +360,7 @@ function EditorDashboard({
             icon={config.icon}
             slugPrefix={config.slugPrefix}
             onChanged={list.refresh}
+            onDuplicated={trasCrear}
             loading={list.loading}
             error={list.error}
             onRetry={list.retry}

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -14,14 +14,17 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
   defaultModalConfig,
+  duplicatePageResult,
   savePage,
   saveModal,
   type PopupPresentation,
+  type VisualEditListItem,
 } from "@/modules/ecommerce/editor/lib/editor-store"
 import {
   POPUP_PRESENTATIONS,
@@ -210,6 +213,141 @@ export function NewModalDialog({
             {creando ? "Creando..." : "Crear modal"}
           </Button>
         </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+/** Como se nombra cada tipo en el dialogo de duplicar. */
+function nombreDeTipo(type: VisualEditListItem["type"]): string {
+  if (type === "block") return "bloque"
+  if (type === "modal") return "modal"
+  return "página"
+}
+
+/**
+ * Duplicar una fila. Pide nombre y slug porque el slug no se puede cambiar
+ * despues, y en una pagina es su URL.
+ */
+export function DuplicateDialog({
+  item,
+  slugPrefix,
+  onClose,
+  onDuplicated,
+}: {
+  /** La fila a duplicar; null = cerrado. */
+  item: VisualEditListItem | null
+  slugPrefix: string
+  onClose: () => void
+  onDuplicated: () => void
+}) {
+  // La ultima fila elegida: mantiene los textos mientras el dialogo se cierra.
+  const [origen, setOrigen] = useState<VisualEditListItem | null>(null)
+  const [title, setTitle] = useState("")
+  const [slug, setSlug] = useState("")
+  const [error, setError] = useState("")
+  const [duplicando, setDuplicando] = useState(false)
+
+  useEffect(() => {
+    if (!item) return
+    setOrigen(item)
+    setTitle(`${item.title} (copia)`)
+    setSlug(`${item.slug}-copia`)
+    setError("")
+  }, [item])
+
+  const tipo = origen ? nombreDeTipo(origen.type) : ""
+  const slugFinal = aSlug(slug.trim())
+  const tituloFinal = title.trim()
+
+  async function duplicar() {
+    if (!item || !tituloFinal || !slugFinal || duplicando) return
+    setDuplicando(true)
+    setError("")
+    try {
+      const result = await duplicatePageResult(item.slug, slugFinal, tituloFinal)
+      if (result.ok === false) {
+        if (result.reason === "slugTaken") {
+          setError(`Ya existe un elemento con el slug "${slugFinal}". Usa otro.`)
+        } else if (result.reason === "unauthorized") {
+          toast.error("No se pudo duplicar: la sesión expiró")
+        } else {
+          toast.error("No se pudo duplicar")
+        }
+        return
+      }
+      toast.success(`"${tituloFinal}" se creó como borrador`)
+      onClose()
+      onDuplicated()
+    } finally {
+      setDuplicando(false)
+    }
+  }
+
+  return (
+    <Dialog
+      open={item !== null}
+      onOpenChange={(abierto) => {
+        if (!abierto && !duplicando) onClose()
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Duplicar {tipo}</DialogTitle>
+          <DialogDescription>
+            Se copia solo el contenido. La copia queda como borrador y no se ve
+            en el sitio hasta que se publique.
+            {origen?.type === "block" &&
+              " La tienda seguirá usando el bloque original."}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4 pt-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            duplicar()
+          }}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="duplicar-titulo">Título</Label>
+            <Input
+              id="duplicar-titulo"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value)
+                setSlug(aSlug(e.target.value))
+                setError("")
+              }}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="duplicar-slug">
+              {tipo === "página" ? "Slug (URL)" : "ID (slug)"}
+            </Label>
+            <div className="flex items-center gap-2">
+              {tipo === "página" && (
+                <span className="text-sm text-muted-foreground">{slugPrefix}</span>
+              )}
+              <Input
+                id="duplicar-slug"
+                value={slug}
+                aria-invalid={error !== ""}
+                onChange={(e) => {
+                  setSlug(e.target.value)
+                  setError("")
+                }}
+              />
+            </div>
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={duplicando || !tituloFinal || !slugFinal}
+          >
+            {duplicando ? "Duplicando..." : "Duplicar"}
+          </Button>
+        </form>
       </DialogContent>
     </Dialog>
   )
