@@ -1,7 +1,9 @@
+import { Info } from "lucide-react";
 import { APP_PERMISSIONS_CONFIG, hasLockedRoutes } from "@/app/data/permissions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/modules/auth";
 import { useHideLockedFeatures } from "@/shared/components/plan-lock";
 import { useHideBrands } from "@/shared/hooks/useHideBrands";
@@ -15,14 +17,25 @@ interface PreferenceRowProps {
 }
 
 const PreferenceRow = ({ id, label, description, checked, onChange }: PreferenceRowProps) => (
-  <div className="flex items-start justify-between gap-6">
-    <div className="space-y-1">
+  <div className="flex items-center gap-3">
+    <div className="flex items-center gap-1.5">
       <Label htmlFor={id} className="cursor-pointer">
         {label}
       </Label>
-      <p className="text-xs text-muted-foreground">{description}</p>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            className="shrink-0 cursor-help text-muted-foreground hover:text-foreground"
+            aria-label={`Más información: ${label}`}
+          >
+            <Info className="h-3.5 w-3.5" />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs text-xs">{description}</TooltipContent>
+      </Tooltip>
     </div>
-    <Switch id={id} className="mt-0.5" checked={checked} onCheckedChange={onChange} />
+    <Switch id={id} checked={checked} onCheckedChange={onChange} />
   </div>
 );
 
@@ -52,7 +65,7 @@ export function ViewPreferencesCard() {
         <CardTitle>Preferencias de vista</CardTitle>
         <CardDescription>Se aplican al instante y solo en este navegador.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2">
         {hasLocked && (
           <PreferenceRow
             id="hide-locked-features"
