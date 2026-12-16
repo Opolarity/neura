@@ -19,6 +19,7 @@ import { ProductReferenceField } from "./ProductReferenceField";
 import { CategoryReferenceField } from "./CategoryReferenceField";
 import { TagReferenceField } from "./TagReferenceField";
 import { LabelRow, OptionalBadge } from "./OptionalBadge";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 interface ActionRowProps {
   action: ActionConfig;
@@ -37,6 +38,8 @@ const TargetFilterEditor = ({
   target: TargetFilter;
   onChange: (target: TargetFilter) => void;
 }) => {
+  const [hideBrands] = useHideBrands();
+
   // Al cambiar de destino se reconstruye el target con las claves de ese
   // destino y sus valores por defecto: así lo que se ve marcado es lo que se
   // guarda, y no quedan ids del destino anterior colgando en el JSON.
@@ -80,7 +83,9 @@ const TargetFilterEditor = ({
             <SelectItem value="specific_products">Productos específicos</SelectItem>
             <SelectItem value="specific_categories">Categorías específicas</SelectItem>
             <SelectItem value="specific_variations">Variaciones específicas</SelectItem>
-            <SelectItem value="specific_brands">Marcas específicas</SelectItem>
+            {(!hideBrands || target.apply_to === "specific_brands") && (
+              <SelectItem value="specific_brands">Marcas específicas</SelectItem>
+            )}
             <SelectItem value="specific_tags">Etiquetas específicas</SelectItem>
           </SelectContent>
         </Select>

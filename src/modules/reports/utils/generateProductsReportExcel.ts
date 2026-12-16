@@ -30,6 +30,7 @@ export function generateProductsReportExcel(
   byCategory: CategoryExportRow[],
   startDate: string,
   endDate: string,
+  hideBrands = false,
 ): void {
   const wb = XLSX.utils.book_new();
 
@@ -45,6 +46,7 @@ export function generateProductsReportExcel(
     'Cantidad',
     'Ingresos (S/)',
   ];
+  const keepColumn = (_: unknown, i: number) => !hideBrands || productHeader[i] !== 'Marca';
   const productRows = byProduct.map((r) => [
     r.product_title,
     r.sku,
@@ -56,7 +58,9 @@ export function generateProductsReportExcel(
     r.total_quantity,
     r.total_revenue,
   ]);
-  const wsProducts = XLSX.utils.aoa_to_sheet([productHeader, ...productRows]);
+  const wsProducts = XLSX.utils.aoa_to_sheet(
+    [productHeader, ...productRows].map((row) => row.filter(keepColumn)),
+  );
   wsProducts['!cols'] = [
     { wch: 40 }, // Producto
     { wch: 18 }, // SKU
@@ -67,7 +71,7 @@ export function generateProductsReportExcel(
     { wch: 18 }, // Lista de precios
     { wch: 12 }, // Cantidad
     { wch: 16 }, // Ingresos
-  ];
+  ].filter(keepColumn);
   XLSX.utils.book_append_sheet(wb, wsProducts, 'Por Producto');
 
   // ── Hoja 2: Por categoría ─────────────────────────────────

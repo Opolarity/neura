@@ -7,6 +7,7 @@ import Categories from "./CategoriesPage";
 import TagsPage from "./TagsPage";
 import BrandsPage from "./BrandsPage";
 import Attributes from "./AttributesPage";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 const TAB_PAGES = {
   categorias: Categories,
@@ -21,8 +22,12 @@ const TAB_PAGES = {
 export default function ClassificationsPage() {
   const { permissionCodes } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [hideBrands] = useHideBrands();
 
-  const tabs = CLASSIFICATION_TABS.filter((tab) => permissionCodes.includes(tab.code));
+  const allowedTabs = CLASSIFICATION_TABS.filter((tab) => permissionCodes.includes(tab.code));
+  const visibleTabs = allowedTabs.filter((tab) => !hideBrands || tab.key !== "marcas");
+  // Quien solo tiene Marcas la sigue viendo: si no, la pantalla saldría vacía.
+  const tabs = visibleTabs.length > 0 ? visibleTabs : allowedTabs;
   const requested = searchParams.get("tab");
   const active = tabs.find((tab) => tab.key === requested) ?? tabs[0];
 

@@ -12,7 +12,7 @@ import { useBusinessTab } from '../hooks/useBusinessTab';
 import { BusinessListTabContents, BusinessListTabTriggers, PrintTemplatesTabContent, StockTypesTabContent } from '../components/business/BusinessListTabs';
 import { BUSINESS_FORM_ID, OPERATIONS_TAB_ID } from '../utils/businessTabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { HideLockedFeaturesCard } from '../components/business/HideLockedFeaturesCard';
+import { ViewPreferencesCard } from '../components/business/ViewPreferencesCard';
 import useBusinessParameters from '../hooks/useBusinessParameters';
 import { BUSINESS_SECTIONS, type BusinessField } from '../types/BusinessParameters.types';
 
@@ -281,7 +281,7 @@ const BusinessParametersPage = () => {
 
             {/* Fuera del form: no es un dato del negocio, se guarda en el navegador. */}
             <TabsContent value={OPERATIONS_TAB_ID} className="mt-6 empty:hidden">
-                <HideLockedFeaturesCard />
+                <ViewPreferencesCard />
             </TabsContent>
             {canPrintTemplates && <PrintTemplatesTabContent />}
             {canStockTypes && <StockTypesTabContent />}

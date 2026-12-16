@@ -20,6 +20,7 @@ import {
 import { toastError } from '@/shared/utils/toastError';
 import { ReportGuideSheet } from '../components/shared/ReportGuideSheet';
 import { productsGuide } from '../guides/reportGuides';
+import { useHideBrands } from '@/shared/hooks/useHideBrands';
 
 const ProductsDashboard = lazyWithReload(() =>
   import('../components/products/ProductsDashboard').then((m) => ({ default: m.ProductsDashboard })),
@@ -28,6 +29,7 @@ const ProductsDashboard = lazyWithReload(() =>
 export default function ProductsPage() {
   const { filters, draft, applyImmediate } = useReportsFilters();
   const dash = useProductsDashboard(filters);
+  const [hideBrands] = useHideBrands();
   const [isExporting, setIsExporting] = useState(false);
 
   // El catálogo ya está cacheado por el filtro de situación; se lee aquí para
@@ -141,7 +143,7 @@ export default function ProductsPage() {
         return;
       }
 
-      generateProductsReportExcel(byProduct, byCategory, filters.startDate, filters.endDate);
+      generateProductsReportExcel(byProduct, byCategory, filters.startDate, filters.endDate, hideBrands);
       toast({ title: `Reporte exportado: ${byProduct.length} productos`, variant: 'success' });
     } catch (error) {
       toastError(error, 'Error al generar el reporte. Inténtalo de nuevo.');

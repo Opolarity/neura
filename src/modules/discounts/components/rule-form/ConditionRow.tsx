@@ -36,6 +36,7 @@ import {
 import { ProductReferenceField } from "./ProductReferenceField";
 import { CategoryReferenceField } from "./CategoryReferenceField";
 import { TagReferenceField } from "./TagReferenceField";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 const PaymentMethodSelect = ({
   condition,
@@ -206,6 +207,7 @@ interface ConditionRowProps {
 }
 
 export const ConditionRow = ({ condition, onChange, onRemove }: ConditionRowProps) => {
+  const [hideBrands] = useHideBrands();
   const handleTypeChange = (type: ConditionType) => {
     // Reset condition fields when type changes
     const base: Record<string, unknown> = { type };
@@ -554,7 +556,10 @@ export const ConditionRow = ({ condition, onChange, onRemove }: ConditionRowProp
                 .filter(
                   ([key]) =>
                     key !== "consignment_channel" &&
-                    key !== "franchisee_exclusion",
+                    key !== "franchisee_exclusion" &&
+                    (key !== "brand_in_cart" ||
+                      !hideBrands ||
+                      condition.type === "brand_in_cart"),
                 )
                 .map(([key, label]) => (
                   <SelectItem key={key} value={key}>

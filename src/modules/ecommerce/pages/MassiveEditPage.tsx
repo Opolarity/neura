@@ -77,6 +77,7 @@ import MassiveEditVariationsTable from "@/modules/ecommerce/components/MassiveEd
 import MinimumStockModal from "@/modules/ecommerce/components/MinimumStockModal";
 import { useVariationsMinStock } from "@/modules/ecommerce/hooks/useVariationsMinStock";
 import MassiveEditHeader from "@/modules/ecommerce/components/MassiveEditHeader";
+import { useHideBrands } from "@/shared/hooks/useHideBrands";
 
 
 // NOMBRE DE CADA WEB EN LOS AVISOS DE LA FRANJA (S-393)
@@ -105,6 +106,7 @@ const PromotionalTextPage = () => {
   const [isSalesChannelsModalOpen, setIsSalesChannelsModalOpen] =
     useState(false);
   const [isAssignTagsOpen, setIsAssignTagsOpen] = useState(false);
+  const [hideBrands] = useHideBrands();
   const [isAssignBrandsOpen, setIsAssignBrandsOpen] = useState(false);
   const [isSiteColorsOpen, setIsSiteColorsOpen] = useState(false);
   // T-596: la pestaña de variaciones trabaja por SKU, así que tiene su propio
@@ -664,13 +666,15 @@ const PromotionalTextPage = () => {
                   <Tags className="w-4 h-4" />
                   Etiquetas
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="gap-2"
-                  onClick={() => setIsAssignBrandsOpen(true)}
-                >
-                  <Bookmark className="w-4 h-4" />
-                  Marcas
-                </DropdownMenuItem>
+                {!hideBrands && (
+                  <DropdownMenuItem
+                    className="gap-2"
+                    onClick={() => setIsAssignBrandsOpen(true)}
+                  >
+                    <Bookmark className="w-4 h-4" />
+                    Marcas
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </ComponentPermission>
