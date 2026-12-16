@@ -378,7 +378,7 @@ async function requestJson<T>(
   }
 }
 
-export type StoreFailureReason = "unauthorized" | "notFound" | "error"
+export type StoreFailureReason = "unauthorized" | "notFound" | "slugTaken" | "error"
 
 export type StoreResult<T> =
   | { ok: true; data: T }
@@ -606,6 +606,45 @@ export async function loadEditorPageResult(
   }
 
   return { ok: true, data }
+}
+
+/**
+ * Duplicar: crea una fila nueva con el contenido de otra, siempre en borrador.
+ *
+ * Solo viaja el contenido. El estado, la fecha programada y lo publicado son de
+ * la original: la copia no se ve en el sitio hasta que alguien la publique.
+ *
+ * Se copia la copia de trabajo (`draft_json`), que es lo que se ve al abrir la
+ * original en el editor, aunque tenga cambios sin publicar.
+ *
+ * El slug se comprueba antes porque guardar sobre uno que ya existe no falla:
+ * la funcion actualiza esa fila y se perderia su borrador. La lectura tambien
+ * encuentra lo que esta en la papelera.
+ */
+export async function duplicatePageResult(
+  sourceSlug: string,
+  newSlug: string,
+  newTitle: string
+): Promise<StoreResult<VisualEditRecord>> {
+  const ocupado = await loadEditorPageResult(newSlug)
+  if (ocupado.ok === true) {
+    return { ok: false, reason: "slugTaken", status: 409 }
+  }
+  // Solo un "no existe" confirma que esta libre; con cualquier otro fallo no se
+  // sabe, y seguir podria pisar una fila.
+  if (ocupado.reason !== "notFound") return ocupado
+
+  const original = await loadEditorPageResult(sourceSlug)
+  if (original.ok === false) return original
+
+  const { draft_json, content_json, type } = original.data
+  return saveDraftResult(
+    newSlug,
+    newTitle,
+    draft_json ?? content_json ?? "",
+    // La home es unica: su copia es una pagina mas.
+    type === "home" ? "page" : type
+  )
 }
 
 /**

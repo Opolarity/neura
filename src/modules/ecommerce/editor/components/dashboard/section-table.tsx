@@ -6,6 +6,7 @@ import { toast } from "sonner"
 import {
   AlertTriangle,
   CalendarClock,
+  Copy,
   EyeOff,
   Loader2,
   Lock,
@@ -70,6 +71,7 @@ import {
   type VisualEditListItem,
   type VisualEditRecord,
 } from "@/modules/ecommerce/editor/lib/editor-store"
+import { DuplicateDialog } from "./create-dialogs"
 import { PublishBadge } from "./publish-badge"
 
 /** Cada cuanto se recalcula el reloj, para que una programada vencida pase sola
@@ -178,6 +180,7 @@ export function SectionTable({
   icon: Icon,
   slugPrefix,
   onChanged,
+  onDuplicated,
   loading,
   error,
   onRetry,
@@ -191,6 +194,8 @@ export function SectionTable({
   icon: LucideIcon
   slugPrefix: string
   onChanged: () => void
+  /** Hay una fila nueva: el listado debe volver al principio para que se vea. */
+  onDuplicated: () => void
   loading: boolean
   error: boolean
   onRetry: () => void
@@ -221,6 +226,7 @@ export function SectionTable({
     null
   )
   const [confirmacion, setConfirmacion] = useState<Confirmacion | null>(null)
+  const [duplicando, setDuplicando] = useState<VisualEditListItem | null>(null)
   // La fila para la que se esta eligiendo fecha de programacion.
   const [programando, setProgramando] = useState<VisualEditListItem | null>(null)
   const [fechaProgramada, setFechaProgramada] = useState("")
@@ -340,7 +346,7 @@ export function SectionTable({
             <TableHead>Nombre</TableHead>
             <TableHead className="w-[150px]">Estado</TableHead>
             <TableHead className="w-[170px]">Cambios</TableHead>
-            <TableHead className="w-[150px] text-right">Acciones</TableHead>
+            <TableHead className="w-[190px] text-right">Acciones</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -506,6 +512,16 @@ export function SectionTable({
                               )}
                             </Link>
                           </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={trabajando}
+                            title={`Duplicar "${item.title}"`}
+                            aria-label={`Duplicar "${item.title}"`}
+                            onClick={() => setDuplicando(item)}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
                           </ComponentPermission>
 
                           <ComponentPermission codeIn={["ecommerce_editor.publish"]}>
@@ -619,6 +635,13 @@ export function SectionTable({
           )}
         </AlertDialogContent>
       </AlertDialog>
+
+      <DuplicateDialog
+        item={duplicando}
+        slugPrefix={slugPrefix}
+        onClose={() => setDuplicando(null)}
+        onDuplicated={onDuplicated}
+      />
 
       <Dialog
         open={programando !== null}
