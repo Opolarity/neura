@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { returnsService } from '../services/reports.service';
 import type { ReportsFilters, Granularity } from '../types/reports.types';
 
@@ -31,6 +31,8 @@ export function useReturnsDashboard(filters: ReportsFilters) {
     queryKey: ['rpt_returns_by_type', ...queryKey],
     queryFn: () => returnsService.getByType(filters),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   return {

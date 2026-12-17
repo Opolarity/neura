@@ -74,7 +74,7 @@ const BarcodeListTable = ({ items, loading, onReprint }: BarcodeListTableProps) 
               </TableCell>
             </TableRow>
           ) : null}
-          {!loading && items.map((item) => (
+          {items.map((item) => (
             <TableRow key={item.id}>
               <TableCell>{item.id}</TableCell>
               <TableCell className="font-medium">{item.productTitle}</TableCell>

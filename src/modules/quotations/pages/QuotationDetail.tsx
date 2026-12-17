@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencySelect } from "@/shared/components/CurrencySelect";
@@ -1626,161 +1627,163 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                   </>
                 )}
               </div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    {!viewOnly && (
-                      <TableHead className="w-10">
-                        <Checkbox
-                          checked={allPageServicesSelected}
-                          onCheckedChange={toggleAllServices}
-                        />
-                      </TableHead>
-                    )}
-                    <TableHead>#</TableHead>
-                    <TableHead>Descripción</TableHead>
-                    <TableHead className="text-right">Cantidad</TableHead>
-                    <TableHead className="text-right">Cantidad mala</TableHead>
-                    <TableHead>Unidad</TableHead>
-                    <TableHead>Situación</TableHead>
-                    <TableHead className="text-right">Precio uni.</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                    <TableHead className="text-right">Pagado</TableHead>
-                    <TableHead className="text-right">Pendiente</TableHead>
-                    <TableHead>IGV</TableHead>
-                    <TableHead className="text-center">Acciones</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {loadingServices ? (
+              <TableLoadingArea loading={loadingServices} rowCount={services.length} className="h-full">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell
-                        colSpan={viewOnly ? 11 : 12}
-                        className="text-center py-8"
-                      >
-                        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
-                      </TableCell>
+                      {!viewOnly && (
+                        <TableHead className="w-10">
+                          <Checkbox
+                            checked={allPageServicesSelected}
+                            onCheckedChange={toggleAllServices}
+                          />
+                        </TableHead>
+                      )}
+                      <TableHead>#</TableHead>
+                      <TableHead>Descripción</TableHead>
+                      <TableHead className="text-right">Cantidad</TableHead>
+                      <TableHead className="text-right">Cantidad mala</TableHead>
+                      <TableHead>Unidad</TableHead>
+                      <TableHead>Situación</TableHead>
+                      <TableHead className="text-right">Precio uni.</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                      <TableHead className="text-right">Pagado</TableHead>
+                      <TableHead className="text-right">Pendiente</TableHead>
+                      <TableHead>IGV</TableHead>
+                      <TableHead className="text-center">Acciones</TableHead>
                     </TableRow>
-                  ) : services.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={viewOnly ? 11 : 12}
-                        className="text-center py-8 text-muted-foreground"
-                      >
-                        {serviceKind === "SERVICE"
-                          ? "Esta cotización no tiene líneas de servicio"
-                          : "Esta cotización no tiene líneas de compra"}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    services.map((service, index) => {
-                      const s = service.last_situation;
-                      return (
-                        <TableRow key={service.id}>
-                          {!viewOnly && (
-                            <TableCell>
-                              <Checkbox
-                                checked={selectedServiceRows.has(service.id)}
-                                onCheckedChange={() =>
-                                  toggleServiceSelection(service)
-                                }
-                              />
+                  </TableHeader>
+                  <TableBody>
+                    {loadingServices && services.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={viewOnly ? 11 : 12}
+                          className="text-center py-8"
+                        >
+                          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
+                        </TableCell>
+                      </TableRow>
+                    ) : services.length === 0 ? (
+                      <TableRow>
+                        <TableCell
+                          colSpan={viewOnly ? 11 : 12}
+                          className="text-center py-8 text-muted-foreground"
+                        >
+                          {serviceKind === "SERVICE"
+                            ? "Esta cotización no tiene líneas de servicio"
+                            : "Esta cotización no tiene líneas de compra"}
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      services.map((service, index) => {
+                        const s = service.last_situation;
+                        return (
+                          <TableRow key={service.id}>
+                            {!viewOnly && (
+                              <TableCell>
+                                <Checkbox
+                                  checked={selectedServiceRows.has(service.id)}
+                                  onCheckedChange={() =>
+                                    toggleServiceSelection(service)
+                                  }
+                                />
+                              </TableCell>
+                            )}
+                            <TableCell className="font-medium text-muted-foreground">
+                              {index + 1}
                             </TableCell>
-                          )}
-                          <TableCell className="font-medium text-muted-foreground">
-                            {index + 1}
-                          </TableCell>
-                          <TableCell>{service.description}</TableCell>
-                          <TableCell className="text-right">
-                            {/* Lo PEDIDO: de la orden si la línea está
-                                vinculada, y si no lo tecleado. `s.quantity` de
-                                la situación vigente es otra cosa — lo último
-                                registrado, que tras un avance ya no es lo que
-                                se pidió. */}
-                            {service.requested_quantity !== null &&
-                            service.requested_quantity !== undefined
-                              ? service.requested_quantity
-                              : "—"}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {s?.bad_quantity !== null &&
-                            s?.bad_quantity !== undefined
-                              ? s.bad_quantity
-                              : "—"}
-                          </TableCell>
-                          <TableCell>{s?.measurement_unit || "—"}</TableCell>
-                          <TableCell>
-                            {s?.situation_name ? (
-                              <Badge variant="secondary">{s.situation_name}</Badge>
-                            ) : (
-                              "—"
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {/* Entre lo PEDIDO: repartir el precio entre lo
-                                que sobrevivió a la merma inflaba el unitario. */}
-                            {formatUnitPrice(s?.price, service.requested_quantity)}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {formatCurrency(s?.price)}
-                          </TableCell>
-                          <TableCell className="text-right tabular-nums">
-                            {service.paid == null ? "—" : formatCurrency(Number(service.paid))}
-                          </TableCell>
-                          <TableCell
-                            className={`text-right tabular-nums ${
-                              Number(service.pending ?? 0) > 0 ? "text-destructive" : ""
-                            }`}
-                          >
-                            {service.pending == null ? "—" : formatCurrency(Number(service.pending))}
-                          </TableCell>
-                          <TableCell>
-                            {s?.price === null || s?.price === undefined ? (
-                              <span className="text-muted-foreground">—</span>
-                            ) : (
-                              /* Solo el rótulo: el indicador dice si el
-                                 precio llega con IGV, no reparte nada. */
-                              <Badge
-                                variant={
-                                  service.price_includes_tax == null
-                                    ? "outline"
-                                    : "secondary"
-                                }
-                              >
-                                {taxLabel(service.price_includes_tax)}
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                onClick={() => openViewModal(service)}
-                                title="Ver detalle"
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              {!viewOnly && (
+                            <TableCell>{service.description}</TableCell>
+                            <TableCell className="text-right">
+                              {/* Lo PEDIDO: de la orden si la línea está
+                                  vinculada, y si no lo tecleado. `s.quantity` de
+                                  la situación vigente es otra cosa — lo último
+                                  registrado, que tras un avance ya no es lo que
+                                  se pidió. */}
+                              {service.requested_quantity !== null &&
+                              service.requested_quantity !== undefined
+                                ? service.requested_quantity
+                                : "—"}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {s?.bad_quantity !== null &&
+                              s?.bad_quantity !== undefined
+                                ? s.bad_quantity
+                                : "—"}
+                            </TableCell>
+                            <TableCell>{s?.measurement_unit || "—"}</TableCell>
+                            <TableCell>
+                              {s?.situation_name ? (
+                                <Badge variant="secondary">{s.situation_name}</Badge>
+                              ) : (
+                                "—"
+                              )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {/* Entre lo PEDIDO: repartir el precio entre lo
+                                  que sobrevivió a la merma inflaba el unitario. */}
+                              {formatUnitPrice(s?.price, service.requested_quantity)}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              {formatCurrency(s?.price)}
+                            </TableCell>
+                            <TableCell className="text-right tabular-nums">
+                              {service.paid == null ? "—" : formatCurrency(Number(service.paid))}
+                            </TableCell>
+                            <TableCell
+                              className={`text-right tabular-nums ${
+                                Number(service.pending ?? 0) > 0 ? "text-destructive" : ""
+                              }`}
+                            >
+                              {service.pending == null ? "—" : formatCurrency(Number(service.pending))}
+                            </TableCell>
+                            <TableCell>
+                              {s?.price === null || s?.price === undefined ? (
+                                <span className="text-muted-foreground">—</span>
+                              ) : (
+                                /* Solo el rótulo: el indicador dice si el
+                                   precio llega con IGV, no reparte nada. */
+                                <Badge
+                                  variant={
+                                    service.price_includes_tax == null
+                                      ? "outline"
+                                      : "secondary"
+                                  }
+                                >
+                                  {taxLabel(service.price_includes_tax)}
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <div className="flex items-center justify-center gap-1">
                                 <Button
                                   variant="ghost"
                                   size="icon"
                                   className="h-8 w-8"
-                                  onClick={() => openEditModal(service)}
-                                  title="Editar"
+                                  onClick={() => openViewModal(service)}
+                                  title="Ver detalle"
                                 >
-                                  <Pencil className="h-4 w-4" />
+                                  <Eye className="h-4 w-4" />
                                 </Button>
-                              )}
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                </TableBody>
-              </Table>
+                                {!viewOnly && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-8 w-8"
+                                    onClick={() => openEditModal(service)}
+                                    title="Editar"
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </TableLoadingArea>
               <PaginationBar
                 pagination={pagination}
                 onPageChange={onPageChange}

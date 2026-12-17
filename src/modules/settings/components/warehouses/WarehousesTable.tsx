@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableLoadingArea } from '@/shared/components/table-loading';
 import { WarehouseView } from '../../types/Warehouses.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
@@ -29,101 +30,103 @@ interface WarehousesTableProps {
 
 const WarehousesTable = ({ warehouses, loading, onDeleteClick }: WarehousesTableProps) => {
     return (
-        <Table>
-            <TableHeader>
-                <TableRow>
-                    <TableHead>ID</TableHead>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Locales</TableHead>
-                    <TableHead>Pais</TableHead>
-                    <TableHead>Ciudad</TableHead>
-                    <TableHead>Provincia</TableHead>
-                    <TableHead>Distrito</TableHead>
-                    <TableHead>Web</TableHead>
-                    {/* Se envuelve el th entero y no su texto: una celda vacía
-                        sigue ocupando su ancho y deja un hueco muerto. */}
-                    <ComponentPermission codeIn={ACTION_CODES}>
-                        <TableHead>Acciones</TableHead>
-                    </ComponentPermission>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {
-                    loading && warehouses.length === 0 ? (
-                        <TableRow>
-                            <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                <div className="flex items-center justify-center gap-2">
-                                    <Loader2 className="w-4 h-4 animate-spin" />
-                                    Cargando almacenes...
-                                </div>
-                            </TableCell>
-                        </TableRow>
-                    ) : warehouses.length === 0 ? (
-                        <TableRow>
-                            <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">
-                                No se encontraron almacenes
-                            </TableCell>
-                        </TableRow>
-                    ) : (
-                        warehouses.map((w, index) => (
-                            <TableRow key={w.id ? `${w.id}-${index}` : index}>
-                                <TableCell className="font-mono text-sm">{w.id}</TableCell>
-                                <TableCell>{w.name}</TableCell>
-                                <TableCell>
-                                    {w.branches?.map(b => b.name).filter(name => name && name.trim() !== "").join(", ") || "Sin sucursales"}
-                                </TableCell>
-                                <TableCell>
-                                    {w.countries}
-                                </TableCell>
-                                <TableCell>
-                                    {w.states}
-                                </TableCell>
-                                <TableCell>
-                                    {w.cities}
-                                </TableCell>
-                                <TableCell>
-                                    {w.neighborhoods}
-                                </TableCell>
-                                <TableCell>
-                                    {w.web ? (
-                                        <Badge variant="success">Activo</Badge>
-                                    ) : (
-                                        <Badge variant="destructive">Inactivo</Badge>
-                                    )}
-                                </TableCell>
-                                <ComponentPermission codeIn={ACTION_CODES}>
-                                    <TableCell>
-                                        <div className="flex gap-1">
-                                            {/* El botón lleva a /settings/warehouses/edit/:id,
-                                                ya protegida con warehouses.edit: se reutiliza
-                                                ese code. */}
-                                            <ComponentPermission codeIn={["warehouses.edit"]}>
-                                                <Button variant="outline" size="sm" title="Editar el almacén" asChild>
-                                                    <Link to={`/settings/warehouses/edit/${w.id}`}>
-                                                        <Edit className="w-4 h-4" />
-                                                    </Link>
-                                                </Button>
-                                            </ComponentPermission>
+        <TableLoadingArea loading={loading} rowCount={warehouses.length} className="h-full">
+          <Table>
+              <TableHeader>
+                  <TableRow>
+                      <TableHead>ID</TableHead>
+                      <TableHead>Nombre</TableHead>
+                      <TableHead>Locales</TableHead>
+                      <TableHead>Pais</TableHead>
+                      <TableHead>Ciudad</TableHead>
+                      <TableHead>Provincia</TableHead>
+                      <TableHead>Distrito</TableHead>
+                      <TableHead>Web</TableHead>
+                      {/* Se envuelve el th entero y no su texto: una celda vacía
+                          sigue ocupando su ancho y deja un hueco muerto. */}
+                      <ComponentPermission codeIn={ACTION_CODES}>
+                          <TableHead>Acciones</TableHead>
+                      </ComponentPermission>
+                  </TableRow>
+              </TableHeader>
+              <TableBody>
+                  {
+                      loading && warehouses.length === 0 ? (
+                          <TableRow>
+                              <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                                  <div className="flex items-center justify-center gap-2">
+                                      <Loader2 className="w-4 h-4 animate-spin" />
+                                      Cargando almacenes...
+                                  </div>
+                              </TableCell>
+                          </TableRow>
+                      ) : warehouses.length === 0 ? (
+                          <TableRow>
+                              <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">
+                                  No se encontraron almacenes
+                              </TableCell>
+                          </TableRow>
+                      ) : (
+                          warehouses.map((w, index) => (
+                              <TableRow key={w.id ? `${w.id}-${index}` : index}>
+                                  <TableCell className="font-mono text-sm">{w.id}</TableCell>
+                                  <TableCell>{w.name}</TableCell>
+                                  <TableCell>
+                                      {w.branches?.map(b => b.name).filter(name => name && name.trim() !== "").join(", ") || "Sin sucursales"}
+                                  </TableCell>
+                                  <TableCell>
+                                      {w.countries}
+                                  </TableCell>
+                                  <TableCell>
+                                      {w.states}
+                                  </TableCell>
+                                  <TableCell>
+                                      {w.cities}
+                                  </TableCell>
+                                  <TableCell>
+                                      {w.neighborhoods}
+                                  </TableCell>
+                                  <TableCell>
+                                      {w.web ? (
+                                          <Badge variant="success">Activo</Badge>
+                                      ) : (
+                                          <Badge variant="destructive">Inactivo</Badge>
+                                      )}
+                                  </TableCell>
+                                  <ComponentPermission codeIn={ACTION_CODES}>
+                                      <TableCell>
+                                          <div className="flex gap-1">
+                                              {/* El botón lleva a /settings/warehouses/edit/:id,
+                                                  ya protegida con warehouses.edit: se reutiliza
+                                                  ese code. */}
+                                              <ComponentPermission codeIn={["warehouses.edit"]}>
+                                                  <Button variant="outline" size="sm" title="Editar el almacén" asChild>
+                                                      <Link to={`/settings/warehouses/edit/${w.id}`}>
+                                                          <Edit className="w-4 h-4" />
+                                                      </Link>
+                                                  </Button>
+                                              </ComponentPermission>
 
-                                            <ComponentPermission codeIn={["warehouses.delete"]}>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    title="Eliminar el almacén"
-                                                    onClick={() => onDeleteClick(w)}
-                                                >
-                                                    <Trash className="w-4 h-4" />
-                                                </Button>
-                                            </ComponentPermission>
-                                        </div>
-                                    </TableCell>
-                                </ComponentPermission>
-                            </TableRow>
-                        ))
-                    )
-                }
-            </TableBody>
-        </Table>
+                                              <ComponentPermission codeIn={["warehouses.delete"]}>
+                                                  <Button
+                                                      variant="destructive"
+                                                      size="sm"
+                                                      title="Eliminar el almacén"
+                                                      onClick={() => onDeleteClick(w)}
+                                                  >
+                                                      <Trash className="w-4 h-4" />
+                                                  </Button>
+                                              </ComponentPermission>
+                                          </div>
+                                      </TableCell>
+                                  </ComponentPermission>
+                              </TableRow>
+                          ))
+                      )
+                  }
+              </TableBody>
+          </Table>
+        </TableLoadingArea>
     );
 };
 

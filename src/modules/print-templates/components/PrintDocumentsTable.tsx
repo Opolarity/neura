@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { formatPaper } from "../utils/formatPaper";
 import type {
@@ -89,66 +90,68 @@ export const PrintDocumentsTable = ({
   onRemove,
   onCreate,
 }: PrintDocumentsTableProps) => (
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead>Documento</TableHead>
-        <TableHead>Plantilla en uso</TableHead>
-        <TableHead>Medida</TableHead>
-        <TableHead className="w-[60px]" />
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {loading && groups.every((group) => !group.documents.length) ? (
+  <TableLoadingArea loading={loading} rowCount={groups.reduce((total, group) => total + group.documents.length, 0)} className="h-full">
+    <Table>
+      <TableHeader>
         <TableRow>
-          <TableCell colSpan={COLUMNS} className="text-center py-8">
-            <div className="flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Cargando...
-            </div>
-          </TableCell>
+          <TableHead>Documento</TableHead>
+          <TableHead>Plantilla en uso</TableHead>
+          <TableHead>Medida</TableHead>
+          <TableHead className="w-[60px]" />
         </TableRow>
-      ) : groups.length === 0 ? (
-        <TableRow>
-          <TableCell
-            colSpan={COLUMNS}
-            className="text-center text-muted-foreground p-10"
-          >
-            No se encontraron documentos
-          </TableCell>
-        </TableRow>
-      ) : (
-        groups.map((group) => (
-          <Fragment key={group.area}>
-            <TableRow className="hover:bg-transparent">
-              <TableCell
-                colSpan={COLUMNS}
-                className="pt-5 pb-1 text-xs font-medium text-muted-foreground"
-              >
-                {group.area}
-              </TableCell>
-            </TableRow>
-            {group.documents.map((row) => (
-              <DocumentRows
-                key={row.system.code}
-                row={row}
-                open={isExpanded(row)}
-                onToggle={() => onToggle(row.system.code)}
-                changing={changingCode === row.system.code}
-                onUse={(id) => onUse(row, id)}
-                busyId={busyId}
-                onView={onView}
-                onEdit={onEdit}
-                onDuplicate={onDuplicate}
-                onRemove={onRemove}
-                onCreate={() => onCreate(row.system.code)}
-              />
-            ))}
-          </Fragment>
-        ))
-      )}
-    </TableBody>
-  </Table>
+      </TableHeader>
+      <TableBody>
+        {loading && groups.every((group) => !group.documents.length) ? (
+          <TableRow>
+            <TableCell colSpan={COLUMNS} className="text-center py-8">
+              <div className="flex items-center justify-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Cargando...
+              </div>
+            </TableCell>
+          </TableRow>
+        ) : groups.length === 0 ? (
+          <TableRow>
+            <TableCell
+              colSpan={COLUMNS}
+              className="text-center text-muted-foreground p-10"
+            >
+              No se encontraron documentos
+            </TableCell>
+          </TableRow>
+        ) : (
+          groups.map((group) => (
+            <Fragment key={group.area}>
+              <TableRow className="hover:bg-transparent">
+                <TableCell
+                  colSpan={COLUMNS}
+                  className="pt-5 pb-1 text-xs font-medium text-muted-foreground"
+                >
+                  {group.area}
+                </TableCell>
+              </TableRow>
+              {group.documents.map((row) => (
+                <DocumentRows
+                  key={row.system.code}
+                  row={row}
+                  open={isExpanded(row)}
+                  onToggle={() => onToggle(row.system.code)}
+                  changing={changingCode === row.system.code}
+                  onUse={(id) => onUse(row, id)}
+                  busyId={busyId}
+                  onView={onView}
+                  onEdit={onEdit}
+                  onDuplicate={onDuplicate}
+                  onRemove={onRemove}
+                  onCreate={() => onCreate(row.system.code)}
+                />
+              ))}
+            </Fragment>
+          ))
+        )}
+      </TableBody>
+    </Table>
+  </TableLoadingArea>
 );
 
 /** Un documento y, desplegado, sus plantillas. */

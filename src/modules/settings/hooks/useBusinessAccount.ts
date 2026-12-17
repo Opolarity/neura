@@ -47,6 +47,7 @@ export const useBusinessAccount = () => {
     accId: number,
     newFilters?: Omit<BusinessAccountFilters, "account_id">
   ): Promise<void> => {
+    setLoading(true);
     try {
       const res = await getBusinessAccountsApi({
         account_id: accId,
@@ -57,6 +58,8 @@ export const useBusinessAccount = () => {
       setPagination(pagination);
     } catch (error) {
       console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 

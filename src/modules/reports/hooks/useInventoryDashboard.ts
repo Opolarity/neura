@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { inventoryService } from '../services/reports.service';
 import { useLowStockThreshold } from '@/shared/hooks/useLowStockThreshold';
 import { getWarehousesIsActiveTrue } from '@/shared/services/service';
@@ -92,6 +92,8 @@ export function useInventoryDashboard(filters: ReportsFilters, applyVersion: num
     queryKey: ['rpt_stock_rotation', filters, warehouseId],
     queryFn: () => inventoryService.getRotation(filters, warehouseId),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   const movementTypes = useQuery({
@@ -123,6 +125,8 @@ export function useInventoryDashboard(filters: ReportsFilters, applyVersion: num
     queryFn: () =>
       inventoryService.getDeadStock(deadStockDays, warehouseId, deadStockPage, deadStockPageSize),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   const lowStockProducts = useQuery({
@@ -137,6 +141,8 @@ export function useInventoryDashboard(filters: ReportsFilters, applyVersion: num
       ),
     enabled: thresholdReady,
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   return {

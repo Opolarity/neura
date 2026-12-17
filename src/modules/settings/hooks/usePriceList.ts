@@ -88,6 +88,7 @@ export const usePriceList = () => {
   };
 
   const load = async (newFilters?: PriceListFilters): Promise<void> => {
+    setLoading(true);
     try {
       const priceListsRes = newFilters
         ? await getPriceLists(newFilters)
@@ -97,6 +98,8 @@ export const usePriceList = () => {
       setPagination(pagination);
     } catch (error) {
       console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 
