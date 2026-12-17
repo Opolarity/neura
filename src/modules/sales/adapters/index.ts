@@ -411,6 +411,7 @@ export const adaptSaleById = (data: any) => {
       ? { id: data.order.sale_type_id, name: data.order.sale_type_name || "" }
       : null,
     returns: (data.returns || []) as SaleReturn[],
+    refunded: data.refunded === true,
     // El backend manda en pricerules todo lo que no sea CUSTOM, así que ahí caen
     // también las filas PRO de órdenes viejas. Se descartan igual que en
     // orderDiscounts: su monto se sumaría al total, devolviendo el descuento por
