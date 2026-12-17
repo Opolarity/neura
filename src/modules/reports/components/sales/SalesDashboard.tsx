@@ -6,6 +6,7 @@ import { TopProductsTable } from './TopProductsTable';
 import { useSalesDashboard } from '../../hooks/useSalesDashboard';
 import type { ReportsFilters, SalesByDimensionItem, SalesDimension } from '../../types/reports.types';
 import { formatCurrency } from '@/shared/utils/currency';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 interface SalesDashboardProps {
   filters: ReportsFilters;
@@ -68,7 +69,7 @@ export function SalesDashboard({ filters }: SalesDashboardProps) {
 
       <TopProductsTable
         data={dash.topProducts.data ?? []}
-        loading={dash.topProducts.isLoading}
+        loading={isQueryReloading(dash.topProducts)}
         metric={dash.topMetric}
         limit={dash.topLimit}
         onMetricChange={dash.setTopMetric}

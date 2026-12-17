@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { EntityCombobox } from "../EntityCombobox";
 import { useAssignRecipe } from "../../hooks/useAssignRecipe";
 import { AssignRecipeResult } from "../../types/explosions.types";
@@ -113,61 +114,63 @@ export const AssignRecipeDialog = ({ open, onOpenChange, onAssigned }: AssignRec
           </div>
 
           <div className="h-[300px] overflow-hidden rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-12">
-                    <Checkbox
-                      checked={allVisible ? true : someVisible ? "indeterminate" : false}
-                      onCheckedChange={(value) => toggleVisible(value === true)}
-                      disabled={loadingProducts || products.length === 0}
-                      aria-label="Seleccionar todos los visibles"
-                    />
-                  </TableHead>
-                  <TableHead>Producto</TableHead>
-                  <TableHead>Código</TableHead>
-                  <TableHead className="text-right">Variaciones</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {loadingProducts ? (
+            <TableLoadingArea loading={loadingProducts} rowCount={products.length} className="h-full">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                      Cargando productos...
-                    </TableCell>
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={allVisible ? true : someVisible ? "indeterminate" : false}
+                        onCheckedChange={(value) => toggleVisible(value === true)}
+                        disabled={loadingProducts || products.length === 0}
+                        aria-label="Seleccionar todos los visibles"
+                      />
+                    </TableHead>
+                    <TableHead>Producto</TableHead>
+                    <TableHead>Código</TableHead>
+                    <TableHead className="text-right">Variaciones</TableHead>
                   </TableRow>
-                ) : products.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                      No hay productos sin receta{productSearch ? " con esa búsqueda" : ""}.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  products.map((product) => {
-                    const checked = isSelected(product.productId);
-                    return (
-                      <TableRow
-                        key={product.productId}
-                        data-state={checked ? "selected" : undefined}
-                        className="cursor-pointer"
-                        onClick={() => toggleProduct(product, !checked)}
-                      >
-                        <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
-                          <Checkbox
-                            checked={checked}
-                            onCheckedChange={(value) => toggleProduct(product, value === true)}
-                            aria-label={`Seleccionar ${product.productTitle}`}
-                          />
-                        </TableCell>
-                        <TableCell className="py-2 font-medium">{product.productTitle}</TableCell>
-                        <TableCell className="py-2">{product.productCode ?? "—"}</TableCell>
-                        <TableCell className="py-2 text-right tabular-nums">{product.variationsCount}</TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {loadingProducts && products.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                        Cargando productos...
+                      </TableCell>
+                    </TableRow>
+                  ) : products.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                        No hay productos sin receta{productSearch ? " con esa búsqueda" : ""}.
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    products.map((product) => {
+                      const checked = isSelected(product.productId);
+                      return (
+                        <TableRow
+                          key={product.productId}
+                          data-state={checked ? "selected" : undefined}
+                          className="cursor-pointer"
+                          onClick={() => toggleProduct(product, !checked)}
+                        >
+                          <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={(value) => toggleProduct(product, value === true)}
+                              aria-label={`Seleccionar ${product.productTitle}`}
+                            />
+                          </TableCell>
+                          <TableCell className="py-2 font-medium">{product.productTitle}</TableCell>
+                          <TableCell className="py-2">{product.productCode ?? "—"}</TableCell>
+                          <TableCell className="py-2 text-right tabular-nums">{product.variationsCount}</TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableLoadingArea>
           </div>
           {productsTotal > products.length && (
             <p className="text-xs text-muted-foreground">

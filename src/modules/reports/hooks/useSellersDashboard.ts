@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { sellersService } from '../services/reports.service';
 import type { Granularity, ReportsFilters, SellersMetric, TopLimit } from '../types/reports.types';
 
@@ -26,6 +26,8 @@ export function useSellersDashboard(filters: ReportsFilters) {
     queryKey: ['rpt_sellers_summary', ...queryKey],
     queryFn: () => sellersService.getSummary(filters),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   const byBranch = useQuery({

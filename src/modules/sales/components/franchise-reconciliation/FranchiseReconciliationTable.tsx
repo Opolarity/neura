@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import { formatCurrency } from "@/shared/utils/currency";
@@ -91,68 +92,70 @@ export default function FranchiseReconciliationTable({
   );
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>SKU</TableHead>
-          <TableHead>Producto</TableHead>
-          {NUMERIC_COLUMNS.map((column) => (
-            <TableHead key={column} className="text-right whitespace-nowrap">
-              {column}
-            </TableHead>
-          ))}
-          <TableHead>Estado</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {!hasFranchisee
-          ? renderMessage("Selecciona un franquiciado para ver su conciliación")
-          : loading
-            ? renderMessage("Cargando conciliación...", true)
-            : rows.length === 0
-              ? renderMessage("No hay productos para mostrar")
-              : rows.map((row) => (
-                  <TableRow key={row.sku}>
-                    <TableCell className="font-mono text-sm">{row.sku}</TableCell>
-                    <TableCell>
-                      <div className="font-medium">{row.productName || "—"}</div>
-                      {row.variationName && (
-                        <div className="text-xs text-muted-foreground">
-                          {row.variationName}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{row.sent}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.received}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.sold}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.returned}</TableCell>
-                    <TableCell className="text-right tabular-nums">{row.inTransit}</TableCell>
-                    <TableCell className="text-right tabular-nums font-medium">
-                      {row.expected}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{row.physical}</TableCell>
-                    <TableCell className="text-right tabular-nums font-semibold">
-                      {formatDifference(row.difference)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatPrice(row.minPrice, row.maxPrice)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums whitespace-nowrap">
-                      {formatCurrency(row.balanceValue)}
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={STATUS_VARIANT[row.status]}
-                        title={row.reviewReasons
-                          .map((reason) => REVIEW_REASON_LABEL[reason])
-                          .join(". ")}
-                      >
-                        {STATUS_LABEL[row.status]}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-      </TableBody>
-    </Table>
+    <TableLoadingArea loading={loading && hasFranchisee} rowCount={rows.length} className="h-full">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>SKU</TableHead>
+            <TableHead>Producto</TableHead>
+            {NUMERIC_COLUMNS.map((column) => (
+              <TableHead key={column} className="text-right whitespace-nowrap">
+                {column}
+              </TableHead>
+            ))}
+            <TableHead>Estado</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {!hasFranchisee
+            ? renderMessage("Selecciona un franquiciado para ver su conciliación")
+            : loading && rows.length === 0
+              ? renderMessage("Cargando conciliación...", true)
+              : rows.length === 0
+                ? renderMessage("No hay productos para mostrar")
+                : rows.map((row) => (
+                    <TableRow key={row.sku}>
+                      <TableCell className="font-mono text-sm">{row.sku}</TableCell>
+                      <TableCell>
+                        <div className="font-medium">{row.productName || "—"}</div>
+                        {row.variationName && (
+                          <div className="text-xs text-muted-foreground">
+                            {row.variationName}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{row.sent}</TableCell>
+                      <TableCell className="text-right tabular-nums">{row.received}</TableCell>
+                      <TableCell className="text-right tabular-nums">{row.sold}</TableCell>
+                      <TableCell className="text-right tabular-nums">{row.returned}</TableCell>
+                      <TableCell className="text-right tabular-nums">{row.inTransit}</TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">
+                        {row.expected}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{row.physical}</TableCell>
+                      <TableCell className="text-right tabular-nums font-semibold">
+                        {formatDifference(row.difference)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">
+                        {formatPrice(row.minPrice, row.maxPrice)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">
+                        {formatCurrency(row.balanceValue)}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={STATUS_VARIANT[row.status]}
+                          title={row.reviewReasons
+                            .map((reason) => REVIEW_REASON_LABEL[reason])
+                            .join(". ")}
+                        >
+                          {STATUS_LABEL[row.status]}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 }

@@ -1,3 +1,4 @@
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { useState } from "react";
 import { usePOSSessions } from "../hooks/usePOSSessions";
 import POSSessionsFilterModal from "../components/POSSessionsFilterModal";
@@ -115,99 +116,101 @@ const POSSessions = () => {
         </CardHeader>
 
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Sucursal</TableHead>
-                <TableHead>Apertura</TableHead>
-                <TableHead>Cierre</TableHead>
-                <TableHead className="text-right">Dif. apertura</TableHead>
-                <TableHead className="text-right">Dif. cierre</TableHead>
-                <TableHead className="text-right">Total ventas</TableHead>
-                <TableHead className="text-right">Monto cierre</TableHead>
-                <TableHead>Usuario</TableHead>
-                <TableHead className="text-center">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && sessions.length === 0 ?
-              <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando sesiones...
-                    </div>
-                  </TableCell>
-                </TableRow> :
-              sessions.length === 0 ?
-              <TableRow>
-                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
-                    {search ? "No se encontraron sesiones" : "No hay sesiones registradas"}
-                  </TableCell>
-                </TableRow> :
+          <TableLoadingArea loading={loading} rowCount={sessions.length} className="h-full">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Sucursal</TableHead>
+                  <TableHead>Apertura</TableHead>
+                  <TableHead>Cierre</TableHead>
+                  <TableHead className="text-right">Dif. apertura</TableHead>
+                  <TableHead className="text-right">Dif. cierre</TableHead>
+                  <TableHead className="text-right">Total ventas</TableHead>
+                  <TableHead className="text-right">Monto cierre</TableHead>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead className="text-center">Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading && sessions.length === 0 ?
+                <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Cargando sesiones...
+                      </div>
+                    </TableCell>
+                  </TableRow> :
+                sessions.length === 0 ?
+                <TableRow>
+                    <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
+                      {search ? "No se encontraron sesiones" : "No hay sesiones registradas"}
+                    </TableCell>
+                  </TableRow> :
 
-              sessions.map((session) =>
-              <TableRow key={session.id}>
-                    <TableCell>{session.branchName}</TableCell>
-                    <TableCell>
-                      {formatDateTime(session.openedAt)}
-                    </TableCell>
-                    <TableCell>
-                      {session.closedAt ?
-                  formatDateTime(session.closedAt) :
-                  session.statusCode === "OPE" ?
-                  <Badge variant="default">Abierto</Badge> :
-                  "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <span
-                    className={
-                    session.openingDifference < 0 ?
-                    "text-destructive" :
-                    session.openingDifference > 0 ?
-                    "text-success" :
-                    ""
-                    }>
+                sessions.map((session) =>
+                <TableRow key={session.id}>
+                      <TableCell>{session.branchName}</TableCell>
+                      <TableCell>
+                        {formatDateTime(session.openedAt)}
+                      </TableCell>
+                      <TableCell>
+                        {session.closedAt ?
+                    formatDateTime(session.closedAt) :
+                    session.statusCode === "OPE" ?
+                    <Badge variant="default">Abierto</Badge> :
+                    "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <span
+                      className={
+                      session.openingDifference < 0 ?
+                      "text-destructive" :
+                      session.openingDifference > 0 ?
+                      "text-success" :
+                      ""
+                      }>
 
-                        S/ {formatCurrency(session.openingDifference)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {session.difference !== null ?
-                  <span
-                    className={
-                    session.difference < 0 ?
-                    "text-destructive" :
-                    session.difference > 0 ?
-                    "text-success" :
-                    ""
-                    }>
+                          S/ {formatCurrency(session.openingDifference)}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {session.difference !== null ?
+                    <span
+                      className={
+                      session.difference < 0 ?
+                      "text-destructive" :
+                      session.difference > 0 ?
+                      "text-success" :
+                      ""
+                      }>
 
-                          S/ {formatCurrency(session.difference)}
-                        </span> :
-                  "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {session.totalSales !== null ?
-                  `S/ ${formatCurrency(session.totalSales)}` :
-                  "—"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {session.closingAmount !== null ?
-                  `S/ ${formatCurrency(session.closingAmount)}` :
-                  "—"}
-                    </TableCell>
-                    <TableCell>{session.userName}</TableCell>
-                    <TableCell className="text-center">
-                      <Button variant="outline" size="sm" onClick={() => setDetailSessionId(session.id)}>
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-              )
-              }
-            </TableBody>
-          </Table>
+                            S/ {formatCurrency(session.difference)}
+                          </span> :
+                    "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {session.totalSales !== null ?
+                    `S/ ${formatCurrency(session.totalSales)}` :
+                    "—"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {session.closingAmount !== null ?
+                    `S/ ${formatCurrency(session.closingAmount)}` :
+                    "—"}
+                      </TableCell>
+                      <TableCell>{session.userName}</TableCell>
+                      <TableCell className="text-center">
+                        <Button variant="outline" size="sm" onClick={() => setDetailSessionId(session.id)}>
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                )
+                }
+              </TableBody>
+            </Table>
+          </TableLoadingArea>
         </CardContent>
 
         <CardFooter className="!p-0">

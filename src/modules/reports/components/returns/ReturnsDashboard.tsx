@@ -6,6 +6,7 @@ import { ReturnsByTypeTable } from './ReturnsByTypeTable';
 import { useReturnsDashboard } from '../../hooks/useReturnsDashboard';
 import type { ReportsFilters } from '../../types/reports.types';
 import { formatCurrency } from '@/shared/utils/currency';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 interface ReturnsDashboardProps {
   filters: ReportsFilters;
@@ -61,11 +62,11 @@ export function ReturnsDashboard({ filters }: ReturnsDashboardProps) {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <ReturnsByTypeTable
           data={dash.byType.data ?? []}
-          loading={dash.byType.isLoading}
+          loading={isQueryReloading(dash.byType)}
         />
         <ReturnsByTypeChart
           data={dash.byType.data ?? []}
-          loading={dash.byType.isLoading}
+          loading={isQueryReloading(dash.byType)}
         />
       </div>
 

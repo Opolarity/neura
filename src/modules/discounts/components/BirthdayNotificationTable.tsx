@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TableLoadingArea } from '@/shared/components/table-loading';
 import { BirthdayProfile } from '../types/birthdayNotification.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
@@ -59,59 +60,61 @@ export const BirthdayNotificationTable = ({
   loading,
 }: BirthdayNotificationTableProps) => {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Nombre</TableHead>
-          <TableHead>Teléfono</TableHead>
-          <TableHead>Cumpleaños</TableHead>
-          <TableHead>Estado</TableHead>
-          {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-              ocupando su ancho y deja un hueco muerto. */}
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead className="text-right">Acción</TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading ? (
+    <TableLoadingArea loading={loading} rowCount={profiles.length} className="h-full">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center py-8">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Cargando cumpleaños...
-              </div>
-            </TableCell>
+            <TableHead>Nombre</TableHead>
+            <TableHead>Teléfono</TableHead>
+            <TableHead>Cumpleaños</TableHead>
+            <TableHead>Estado</TableHead>
+            {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                ocupando su ancho y deja un hueco muerto. */}
+            <ComponentPermission codeIn={ACTION_CODES}>
+              <TableHead className="text-right">Acción</TableHead>
+            </ComponentPermission>
           </TableRow>
-        ) : profiles.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground p-10">
-              No hay clientes con cumpleaños en este rango de fechas
-            </TableCell>
-          </TableRow>
-        ) : (
-          profiles.map((profile) => (
-            <TableRow key={profile.uid}>
-              <TableCell className="font-medium">{profile.name}</TableCell>
-              <TableCell>{profile.phone}</TableCell>
-              <TableCell>{formatBirthday(profile.birthdayDay)}</TableCell>
-              <TableCell>{getBirthdayStatusBadge(profile.daysOffset)}</TableCell>
-              <ComponentPermission codeIn={ACTION_CODES}>
-                <TableCell className="text-right">
-                  <Button
-                    size="sm"
-                    className="bg-green-600 hover:bg-green-700 text-white gap-2"
-                    onClick={() => openWhatsApp(profile.phone)}
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    Enviar WhatsApp
-                  </Button>
-                </TableCell>
-              </ComponentPermission>
+        </TableHeader>
+        <TableBody>
+          {loading && profiles.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Cargando cumpleaños...
+                </div>
+              </TableCell>
             </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+          ) : profiles.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground p-10">
+                No hay clientes con cumpleaños en este rango de fechas
+              </TableCell>
+            </TableRow>
+          ) : (
+            profiles.map((profile) => (
+              <TableRow key={profile.uid}>
+                <TableCell className="font-medium">{profile.name}</TableCell>
+                <TableCell>{profile.phone}</TableCell>
+                <TableCell>{formatBirthday(profile.birthdayDay)}</TableCell>
+                <TableCell>{getBirthdayStatusBadge(profile.daysOffset)}</TableCell>
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <TableCell className="text-right">
+                    <Button
+                      size="sm"
+                      className="bg-green-600 hover:bg-green-700 text-white gap-2"
+                      onClick={() => openWhatsApp(profile.phone)}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Enviar WhatsApp
+                    </Button>
+                  </TableCell>
+                </ComponentPermission>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };

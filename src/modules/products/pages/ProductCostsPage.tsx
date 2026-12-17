@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Edit, Save, Loader2, Search, ListFilter } from "lucide-react";
@@ -121,59 +122,61 @@ const ProductCosts = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>SKU</TableHead>
-                <TableHead>Producto</TableHead>
-                <TableHead>Variación</TableHead>
-                <TableHead>Costo</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading && products.length === 0 ? (
+          <TableLoadingArea loading={loading} rowCount={products.length} className="h-full">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando costos...
-                    </div>
-                  </TableCell>
+                  <TableHead>SKU</TableHead>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>Variación</TableHead>
+                  <TableHead>Costo</TableHead>
                 </TableRow>
-              ) : products.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
-                    No se encontraron productos
-                  </TableCell>
-                </TableRow>
-              ) : products.map((item) => (
-                <TableRow key={item.variation_id}>
-                  <TableCell className="font-mono text-sm">
-                    {item.sku}
-                  </TableCell>
-                  <TableCell className="font-medium">{item.name}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {item.term}
-                  </TableCell>
-                  <TableCell>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      value={getCostValue(item.variation_id, item.cost)}
-                      onKeyDown={(e) => e.key === "-" && e.preventDefault()}
-                      onChange={(e) =>
-                        handleCostChange(item.variation_id, e.target.value)
-                      }
-                      onWheel={(e) => e.currentTarget.blur()}
-                      disabled={!isEditing}
-                      className="w-32 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {loading && products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-8">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Cargando costos...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                      No se encontraron productos
+                    </TableCell>
+                  </TableRow>
+                ) : products.map((item) => (
+                  <TableRow key={item.variation_id}>
+                    <TableCell className="font-mono text-sm">
+                      {item.sku}
+                    </TableCell>
+                    <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {item.term}
+                    </TableCell>
+                    <TableCell>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        value={getCostValue(item.variation_id, item.cost)}
+                        onKeyDown={(e) => e.key === "-" && e.preventDefault()}
+                        onChange={(e) =>
+                          handleCostChange(item.variation_id, e.target.value)
+                        }
+                        onWheel={(e) => e.currentTarget.blur()}
+                        disabled={!isEditing}
+                        className="w-32 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableLoadingArea>
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar pagination={pagination}

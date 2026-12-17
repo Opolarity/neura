@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Loader2, SquarePen, Trash } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { ProcessCatalogItem } from "../../types/processes.types";
@@ -95,105 +96,107 @@ export const OperationBlocksTable = ({ items, loading, expandAll, selection, onE
   );
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12">
-            <SelectionCheckbox selection={selection} label="Seleccionar los bloques y operaciones de esta página" />
-          </TableHead>
-          <TableHead>Nombre</TableHead>
-          <TableHead>Código</TableHead>
-          <TableHead>Operaciones</TableHead>
-          <TableHead>Estado</TableHead>
-          <TableHead>Creado</TableHead>
-          <TableHead className="w-[100px]">Acciones</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading && items.length === 0 ? (
+    <TableLoadingArea loading={loading} rowCount={items.length} className="h-full">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableCell colSpan={COLUMNAS} className="text-center py-8">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Cargando operaciones...
-              </div>
-            </TableCell>
+            <TableHead className="w-12">
+              <SelectionCheckbox selection={selection} label="Seleccionar los bloques y operaciones de esta página" />
+            </TableHead>
+            <TableHead>Nombre</TableHead>
+            <TableHead>Código</TableHead>
+            <TableHead>Operaciones</TableHead>
+            <TableHead>Estado</TableHead>
+            <TableHead>Creado</TableHead>
+            <TableHead className="w-[100px]">Acciones</TableHead>
           </TableRow>
-        ) : grupos.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={COLUMNAS} className="text-center text-muted-foreground p-10">
-              No se encontraron operaciones
-            </TableCell>
-          </TableRow>
-        ) : (
-          grupos.map((grupo) => {
-            const abierto = expandAll || abiertos.has(grupo.key);
-            const cantidad = grupo.block?.childrenCount ?? grupo.operations.length;
-            return (
-              <Fragment key={grupo.key}>
-                {/* Fila del bloque */}
-                <TableRow
-                  className="bg-muted/50 cursor-pointer hover:bg-muted/70 [&>td]:py-3"
-                  onClick={() => toggle(grupo.key)}
-                >
-                  <TableCell>
-                    {/* Marca el bloque con sus operaciones de esta página. */}
-                    <SelectionCheckbox
-                      selection={selection}
-                      rowKeys={[...(grupo.block ? [grupo.block.id] : []), ...grupo.operations.map((op) => op.id)]}
-                      label={`Seleccionar el bloque ${grupo.name} y sus operaciones`}
-                    />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {abierto ? (
-                        <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
-                      ) : (
-                        <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                      )}
-                      <span className="font-semibold">{grupo.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    {grupo.block?.code ?? <span className="text-muted-foreground text-sm">—</span>}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground text-sm">
-                    {cantidad === 0 ? "Completo" : `${cantidad} ${cantidad === 1 ? "operación" : "operaciones"}`}
-                  </TableCell>
-                  <TableCell>{grupo.block ? estado(grupo.block) : null}</TableCell>
-                  <TableCell className="text-sm">{grupo.block ? fecha(grupo.block.createdAt) : ""}</TableCell>
-                  <TableCell>{grupo.block ? acciones(grupo.block, "bloque") : null}</TableCell>
-                </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading && items.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COLUMNAS} className="text-center py-8">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Cargando operaciones...
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : grupos.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COLUMNAS} className="text-center text-muted-foreground p-10">
+                No se encontraron operaciones
+              </TableCell>
+            </TableRow>
+          ) : (
+            grupos.map((grupo) => {
+              const abierto = expandAll || abiertos.has(grupo.key);
+              const cantidad = grupo.block?.childrenCount ?? grupo.operations.length;
+              return (
+                <Fragment key={grupo.key}>
+                  {/* Fila del bloque */}
+                  <TableRow
+                    className="bg-muted/50 cursor-pointer hover:bg-muted/70 [&>td]:py-3"
+                    onClick={() => toggle(grupo.key)}
+                  >
+                    <TableCell>
+                      {/* Marca el bloque con sus operaciones de esta página. */}
+                      <SelectionCheckbox
+                        selection={selection}
+                        rowKeys={[...(grupo.block ? [grupo.block.id] : []), ...grupo.operations.map((op) => op.id)]}
+                        label={`Seleccionar el bloque ${grupo.name} y sus operaciones`}
+                      />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {abierto ? (
+                          <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
+                        <span className="font-semibold">{grupo.name}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {grupo.block?.code ?? <span className="text-muted-foreground text-sm">—</span>}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-sm">
+                      {cantidad === 0 ? "Completo" : `${cantidad} ${cantidad === 1 ? "operación" : "operaciones"}`}
+                    </TableCell>
+                    <TableCell>{grupo.block ? estado(grupo.block) : null}</TableCell>
+                    <TableCell className="text-sm">{grupo.block ? fecha(grupo.block.createdAt) : ""}</TableCell>
+                    <TableCell>{grupo.block ? acciones(grupo.block, "bloque") : null}</TableCell>
+                  </TableRow>
 
-                {/* Sus operaciones, al desplegar */}
-                {abierto &&
-                  grupo.operations.map((op) => (
-                    <TableRow key={op.id} className="[&>td]:py-2">
-                      <TableCell>
-                        <SelectionCheckbox
-                          selection={selection}
-                          rowKeys={[op.id]}
-                          label={`Seleccionar la operación ${op.name}`}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2 pl-8">
-                          <span className="text-muted-foreground">•</span>
-                          <span>{op.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>{op.code ?? <span className="text-muted-foreground text-sm">—</span>}</TableCell>
-                      <TableCell className="text-muted-foreground italic text-sm">—</TableCell>
-                      <TableCell>{estado(op)}</TableCell>
-                      <TableCell className="text-sm">{fecha(op.createdAt)}</TableCell>
-                      <TableCell>{acciones(op, "operación")}</TableCell>
-                    </TableRow>
-                  ))}
-              </Fragment>
-            );
-          })
-        )}
-      </TableBody>
-    </Table>
+                  {/* Sus operaciones, al desplegar */}
+                  {abierto &&
+                    grupo.operations.map((op) => (
+                      <TableRow key={op.id} className="[&>td]:py-2">
+                        <TableCell>
+                          <SelectionCheckbox
+                            selection={selection}
+                            rowKeys={[op.id]}
+                            label={`Seleccionar la operación ${op.name}`}
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2 pl-8">
+                            <span className="text-muted-foreground">•</span>
+                            <span>{op.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>{op.code ?? <span className="text-muted-foreground text-sm">—</span>}</TableCell>
+                        <TableCell className="text-muted-foreground italic text-sm">—</TableCell>
+                        <TableCell>{estado(op)}</TableCell>
+                        <TableCell className="text-sm">{fecha(op.createdAt)}</TableCell>
+                        <TableCell>{acciones(op, "operación")}</TableCell>
+                      </TableRow>
+                    ))}
+                </Fragment>
+              );
+            })
+          )}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };

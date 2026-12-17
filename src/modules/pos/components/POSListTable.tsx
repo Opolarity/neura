@@ -8,6 +8,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Eye } from "lucide-react";
@@ -56,112 +57,114 @@ const POSListTable = ({ sessions, loading, search }: POSListTableProps) => {
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>ID</TableHead>
-            <TableHead>Usuario</TableHead>
-            <TableHead>Fecha de apertura</TableHead>
-            <TableHead>Monto de apertura</TableHead>
-            <TableHead>Monto de cierre</TableHead>
-            <TableHead>Fecha de cierre</TableHead>
-            <TableHead>Sucursal</TableHead>
-            {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-                ocupando su ancho y deja un hueco muerto. */}
-            <ComponentPermission codeIn={ACTION_CODES}>
-              <TableHead>Acciones</TableHead>
-            </ComponentPermission>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading ? (
+      <TableLoadingArea loading={loading} rowCount={sessions.length} className="h-full">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando sesiones...
-                </div>
-              </TableCell>
+              <TableHead>ID</TableHead>
+              <TableHead>Usuario</TableHead>
+              <TableHead>Fecha de apertura</TableHead>
+              <TableHead>Monto de apertura</TableHead>
+              <TableHead>Monto de cierre</TableHead>
+              <TableHead>Fecha de cierre</TableHead>
+              <TableHead>Sucursal</TableHead>
+              {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                  ocupando su ancho y deja un hueco muerto. */}
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <TableHead>Acciones</TableHead>
+              </ComponentPermission>
             </TableRow>
-          ) : sessions.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={COL_SPAN}
-                className="text-center py-8 text-muted-foreground"
-              >
-                {search
-                  ? "No se encontraron sesiones"
-                  : "No hay sesiones registradas"}
-              </TableCell>
-            </TableRow>
-          ) : (
-            sessions.map((session) => (
-              <TableRow key={session.id}>
-                <TableCell className="font-medium">{session.id}</TableCell>
-                <TableCell className="font-medium">
-                  {session.userName}
-                </TableCell>
-                <TableCell>
-                  <div className="text-sm">
-                    <div>{formatDate(session.openedAt)}</div>
-                    <div className="text-muted-foreground">
-                      {formatTime(session.openedAt)}
-                    </div>
+          </TableHeader>
+          <TableBody>
+            {loading && sessions.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                  <div className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Cargando sesiones...
                   </div>
                 </TableCell>
+              </TableRow>
+            ) : sessions.length === 0 ? (
+              <TableRow>
                 <TableCell
-                  className={
-                    session.openingDifference !== null &&
-                    session.openingDifference !== 0
-                      ? "text-destructive"
-                      : ""
-                  }
+                  colSpan={COL_SPAN}
+                  className="text-center py-8 text-muted-foreground"
                 >
-                  S/ {formatCurrency(session.openingAmount)}
+                  {search
+                    ? "No se encontraron sesiones"
+                    : "No hay sesiones registradas"}
                 </TableCell>
-                <TableCell
-                  className={
-                    session.difference !== null && session.difference !== 0
-                      ? "text-destructive"
-                      : ""
-                  }
-                >
-                  {session.closingAmount !== null
-                    ? `S/ ${formatCurrency(session.closingAmount)}`
-                    : "-"}
-                </TableCell>
-                <TableCell>
-                  {session.closedAt ? (
+              </TableRow>
+            ) : (
+              sessions.map((session) => (
+                <TableRow key={session.id}>
+                  <TableCell className="font-medium">{session.id}</TableCell>
+                  <TableCell className="font-medium">
+                    {session.userName}
+                  </TableCell>
+                  <TableCell>
                     <div className="text-sm">
-                      <div>{formatDate(session.closedAt)}</div>
+                      <div>{formatDate(session.openedAt)}</div>
                       <div className="text-muted-foreground">
-                        {formatTime(session.closedAt)}
+                        {formatTime(session.openedAt)}
                       </div>
                     </div>
-                  ) : (
-                    <Badge variant="success">
-                      Abierto
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell>{session.branchName}</TableCell>
-                <ComponentPermission codeIn={ACTION_CODES}>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleViewDetail(session.id)}
-                      title="Ver detalles"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
                   </TableCell>
-                </ComponentPermission>
-              </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+                  <TableCell
+                    className={
+                      session.openingDifference !== null &&
+                      session.openingDifference !== 0
+                        ? "text-destructive"
+                        : ""
+                    }
+                  >
+                    S/ {formatCurrency(session.openingAmount)}
+                  </TableCell>
+                  <TableCell
+                    className={
+                      session.difference !== null && session.difference !== 0
+                        ? "text-destructive"
+                        : ""
+                    }
+                  >
+                    {session.closingAmount !== null
+                      ? `S/ ${formatCurrency(session.closingAmount)}`
+                      : "-"}
+                  </TableCell>
+                  <TableCell>
+                    {session.closedAt ? (
+                      <div className="text-sm">
+                        <div>{formatDate(session.closedAt)}</div>
+                        <div className="text-muted-foreground">
+                          {formatTime(session.closedAt)}
+                        </div>
+                      </div>
+                    ) : (
+                      <Badge variant="success">
+                        Abierto
+                      </Badge>
+                    )}
+                  </TableCell>
+                  <TableCell>{session.branchName}</TableCell>
+                  <ComponentPermission codeIn={ACTION_CODES}>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleViewDetail(session.id)}
+                        title="Ver detalles"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </ComponentPermission>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableLoadingArea>
 
       <POSSessionDetailDialog
         sessionId={selectedSessionId}

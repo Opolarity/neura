@@ -2,6 +2,7 @@ import { SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateTime } from "@/shared/utils/date";
 import { METHOD_LABELS, Punch } from "../../types/attendance.types";
@@ -46,76 +47,78 @@ export const PunchesTable = ({
   const colSpan = canManage ? 9 : 8;
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12">
-            <SelectionCheckbox selection={selection} label="Seleccionar las marcas de esta página" />
-          </TableHead>
-          <TableHead>Foto</TableHead>
-          <TableHead>Fecha y hora</TableHead>
-          <TableHead>Trabajador</TableHead>
-          <TableHead>Tipo</TableHead>
-          <TableHead>Lugar</TableHead>
-          <TableHead>Método</TableHead>
-          <TableHead>Nota</TableHead>
-          {canManage && <TableHead className="w-[100px]" />}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading ? (
-          <LoadingRow colSpan={colSpan} label="Cargando marcas..." />
-        ) : items.length === 0 ? (
-          <EmptyRow colSpan={colSpan} label="No hay marcas en este rango" />
-        ) : (
-          items.map((m) => (
-            <TableRow key={m.id}>
-              <TableCell>
-                <SelectionCheckbox
-                  selection={selection}
-                  rowKeys={[m.id]}
-                  label={`Seleccionar la marca de ${m.name} del ${formatDateTime(m.punchedAt)}`}
-                />
-              </TableCell>
-              <TableCell>
-                <PhotoThumb path={m.photoPath} title={`${m.name} · ${formatDateTime(m.punchedAt)}`} />
-              </TableCell>
-              <TableCell className="tabular-nums whitespace-nowrap">{formatDateTime(m.punchedAt)}</TableCell>
-              <TableCell>
-                <div className="font-medium">{m.name}</div>
-                {m.documentNumber && <div className="text-xs text-muted-foreground">{m.documentNumber}</div>}
-              </TableCell>
-              <TableCell>
-                <Badge variant={m.punchType === "IN" ? "success" : "secondary"}>
-                  {m.punchType === "IN" ? "Entrada" : "Salida"}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Lugar m={m} />
-              </TableCell>
-              <TableCell>
-                <div>{METHOD_LABELS[m.method] ?? m.method}</div>
-                {m.createdBy && <div className="text-xs text-muted-foreground">{m.createdBy}</div>}
-              </TableCell>
-              <TableCell className="max-w-[220px] truncate" title={m.note ?? undefined}>
-                {m.note ?? <Dash />}
-              </TableCell>
-              {canManage && (
+    <TableLoadingArea loading={loading} rowCount={items.length} className="h-full">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12">
+              <SelectionCheckbox selection={selection} label="Seleccionar las marcas de esta página" />
+            </TableHead>
+            <TableHead>Foto</TableHead>
+            <TableHead>Fecha y hora</TableHead>
+            <TableHead>Trabajador</TableHead>
+            <TableHead>Tipo</TableHead>
+            <TableHead>Lugar</TableHead>
+            <TableHead>Método</TableHead>
+            <TableHead>Nota</TableHead>
+            {canManage && <TableHead className="w-[100px]" />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading && items.length === 0 ? (
+            <LoadingRow colSpan={colSpan} label="Cargando marcas..." />
+          ) : items.length === 0 ? (
+            <EmptyRow colSpan={colSpan} label="No hay marcas en este rango" />
+          ) : (
+            items.map((m) => (
+              <TableRow key={m.id}>
                 <TableCell>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" title="Corregir marca" onClick={() => onEdit(m)}>
-                      <SquarePen className="w-4 h-4" />
-                    </Button>
-                    <Button variant="destructive" size="sm" title="Eliminar marca" onClick={() => onDelete(m)}>
-                      <Trash className="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <SelectionCheckbox
+                    selection={selection}
+                    rowKeys={[m.id]}
+                    label={`Seleccionar la marca de ${m.name} del ${formatDateTime(m.punchedAt)}`}
+                  />
                 </TableCell>
-              )}
-            </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+                <TableCell>
+                  <PhotoThumb path={m.photoPath} title={`${m.name} · ${formatDateTime(m.punchedAt)}`} />
+                </TableCell>
+                <TableCell className="tabular-nums whitespace-nowrap">{formatDateTime(m.punchedAt)}</TableCell>
+                <TableCell>
+                  <div className="font-medium">{m.name}</div>
+                  {m.documentNumber && <div className="text-xs text-muted-foreground">{m.documentNumber}</div>}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={m.punchType === "IN" ? "success" : "secondary"}>
+                    {m.punchType === "IN" ? "Entrada" : "Salida"}
+                  </Badge>
+                </TableCell>
+                <TableCell>
+                  <Lugar m={m} />
+                </TableCell>
+                <TableCell>
+                  <div>{METHOD_LABELS[m.method] ?? m.method}</div>
+                  {m.createdBy && <div className="text-xs text-muted-foreground">{m.createdBy}</div>}
+                </TableCell>
+                <TableCell className="max-w-[220px] truncate" title={m.note ?? undefined}>
+                  {m.note ?? <Dash />}
+                </TableCell>
+                {canManage && (
+                  <TableCell>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" title="Corregir marca" onClick={() => onEdit(m)}>
+                        <SquarePen className="w-4 h-4" />
+                      </Button>
+                      <Button variant="destructive" size="sm" title="Eliminar marca" onClick={() => onDelete(m)}>
+                        <Trash className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                )}
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };
