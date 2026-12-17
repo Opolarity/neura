@@ -25,7 +25,7 @@ import {
   ArrowLeft,
   Trash2,
 } from "lucide-react";
-import { PageLoader } from "@/shared/components/page-loader";
+import { SkeletonBlock } from "@/shared/components/page-skeleton";
 import { useEditReturn } from "../hooks/useEditReturn";
 import { formatCurrency } from "@/shared/utils/currency";
 import { ReturnSelectionCambio } from "../components/returns/ReturnSelectionCambio";
@@ -40,6 +40,7 @@ import {
   ProductCell,
   ReturnLinesTable,
 } from "../components/returns/ReturnLinesTable";
+import ReturnFormSkeleton from "../components/returns/ReturnFormSkeleton";
 import { getReturnLabels } from "../utils/returnLabels";
 
 const EditReturn = () => {
@@ -90,10 +91,6 @@ const EditReturn = () => {
     handleSave,
   } = useEditReturn();
 
-  if (loading) {
-    return <PageLoader message="Cargando..." />;
-  }
-
   const labels = getReturnLabels(returnTypeCode);
   const canEditLines = !productsReadOnly && returnTypeCode !== "DVT";
   const showPayments =
@@ -114,7 +111,16 @@ const EditReturn = () => {
           </Button>
           <div>
             <div className="flex items-center gap-3">
-              <h1 className="text-2xl font-bold text-foreground">{labels.editTitle}</h1>
+              {/* Si es devolución o cambio se sabe recién con los datos. */}
+              <h1 className="text-2xl font-bold text-foreground">
+                {loading ? (
+                  <span className="flex items-center gap-2">
+                    Editar <SkeletonBlock className="h-7 w-32" />
+                  </span>
+                ) : (
+                  labels.editTitle
+                )}
+              </h1>
               {isFranchiseReturn && (
                 <Badge variant="secondary">Franquiciado · {franchiseCode}</Badge>
               )}
@@ -131,13 +137,18 @@ const EditReturn = () => {
           <Button variant="outline" onClick={() => navigate("/returns")}>
             Cancelar
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} disabled={saving || loading}>
             {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             Guardar
           </Button>
         </div>
       </div>
 
+      {/* Mientras llegan los datos se ven las Cards en gris, no un «Cargando…»
+          que tape la página: la cabecera ya es la real. */}
+      {loading ? (
+        <ReturnFormSkeleton infoTitle="Información del Cliente" />
+      ) : (
       <div className="flex flex-col gap-5 lg:flex-row">
         <div className="flex-1 min-w-0 space-y-6">
           {/* ── Información Básica ────────────────────────────────────── */}
@@ -424,6 +435,7 @@ const EditReturn = () => {
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { ArrowLeft } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import useCreateBranch from '../hooks/useCreateBranch'
+import BranchFormSkeleton from '../components/branches/BranchFormSkeleton'
 
 const CreateBranch = () => {
     const { id } = useParams();
@@ -26,14 +27,8 @@ const CreateBranch = () => {
         hasChanges,
     } = useCreateBranch(branchId, !!branchId)
 
-    if (optionsLoading) {
-        return (
-            <div className="flex items-center justify-center p-8">
-                <p>Cargando...</p>
-            </div>
-        )
-    }
-
+    // Mientras llegan las opciones se ve la cabecera de verdad y la Card en gris,
+    // no un «Cargando…» que tape la página.
     return (
         <div >
             <div className="flex items-center justify-between mb-6">
@@ -47,6 +42,9 @@ const CreateBranch = () => {
                 </div>
             </div>
 
+            {optionsLoading ? (
+                <BranchFormSkeleton />
+            ) : (
             <form onSubmit={handleSubmit}>
                 <Card>
                     <CardHeader>
@@ -203,6 +201,7 @@ const CreateBranch = () => {
                     </CardContent>
                 </Card>
             </form>
+            )}
         </div>
     )
 }

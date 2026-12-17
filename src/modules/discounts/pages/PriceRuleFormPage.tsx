@@ -10,6 +10,7 @@ import { ConditionBuilder } from "../components/rule-form/ConditionBuilder";
 import { ActionBuilder } from "../components/rule-form/ActionBuilder";
 import { PriceRuleReferencesProvider } from "../context/PriceRuleReferencesContext";
 import { OptionalBadge } from "../components/rule-form/OptionalBadge";
+import PriceRuleFormSkeleton from "../components/rule-form/PriceRuleFormSkeleton";
 
 // El orden sigue el de quien arma una promoción: qué es y cómo llega al
 // cliente, qué descuento da, cuándo aplica y hasta cuándo. Lo técnico va al
@@ -70,18 +71,10 @@ const PriceRuleFormPage = () => {
     navigate,
   } = usePriceRuleForm();
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
   const goBack = () => navigate("/discounts/price-rules");
 
   const saveButton = (
-    <Button onClick={handleSubmit} disabled={saving}>
+    <Button onClick={handleSubmit} disabled={saving || loading}>
       {saving ? (
         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
       ) : (
@@ -107,6 +100,12 @@ const PriceRuleFormPage = () => {
         {saveButton}
       </div>
 
+      {/* Mientras llega la regla a editar se ven las secciones en gris, no un
+          spinner que tape la página: la cabecera y los botones ya son los reales. */}
+      {loading ? (
+        <PriceRuleFormSkeleton />
+      ) : (
+      <>
       <FormSection title="Promoción">
         <RuleBasicInfoSection
           formData={formData}
@@ -156,6 +155,8 @@ const PriceRuleFormPage = () => {
           setFranchiseeExclusionTenantReferences
         }
       />
+      </>
+      )}
 
       <div className="flex justify-end gap-3">
         <Button variant="outline" onClick={goBack} disabled={saving}>

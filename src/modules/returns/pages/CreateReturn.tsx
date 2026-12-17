@@ -26,6 +26,7 @@ import { OrderProductsInfoTable } from "../components/returns/OrderProductsInfoT
 import { ReturnSummary } from "../components/returns/ReturnSummary";
 import { ReturnSelectionCambio } from "../components/returns/ReturnSelectionCambio";
 import { ReturnPaymentsCard } from "../components/returns/ReturnPaymentsCard";
+import ReturnFormSkeleton from "../components/returns/ReturnFormSkeleton";
 import { getReturnLabels } from "../utils/returnLabels";
 
 const CreateReturn = () => {
@@ -84,14 +85,6 @@ const CreateReturn = () => {
     handleSubmit,
   } = useCreateReturn();
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin" />
-      </div>
-    );
-  }
-
   const isDVT = returnTypeCode === "DVT";
   const isDVP = returnTypeCode === "DVP";
   const isCAM = returnTypeCode === "CAM";
@@ -103,7 +96,8 @@ const CreateReturn = () => {
   return (
     <>
       <OrderSelectionDialog
-        open={showOrderModal}
+        // El modal sale cuando ya están los tipos y las situaciones, como antes.
+        open={showOrderModal && !loading}
         onOpenChange={(open) => {
           setShowOrderModal(open);
           if (!open) navigate("/returns");
@@ -145,13 +139,22 @@ const CreateReturn = () => {
             >
               Cancelar
             </Button>
-            <Button type="submit" form="return-form" disabled={saving}>
+            <Button type="submit" form="return-form" disabled={saving || loading}>
               {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
               {labels.createAction}
             </Button>
           </div>
         </div>
 
+        {/* Mientras llegan los datos se ven las Cards en gris, no un spinner que
+            tape la página: la cabecera ya es la real. */}
+        {loading ? (
+          <ReturnFormSkeleton
+            infoTitle="Información Básica"
+            productsTitle="Productos a Devolver"
+            summaryTitle="Resumen de Devolución"
+          />
+        ) : (
         <form
           id="return-form"
           onSubmit={handleSubmit}
@@ -457,6 +460,7 @@ const CreateReturn = () => {
             )}
           </div>
         </form>
+        )}
       </div>
     </>
   );

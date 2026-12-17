@@ -11,12 +11,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ArrowLeft, Loader2 } from "lucide-react";
-import { PageLoader } from "@/shared/components/page-loader";
+import { SkeletonBlock } from "@/shared/components/page-skeleton";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import { formatDateDisplay, formatDateTime } from "@/shared/utils/date";
 import { useReclamacionDetalle } from "../hooks/useReclamacionDetalle";
 import ComplaintNotes from "../components/reclamaciones/ComplaintNotes";
 import ComplaintReplyDialog from "../components/reclamaciones/ComplaintReplyDialog";
+import ReclamacionViewSkeleton from "../components/reclamaciones/ReclamacionViewSkeleton";
 import {
   ComplaintStatusBadge,
   ComplaintTypeBadge,
@@ -65,11 +66,7 @@ export default function ReclamacionViewPage() {
 
   const [replyOpen, setReplyOpen] = useState(false);
 
-  if (loading) {
-    return <PageLoader message="Cargando reclamación..." />;
-  }
-
-  if (!reclamacion) {
+  if (!loading && !reclamacion) {
     return (
       <div className="flex min-h-[320px] items-center justify-center">
         <p className="text-sm text-muted-foreground">
@@ -82,8 +79,9 @@ export default function ReclamacionViewPage() {
   // El apoderado solo aplica a menores de edad; mostrar la tarjeta siempre
   // llenaba media pantalla de guiones.
   const showRepresentative =
-    !reclamacion.isAdult ||
-    Boolean(reclamacion.representativeName || reclamacion.representativeDocumentNumber);
+    !!reclamacion &&
+    (!reclamacion.isAdult ||
+      Boolean(reclamacion.representativeName || reclamacion.representativeDocumentNumber));
 
   return (
     <div className="space-y-4">
@@ -101,23 +99,39 @@ export default function ReclamacionViewPage() {
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <div className="flex flex-wrap items-center gap-3">
+            {/* Mientras carga, el número sale de la URL y los badges en gris. */}
             <h1 className="text-2xl font-bold text-foreground">
-              Reclamo #{reclamacion.id}
+              Reclamo #{reclamacion?.id ?? claimId}
             </h1>
-            <ComplaintTypeBadge claimType={reclamacion.claimType} />
-            <ComplaintStatusBadge status={reclamacion.status} />
+            {reclamacion ? (
+              <>
+                <ComplaintTypeBadge claimType={reclamacion.claimType} />
+                <ComplaintStatusBadge status={reclamacion.status} />
+              </>
+            ) : (
+              <>
+                <SkeletonBlock className="h-5 w-16 rounded-full" />
+                <SkeletonBlock className="h-5 w-20 rounded-full" />
+              </>
+            )}
           </div>
         </div>
 
         <div className="flex gap-3">
           <ComponentPermission codeIn={["ecommerce_claims.send"]}>
-            <Button onClick={() => setReplyOpen(true)}>
+            <Button onClick={() => setReplyOpen(true)} disabled={!reclamacion}>
               Responder al reclamante
             </Button>
           </ComponentPermission>
         </div>
       </div>
 
+      {/* Mientras llega el reclamo se ven sus Cards en gris, no un «Cargando…»
+          que tape la página. */}
+      {!reclamacion ? (
+        <ReclamacionViewSkeleton />
+      ) : (
+      <>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Columna principal: quién reclama y qué reclama */}
         <div className="space-y-4 lg:col-span-2">
@@ -281,6 +295,8 @@ export default function ReclamacionViewPage() {
         saving={savingNote}
         onSend={(message) => addNote(message, true)}
       />
+      </>
+      )}
     </div>
   );
 }

@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ComponentPermission } from "@/shared/components/component-permission";
-import PageLoader from "@/shared/components/page-loader/PageLoader";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { toastError } from "@/shared/utils/toastError";
 import { generateSSOToken } from "@/modules/ecommerce/services/sso.service";
@@ -40,6 +39,7 @@ import {
 import { SectionToolbar } from "@/modules/ecommerce/editor/components/dashboard/section-toolbar";
 import { SectionTable } from "@/modules/ecommerce/editor/components/dashboard/section-table";
 import EditorDashboardHeader from "@/modules/ecommerce/editor/components/dashboard/EditorDashboardHeader";
+import EditorDashboardSkeleton from "@/modules/ecommerce/editor/components/dashboard/EditorDashboardSkeleton";
 import {
   NewModalDialog,
   NewPageDialog,
@@ -125,7 +125,12 @@ export default function EditorDashboardPage() {
   return (
     <div className="editor-ecommerce h-full min-h-0">
       {estado === "cargando" ? (
-        <PageLoader message="Cargando editor..." />
+        // Mientras llegan los canales se ve el listado en gris, no un
+        // «Cargando…» que tape la página.
+        <EditorDashboardSkeleton
+          secciones={ORDEN.map((clave) => SECTIONS[clave].label)}
+          filas={Math.min(TAMANO_INICIAL, FILAS_ESQUELETO)}
+        />
       ) : estado !== "listo" || !canal ? (
         <div className="flex h-full items-center justify-center">
           <div className="mx-4 max-w-md text-center">

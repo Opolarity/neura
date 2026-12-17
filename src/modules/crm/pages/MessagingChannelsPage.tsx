@@ -12,11 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import PageLoader from "@/shared/components/page-loader/PageLoader";
 import { preloadFacebookSdk } from "@/shared/services/facebookLogin";
 import { useAuth } from "@/modules/auth";
 import { BotMediaCard } from "../components/BotMediaCard";
 import { ChannelIcon } from "../components/ChannelIcon";
+import MessagingChannelsSkeleton from "../components/channels/MessagingChannelsSkeleton";
 import { useMessagingChannels } from "../hooks/useMessagingChannels";
 import type { ConversationChannel } from "../types/crm.types";
 import type {
@@ -76,11 +76,15 @@ const MessagingChannelsPage = () => {
     if (canManage) preloadFacebookSdk();
   }, [canManage]);
 
-  if (loading) return <PageLoader message="Cargando canales de mensajería…" />;
-
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-bold text-foreground">Canales de mensajería</h1>
+
+      {/* Mientras llegan los canales se ven sus Cards en gris, no un «Cargando…» que tape la página. */}
+      {loading ? (
+        <MessagingChannelsSkeleton />
+      ) : (
+      <>
 
       {/* Lo que falta para que el bot funcione: se dice acá y no se descubre
           con un chat que no contesta. */}
@@ -118,6 +122,8 @@ const MessagingChannelsPage = () => {
           />
         ))}
       </div>
+      </>
+      )}
     </div>
   );
 };

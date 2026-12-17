@@ -45,7 +45,8 @@ import {
 } from "../types/Shipping.types";
 import { shippingDetailsAdapter } from "../adapters/Shipping.adapter";
 import { useShippingLocations } from "../hooks/useShippingLocations";
-import { PageLoader } from "@/shared/components/page-loader";
+import { SkeletonBlock } from "@/shared/components/page-skeleton";
+import CreateShippingSkeleton from "../components/shipping/CreateShippingSkeleton";
 import { LocationMultiSelect } from "../components/shipping/LocationMultiSelect";
 import {
   buildLocationCatalog,
@@ -386,19 +387,20 @@ const CreateShipping = () => {
     }
   }, [id]);
 
-  if (loadingLocations || (id && !shippingLoaded)) {
-    return (
-      <div className="relative w-full h-[80vh]">
-        <PageLoader message="Cargando datos..." />
-      </div>
-    );
-  }
+  // Mientras llegan los datos se ve la página con su cabecera y la Card en gris,
+  // no un «Cargando…» que la tape entera.
+  const loadingPage = loadingLocations || (!!id && !shippingLoaded);
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">
-          {courierCode
+          {/* Al editar, si es de un courier se sabe recién con el método. */}
+          {loadingPage && id ? (
+            <span className="flex items-center gap-2">
+              Actualizar método <SkeletonBlock className="h-7 w-28" />
+            </span>
+          ) : courierCode
             ? `${id ? "Actualizar" : "Crear"} método ${COURIER_NAMES[courierCode]}`
             : id
               ? "Actualizar método de envío"
@@ -409,12 +411,15 @@ const CreateShipping = () => {
             <Button variant="outline">Cancelar</Button>
           </Link>
 
-          <Button onClick={handleCreateShipping} disabled={loadingCreate}>
+          <Button onClick={handleCreateShipping} disabled={loadingCreate || loadingPage}>
             {id ? "Actualizar" : "Crear"}
           </Button>
         </div>
       </div>
 
+      {loadingPage ? (
+        <CreateShippingSkeleton />
+      ) : (
       <Card className="flex flex-col gap-4 p-6">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-2">
@@ -657,6 +662,7 @@ const CreateShipping = () => {
           </TableBody>
         </Table>
       </Card>
+      )}
       <ShalomConnectDialog
         open={shalomConnectOpen}
         onOpenChange={setShalomConnectOpen}

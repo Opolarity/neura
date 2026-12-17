@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 import { es } from "date-fns/locale";
-import { ChevronsLeft, Hand, Search, User, X } from "lucide-react";
+import { ChevronsLeft, Hand, Loader2, Search, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import PageLoader from "@/shared/components/page-loader/PageLoader";
 import { useAuth } from "@/modules/auth";
 import { cn } from "@/shared/utils/utils";
+import BoardSkeleton from "../components/BoardSkeleton";
 import { useConversationsBoard } from "../hooks/useConversationsBoard";
 import type { BoardCard, BoardColumn } from "../types/crm.types";
 
@@ -115,9 +115,19 @@ const BoardPage = () => {
       </div>
 
       {/* El tablero scrollea en horizontal; cada columna en vertical. */}
-      <div className="relative min-h-0 flex-1">
-        {loading && <PageLoader message="Cargando tablero…" />}
+      {/* La primera vez se ven las columnas en gris; al buscar o filtrar, el
+          tablero que ya está queda debajo de un velo con el spinner, como las
+          tablas al recargar. Nunca un «Cargando…» que tape la página. */}
+      <div className="relative min-h-0 flex-1" aria-busy={loading}>
+        {loading && columns.length > 0 && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
+            <Loader2 className="h-6 w-6 animate-spin" />
+          </div>
+        )}
 
+        {loading && columns.length === 0 ? (
+          <BoardSkeleton />
+        ) : (
         <div className="flex h-full gap-3 overflow-x-auto pb-2">
           {columns.map((column) => {
             const isOver = dragOver === column.situationId;
@@ -252,6 +262,7 @@ const BoardPage = () => {
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );

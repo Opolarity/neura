@@ -80,6 +80,8 @@ import {
 } from "../services/Quotations.service";
 import { ServiceSituationHistoryItem, ServiceTab } from "../types/Quotations.types";
 import { QuotationConsumptionsDialog } from "../components/quotations/QuotationConsumptionsDialog";
+import QuotationDetailSkeleton from "../components/quotations/QuotationDetailSkeleton";
+import { SkeletonBlock } from "@/shared/components/page-skeleton";
 import { taxLabel } from "@/shared/utils/tax";
 import { openPurchaseOrderPdf } from "../utils/purchaseOrderPdf";
 import { openServiceOrderPdf } from "../utils/serviceOrderPdf";
@@ -1305,18 +1307,18 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           Volver
         </Button>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
             {viewOnly ? "Ver cotización" : "Editar cotización"}
             {quotation ? ` #${quotation.id}` : ""}
+            {/* El número llega con la cotización. */}
+            {loading && !quotation && <SkeletonBlock className="h-7 w-16" />}
           </h1>
         </div>
       </div>
 
-      {loading && (
-        <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-        </div>
-      )}
+      {/* Mientras llega la cotización se ven sus Cards en gris, no un spinner
+          que tape la página: la cabecera ya es la real. */}
+      {loading && <QuotationDetailSkeleton viewOnly={viewOnly} rows={pagination.p_size} />}
 
       {error && !loading && (
         <Card>

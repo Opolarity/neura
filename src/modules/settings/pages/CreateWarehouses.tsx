@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import useCreateWarehouse from '../hooks/useCreateWarehouse'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import WarehouseFormSkeleton from '../components/warehouses/WarehouseFormSkeleton'
 
 const CreateWarehouses = () => {
     const { id } = useParams();
@@ -27,14 +28,8 @@ const CreateWarehouses = () => {
         hasChanges,
     } = useCreateWarehouse(warehouseId, !!warehouseId)
 
-    if (optionsLoading) {
-        return (
-            <div className="flex items-center justify-center p-8">
-                <p>Cargando...</p>
-            </div>
-        )
-    }
-
+    // Mientras llegan las opciones se ve la cabecera de verdad y la Card en gris,
+    // no un «Cargando…» que tape la página.
 
     return (
         <div >
@@ -48,6 +43,9 @@ const CreateWarehouses = () => {
                     <h1 className="text-2xl font-bold text-foreground">Crear nuevo almacén</h1>
                 </div>
             </div>
+            {optionsLoading ? (
+                <WarehouseFormSkeleton />
+            ) : (
             <form onSubmit={handleSubmit}>
                 <Card>
                     <CardHeader>
@@ -184,6 +182,7 @@ const CreateWarehouses = () => {
                     </CardContent>
                 </Card>
             </form>
+            )}
         </div>
     )
 }

@@ -27,6 +27,7 @@ import { ArrowLeft, Loader2, ChevronsUpDown, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useInvoiceSeriesForm } from "../hooks/useInvoiceSeriesForm";
 import { cn } from "@/shared/utils/utils";
+import InvoiceSeriesFormSkeleton from "../components/invoice-series/InvoiceSeriesFormSkeleton";
 
 const InvoiceSeriesFormPage = () => {
   const navigate = useNavigate();
@@ -54,14 +55,8 @@ const InvoiceSeriesFormPage = () => {
     saveSerie();
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
+  // Mientras llega la serie a editar se ve la cabecera de verdad y la Card en
+  // gris, no un spinner que tape la página.
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -77,6 +72,9 @@ const InvoiceSeriesFormPage = () => {
         </h1>
       </div>
 
+      {loading ? (
+        <InvoiceSeriesFormSkeleton />
+      ) : (
       <form onSubmit={handleSubmit} className="space-y-6">
         <Card>
           <CardHeader>
@@ -210,6 +208,7 @@ const InvoiceSeriesFormPage = () => {
           </Button>
         </div>
       </form>
+      )}
     </div>
   );
 };

@@ -50,7 +50,7 @@ const AuditLogTable = ({ entries, loading, pageSize, hasFilters, onView }: Audit
             <SkeletonCell />
             <SkeletonCell lines={2} />
             <SkeletonCell variant="badge" />
-            <SkeletonCell variant="actions" count={1} />
+            <SkeletonCell variant="badge" />
             <SkeletonCell />
             <SkeletonCell />
             <SkeletonCell variant="actions" count={1} />

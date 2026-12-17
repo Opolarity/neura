@@ -10,8 +10,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Save, Loader2 } from "lucide-react";
-import { PageLoader } from "@/shared/components/page-loader";
 import useMyProfile from "../hooks/useMyProfile";
+import MyProfileSkeleton from "../components/MyProfileSkeleton";
 
 // Mismo formulario que editar usuario (settings/pages/CreateUser.tsx). El
 // usuario cambia su celular, su ubicación y su contraseña; identidad, roles y
@@ -39,9 +39,9 @@ const MyProfilePage = () => {
     isRUC,
   } = useMyProfile();
 
-  if (fetchingProfile || optionsLoading) {
-    return <PageLoader message="Cargando tu perfil..." />;
-  }
+  // Mientras llega el perfil se ve la página con las Cards en gris, no un
+  // «Cargando…» que la tape entera.
+  const loadingProfile = fetchingProfile || optionsLoading;
 
   const roleNames = roles
     .filter((role) => formData.role_ids.includes(role.id))
@@ -54,6 +54,9 @@ const MyProfilePage = () => {
         <h1 className="text-2xl font-bold text-foreground">Mi perfil</h1>
       </div>
 
+      {loadingProfile ? (
+        <MyProfileSkeleton />
+      ) : (
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-3">
@@ -372,6 +375,7 @@ const MyProfilePage = () => {
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 };

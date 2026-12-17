@@ -24,8 +24,8 @@ import {
   CommandGroup,
   CommandItem,
 } from "@/components/ui/command";
-import { PageLoader } from "@/shared/components/page-loader";
 import useCreateUser from "../hooks/useCreateUser";
+import UserFormSkeleton from "../components/users/UserFormSkeleton";
 import { toast } from "@/shared/hooks/use-toast";
 import { EmployeeRecordFields } from "@/modules/attendance/components/EmployeeRecordFields";
 import { useEmployeeRecord } from "@/modules/attendance/hooks/useEmployeeRecord";
@@ -86,9 +86,9 @@ const CreateUser = () => {
     }
   };
 
-  if (fetchingUser || optionsLoading) {
-    return <PageLoader message="Cargando datos del usuario..." />;
-  }
+  // Mientras llegan las opciones (y el usuario a editar) se ve la cabecera de
+  // verdad y las Cards en gris, no un «Cargando…» que tape la página.
+  const loadingForm = fetchingUser || optionsLoading;
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -105,6 +105,9 @@ const CreateUser = () => {
         </div>
       </div>
 
+      {loadingForm ? (
+        <UserFormSkeleton />
+      ) : (
       <form
         onSubmit={(e) => {
           const faltan = showAttendance ? attendance.missing(null) : [];
@@ -581,6 +584,7 @@ const CreateUser = () => {
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 };

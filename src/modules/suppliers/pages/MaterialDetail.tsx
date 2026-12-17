@@ -8,13 +8,14 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { PageLoader } from "@/shared/components/page-loader";
+import { SkeletonBlock } from "@/shared/components/page-skeleton";
 import { toast } from "@/shared/hooks/use-toast";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { useAddMaterial } from "../hooks/useAddMaterial";
 import { MaterialForm } from "../components/materials/MaterialForm";
 import { MaterialPriceHistory } from "../components/materials/MaterialPriceHistory";
+import MaterialDetailSkeleton from "../components/materials/MaterialDetailSkeleton";
 import {
   materialByIdApi,
   materialPriceHistoryApi,
@@ -113,8 +114,9 @@ const MaterialDetail = () => {
 
   const { isEditing, loadingCatalogs, submitting, handleSubmit } = hook;
 
-  if (loading) return <PageLoader />;
-
+  // Mientras llega el material se ve la ficha con su cabecera y las tarjetas
+  // en gris, no un «Cargando…» que la tape entera.
+  //
   // Flujo normal con scroll de pagina, como la ficha de producto. Con altura
   // fija y sin scroll, el formulario --que crecio con la tarjeta de imagenes--
   // dejaba a la tarjeta de ordenes de compra sin sitio: se encogia a cero y
@@ -131,16 +133,21 @@ const MaterialDetail = () => {
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <h1 className="text-2xl font-bold text-foreground">
-          {isNew ? "Nuevo material" : material?.name || "Material"}
-        </h1>
+        {/* El nombre sale del material: mientras llega, un bloque gris. */}
+        {loading ? (
+          <SkeletonBlock className="h-8 w-56" />
+        ) : (
+          <h1 className="text-2xl font-bold text-foreground">
+            {isNew ? "Nuevo material" : material?.name || "Material"}
+          </h1>
+        )}
       </div>
 
       {/* Sin Card ni rejilla propias: el formulario trae sus dos columnas y sus
           tarjetas, como la ficha de producto. Envolverlo en otra Card metía una
           caja dentro de otra, y la rejilla `sm:grid-cols-2` repartía los campos
           por orden de aparición en vez de por lo que son. */}
-      <MaterialForm hook={hook} />
+      {loading ? <MaterialDetailSkeleton /> : <MaterialForm hook={hook} />}
 
       {/* El historial solo existe cuando el material existe: un material que
           se está creando no se ha cotizado nunca. */}
@@ -183,10 +190,12 @@ const MaterialDetail = () => {
         <Button
           type="button"
           onClick={handleSubmit}
-          disabled={submitting || loadingCatalogs}
+          disabled={submitting || loadingCatalogs || loading}
         >
           {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {isEditing ? "Guardar cambios" : "Crear material"}
+          {/* `isEditing` sale del material cargado: mientras llega, la ruta ya
+              dice que se edita. */}
+          {isEditing || !isNew ? "Guardar cambios" : "Crear material"}
         </Button>
       </div>
     </div>

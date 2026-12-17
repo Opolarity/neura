@@ -13,7 +13,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PageLoader } from "@/shared/components/page-loader";
 import { toast } from "@/shared/hooks/use-toast";
 import { getCompanyDocumentHeader } from "@/shared/services/companyHeader";
 import { openRecipePdf } from "../utils/recipePdf";
@@ -23,6 +22,7 @@ import { useExplosionDetail } from "../hooks/useExplosionDetail";
 import { ExplosionProcessesDialog } from "../components/explosions/ExplosionProcessesDialog";
 import { CopyRecipeMaterialsDialog } from "../components/explosions/CopyRecipeMaterialsDialog";
 import { ExplosionMaterialsEditor } from "../components/explosions/ExplosionMaterialsEditor";
+import ExplosionDetailSkeleton from "../components/explosions/ExplosionDetailSkeleton";
 import { AddMaterialModal } from "../components/materials/AddMaterialModal";
 import { ItemProductDialog } from "../components/production-orders/ItemProductDialog";
 
@@ -190,10 +190,8 @@ const ExplosionDetail = () => {
     }
   };
 
-  if (loading) {
-    return <PageLoader message="Cargando la receta..." />;
-  }
-
+  // Mientras llega la receta se ve la página con su cabecera (botones
+  // deshabilitados) y las tarjetas en gris, no un «Cargando…» que la tape.
   const canEdit = isNew || editing;
 
   /**
@@ -240,6 +238,7 @@ const ExplosionDetail = () => {
             variant="outline"
             className="ml-auto gap-2"
             onClick={() => setProcessesDialogOpen(true)}
+            disabled={loading}
           >
             <Workflow className="h-4 w-4" />
             Vincular procesos
@@ -255,7 +254,7 @@ const ExplosionDetail = () => {
               variant="outline"
               className="gap-2"
               onClick={handlePrint}
-              disabled={printing}
+              disabled={printing || loading}
             >
               {printing ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -280,7 +279,7 @@ const ExplosionDetail = () => {
               >
                 Cancelar
               </Button>
-              <Button onClick={handleSubmit} disabled={submitting} className="gap-2">
+              <Button onClick={handleSubmit} disabled={submitting || loading} className="gap-2">
                 {submitting ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
@@ -290,7 +289,7 @@ const ExplosionDetail = () => {
               </Button>
             </>
           ) : (
-            <Button className="gap-2" onClick={() => setEditing(true)}>
+            <Button className="gap-2" onClick={() => setEditing(true)} disabled={loading}>
               <SquarePen className="h-4 w-4" />
               Editar
             </Button>
@@ -302,6 +301,10 @@ const ExplosionDetail = () => {
           escribirle además un nombre era pedir dos veces lo mismo. La columna
           sigue existiendo y es lo que se ve en el listado y en el PDF, pero la
           compone el backend con las prendas (fn_explosion_description). */}
+      {loading ? (
+        <ExplosionDetailSkeleton />
+      ) : (
+      <>
       <Card>
         <CardContent className="pt-6 grid gap-4 sm:grid-cols-2">
           {/* El código del molde. Vive en la receta porque es la receta la que
@@ -437,6 +440,8 @@ const ExplosionDetail = () => {
           />
         </CardContent>
       </Card>
+      </>
+      )}
 
       {/* Se monta al abrir, como los demás: los buscadores de dentro nacen
           limpios. */}

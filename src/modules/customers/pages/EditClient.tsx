@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/select';
 import { toast } from "@/shared/hooks/use-toast";
 import { ArrowLeft } from 'lucide-react';
-import { PageLoader } from '@/shared/components/page-loader';
+import EditClientSkeleton from '../components/clients/EditClientSkeleton';
 import { toastError } from "@/shared/utils/toastError";
 
 interface DocumentType {
@@ -118,10 +118,8 @@ const EditClient = () => {
     }
   };
 
-  if (fetching) {
-    return <PageLoader message="Cargando datos del cliente..." />;
-  }
-
+  // Mientras llega el cliente se ve la página con su cabecera, los campos en
+  // gris y los botones, no un «Cargando…» que la tape entera.
   return (
     <div className="p-6">
       <div className="mb-6">
@@ -137,6 +135,9 @@ const EditClient = () => {
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+        {fetching ? (
+          <EditClientSkeleton />
+        ) : (
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label htmlFor="name">Primer Nombre *</Label>
@@ -205,9 +206,10 @@ const EditClient = () => {
             />
           </div>
         </div>
+        )}
 
         <div className="flex gap-4">
-          <Button type="submit" disabled={loading}>
+          <Button type="submit" disabled={loading || fetching}>
             {loading ? 'Guardando...' : 'Actualizar Cliente'}
           </Button>
           <Button

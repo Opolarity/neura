@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { ViewPreferencesCard } from '../components/business/ViewPreferencesCard';
 import useBusinessParameters from '../hooks/useBusinessParameters';
 import { BUSINESS_SECTIONS, type BusinessField } from '../types/BusinessParameters.types';
+import BusinessParametersSkeleton from '../components/business/BusinessParametersSkeleton';
 
 const BusinessParametersPage = () => {
     const {
@@ -146,17 +147,15 @@ const BusinessParametersPage = () => {
     // Pestaña activa en ?tab= (incluye Almacenes, Sucursales, las plantillas de Documentos y los tipos de inventario de Operación).
     const { tab, listTabs, canPrintTemplates, canStockTypes, isListTab, setTab } = useBusinessTab([...BUSINESS_SECTIONS.map((section) => section.id), "advanced"]);
 
-    if (loading) {
-        return <div className="p-8 text-center">Cargando...</div>;
-    }
-
+    // Mientras llegan los parámetros se ven la cabecera y las pestañas de verdad,
+    // y la Card de la pestaña en gris, no un «Cargando…» que tape la página.
     return (
         <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="text-2xl font-bold text-foreground">Negocio</h1>
                 {/* Guardar aplica a las pestañas del formulario, no a los listados. */}
                 {!isListTab && (
-                    <Button type="submit" form={BUSINESS_FORM_ID} disabled={saving}>
+                    <Button type="submit" form={BUSINESS_FORM_ID} disabled={saving || loading}>
                         <Save className="mr-2 h-4 w-4" />
                         {saving ? 'Guardando...' : 'Guardar cambios'}
                     </Button>
@@ -177,6 +176,14 @@ const BusinessParametersPage = () => {
                 {/* Los listados van fuera del form: sus botones no deben guardar Negocio. */}
                 <form id={BUSINESS_FORM_ID} onSubmit={handleSubmit}>
 
+                {loading ? (
+                    [...BUSINESS_SECTIONS.map((section) => section.id), 'advanced'].map((id) => (
+                        <TabsContent key={id} value={id} className="mt-4">
+                            <BusinessParametersSkeleton sectionId={id} />
+                        </TabsContent>
+                    ))
+                ) : (
+                <>
                 {BUSINESS_SECTIONS.map((section) => (
                     <TabsContent key={section.id} value={section.id} className="mt-4">
                         <Card>
@@ -277,6 +284,8 @@ const BusinessParametersPage = () => {
                         </CardContent>
                     </Card>
                 </TabsContent>
+                </>
+                )}
             </form>
 
             {/* Fuera del form: no es un dato del negocio, se guarda en el navegador. */}

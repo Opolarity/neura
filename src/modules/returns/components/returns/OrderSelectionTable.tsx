@@ -62,7 +62,7 @@ export const OrderSelectionTable = ({
                                 <SkeletonCell />
                                 <SkeletonCell lines={2} />
                                 <SkeletonCell align="right" className="w-16" />
-                                <SkeletonCell />
+                                <SkeletonCell cellClassName="max-sm:hidden" />
                               </>
                             }
                             empty="No se encontraron resultados"
