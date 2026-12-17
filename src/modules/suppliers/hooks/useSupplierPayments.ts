@@ -222,7 +222,7 @@ export const useSupplierPayments = () => {
     try {
       const pendientes = (await serviciosDeFila(row, "OPEN", null)).filter((servicio) => servicio.balance > 0);
       if (pendientes.length === 0) {
-        toast({ title: "No hay saldo pendiente en esta OP" });
+        toast({ variant: "info", title: "No hay saldo pendiente en esta OP" });
         return;
       }
       setBulkRows(pendientes);

@@ -448,7 +448,7 @@ export const useExplosionDetail = ({ idParam, productParam }: UseExplosionDetail
         const antigua = existentes.data.find((e) => e.productId === null);
         if (suya || antigua) {
           const destino = (suya ?? antigua)!;
-          toast({
+          toast({ variant: "info",
             title: suya
               ? `Este producto ya tiene su receta (#${destino.id})`
               : `Este producto tiene recetas por unificar: se abre la #${destino.id}`,

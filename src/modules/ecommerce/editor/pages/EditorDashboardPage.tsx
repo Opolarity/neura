@@ -20,7 +20,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Toaster } from "@/components/ui/sonner";
 import {
   Select,
   SelectContent,
@@ -125,8 +124,6 @@ export default function EditorDashboardPage() {
 
   return (
     <div className="editor-ecommerce h-full min-h-0">
-      {/* La tabla y los diálogos avisan con toast de "sonner". */}
-      <Toaster position="bottom-right" richColors />
       {estado === "cargando" ? (
         <PageLoader message="Cargando editor..." />
       ) : estado !== "listo" || !canal ? (

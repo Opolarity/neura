@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef, useEffect, useMemo, useId, type ReactNode } from "react"
-import { toast } from "sonner"
+import { toast } from "@/modules/ecommerce/editor/utils/toast"
 import { assertResolverCompleto } from "@/modules/ecommerce/editor/lib/craft-resolver-check"
 import { cn } from "@/shared/utils/utils"
 import {
