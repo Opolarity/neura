@@ -11,6 +11,7 @@ import { CustomersByBranchChart } from './CustomersByBranchChart';
 import { useCustomersDashboard } from '../../hooks/useCustomersDashboard';
 import type { ReportsFilters } from '../../types/reports.types';
 import { formatCurrency } from '@/shared/utils/currency';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 interface CustomersDashboardProps {
   filters: ReportsFilters;
@@ -105,7 +106,7 @@ export function CustomersDashboard({ filters }: CustomersDashboardProps) {
       {/* Top clientes, al final */}
       <TopCustomersTable
         data={dash.topCustomers.data ?? []}
-        loading={dash.topCustomers.isLoading}
+        loading={isQueryReloading(dash.topCustomers)}
         limit={dash.topLimit}
         onLimitChange={dash.setTopLimit}
       />

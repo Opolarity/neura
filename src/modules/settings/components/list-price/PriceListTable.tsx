@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Edit, Loader2, Trash } from "lucide-react";
@@ -41,78 +42,80 @@ const PriceListTable = ({
   onOpenChange,
 }: PriceListTableProps) => {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-16">ID</TableHead>
-          <TableHead>Nombre</TableHead>
-          {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-              ocupando su ancho y deja un hueco muerto. */}
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead className="text-center w-28">Acciones</TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading ? (
+    <TableLoadingArea loading={loading} rowCount={prices.length} className="h-full">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center py-8">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Cargando listas de precios...
-              </div>
-            </TableCell>
+            <TableHead className="w-16">ID</TableHead>
+            <TableHead>Nombre</TableHead>
+            {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                ocupando su ancho y deja un hueco muerto. */}
+            <ComponentPermission codeIn={ACTION_CODES}>
+              <TableHead className="text-center w-28">Acciones</TableHead>
+            </ComponentPermission>
           </TableRow>
-        ) : prices.length === 0 ? (
-          <TableRow>
-            <TableCell
-              colSpan={COL_SPAN}
-              className="text-center py-10 text-muted-foreground"
-            >
-              No se encontraron listas de precios
-            </TableCell>
-          </TableRow>
-        ) : (
-          prices.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell className="font-mono text-muted-foreground">
-                {item.id}
+        </TableHeader>
+        <TableBody>
+          {loading && prices.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Cargando listas de precios...
+                </div>
               </TableCell>
-              <TableCell className="font-medium">{item.name}</TableCell>
-              <ComponentPermission codeIn={ACTION_CODES}>
-                <TableCell className="text-center">
-                  <div className="flex items-center justify-center gap-1">
-                    <ComponentPermission codeIn={["price_lists.edit"]}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        title="Editar la lista de precios"
-                        onClick={() => {
-                          onEditItem(item);
-                          onOpenChange(true);
-                        }}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </ComponentPermission>
-                    <ComponentPermission codeIn={["price_lists.delete"]}>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        title="Eliminar la lista de precios"
-                        onClick={() => onDeleteClick(item)}
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                    </ComponentPermission>
-                  </div>
-                </TableCell>
-              </ComponentPermission>
             </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+          ) : prices.length === 0 ? (
+            <TableRow>
+              <TableCell
+                colSpan={COL_SPAN}
+                className="text-center py-10 text-muted-foreground"
+              >
+                No se encontraron listas de precios
+              </TableCell>
+            </TableRow>
+          ) : (
+            prices.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell className="font-mono text-muted-foreground">
+                  {item.id}
+                </TableCell>
+                <TableCell className="font-medium">{item.name}</TableCell>
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <TableCell className="text-center">
+                    <div className="flex items-center justify-center gap-1">
+                      <ComponentPermission codeIn={["price_lists.edit"]}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          title="Editar la lista de precios"
+                          onClick={() => {
+                            onEditItem(item);
+                            onOpenChange(true);
+                          }}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </ComponentPermission>
+                      <ComponentPermission codeIn={["price_lists.delete"]}>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          title="Eliminar la lista de precios"
+                          onClick={() => onDeleteClick(item)}
+                        >
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                      </ComponentPermission>
+                    </div>
+                  </TableCell>
+                </ComponentPermission>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };
 

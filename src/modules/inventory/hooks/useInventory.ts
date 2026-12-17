@@ -77,6 +77,7 @@ export const useInventory = () => {
     currentFilters: InventoryFilters = filters,
     isInitial: boolean = false,
   ) => {
+    setLoading(true);
     try {
       const dataInventory = await inventoryApi(currentFilters);
       const {
@@ -96,6 +97,7 @@ export const useInventory = () => {
       console.error("Error loading inventory:", error);
       toastError(error, "No se pudo cargar el inventario");
     } finally {
+      setLoading(false);
       setStockChanges(new Map());
     }
   };

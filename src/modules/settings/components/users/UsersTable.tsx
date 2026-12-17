@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Users } from "../../types/Users.types";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
@@ -33,83 +34,85 @@ interface UsersTableProps {
 
 const UsersTable = ({ users, loading, onEdit, onDeleteClick }: UsersTableProps) => {
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Usuario</TableHead>
-          <TableHead>Nombres</TableHead>
-          <TableHead>Documentos</TableHead>
-          <TableHead>Almacen</TableHead>
-          <TableHead>Sucursales</TableHead>
-          <TableHead>Roles</TableHead>
-          <TableHead>Fecha de creación</TableHead>
-          {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-              ocupando su ancho y deja un hueco muerto. */}
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead>Acciones</TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading && users.length === 0 ? (
+    <TableLoadingArea loading={loading} rowCount={users.length} className="h-full">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center py-8">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Cargando usuarios...
-              </div>
-            </TableCell>
+            <TableHead>Usuario</TableHead>
+            <TableHead>Nombres</TableHead>
+            <TableHead>Documentos</TableHead>
+            <TableHead>Almacen</TableHead>
+            <TableHead>Sucursales</TableHead>
+            <TableHead>Roles</TableHead>
+            <TableHead>Fecha de creación</TableHead>
+            {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                ocupando su ancho y deja un hueco muerto. */}
+            <ComponentPermission codeIn={ACTION_CODES}>
+              <TableHead>Acciones</TableHead>
+            </ComponentPermission>
           </TableRow>
-        ) : users.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center">
-              No se encontraron usuarios
-            </TableCell>
-          </TableRow>
-        ) : (
-          users.map((u) => (
-            <TableRow key={u.profiles_id}>
-              <TableCell>{u.user_name}</TableCell>
-              <TableCell>{u.name}</TableCell>
-              <TableCell>{u.document_number}</TableCell>
-              <TableCell>{u.warehouse}</TableCell>
-              <TableCell>{u.branches || "Sin sucursal"}</TableCell>
-              <TableCell>{u.role || "Sin roles"}</TableCell>
-              <TableCell>
-                {/* created_at es un instante. Antes se le cortaba la hora con
-                    split("T")[0] —que da el dia UTC— y se re-parseaba local:
-                    dos conversiones y ninguna en Lima. formatDateDisplay lo
-                    resuelve de una. */}
-                {u.created_at ? formatDateDisplay(u.created_at) : "-"}
+        </TableHeader>
+        <TableBody>
+          {loading && users.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Cargando usuarios...
+                </div>
               </TableCell>
-              <ComponentPermission codeIn={ACTION_CODES}>
-                <TableCell>
-                  <div className="flex gap-2">
-                    {/* El botón lleva a /settings/users/edit/:uid, ya protegida
-                        con users.edit: se reutiliza ese code. */}
-                    <ComponentPermission codeIn={["users.edit"]}>
-                      <Button variant="outline" size="sm" title="Editar el usuario" onClick={() => onEdit(u)}>
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </ComponentPermission>
-                    <ComponentPermission codeIn={["users.delete"]}>
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        title="Eliminar el usuario"
-                        onClick={() => onDeleteClick(u)}
-                      >
-                        <Trash className="h-4 w-4" />
-                      </Button>
-                    </ComponentPermission>
-                  </div>
-                </TableCell>
-              </ComponentPermission>
             </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+          ) : users.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COL_SPAN} className="text-center">
+                No se encontraron usuarios
+              </TableCell>
+            </TableRow>
+          ) : (
+            users.map((u) => (
+              <TableRow key={u.profiles_id}>
+                <TableCell>{u.user_name}</TableCell>
+                <TableCell>{u.name}</TableCell>
+                <TableCell>{u.document_number}</TableCell>
+                <TableCell>{u.warehouse}</TableCell>
+                <TableCell>{u.branches || "Sin sucursal"}</TableCell>
+                <TableCell>{u.role || "Sin roles"}</TableCell>
+                <TableCell>
+                  {/* created_at es un instante. Antes se le cortaba la hora con
+                      split("T")[0] —que da el dia UTC— y se re-parseaba local:
+                      dos conversiones y ninguna en Lima. formatDateDisplay lo
+                      resuelve de una. */}
+                  {u.created_at ? formatDateDisplay(u.created_at) : "-"}
+                </TableCell>
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      {/* El botón lleva a /settings/users/edit/:uid, ya protegida
+                          con users.edit: se reutiliza ese code. */}
+                      <ComponentPermission codeIn={["users.edit"]}>
+                        <Button variant="outline" size="sm" title="Editar el usuario" onClick={() => onEdit(u)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </ComponentPermission>
+                      <ComponentPermission codeIn={["users.delete"]}>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          title="Eliminar el usuario"
+                          onClick={() => onDeleteClick(u)}
+                        >
+                          <Trash className="h-4 w-4" />
+                        </Button>
+                      </ComponentPermission>
+                    </div>
+                  </TableCell>
+                </ComponentPermission>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };
 

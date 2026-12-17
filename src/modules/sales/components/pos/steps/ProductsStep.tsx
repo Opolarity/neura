@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Search, Plus, Minus, Trash2, ShoppingCart, Loader2, Percent, ChevronDown, ChevronUp, User, X } from "lucide-react";
 import type { POSCartItem } from "../../../types/POS.types";
 import type { PaginatedProductVariation, PaginationMeta, OrderDiscount } from "../../../types";
@@ -193,90 +194,92 @@ export default function ProductsStep({
               </div>
 
               {/* Products table */}
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Producto</TableHead>
-                    <TableHead className="text-center">Stock</TableHead>
-                    <TableHead className="text-right">Precio</TableHead>
-                    <TableHead className="w-20"></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {productsLoading ? (
+              <TableLoadingArea loading={productsLoading} rowCount={products.length} className="h-full">
+                <Table>
+                  <TableHeader>
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center py-8">
-                        <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Buscando productos...
-                        </div>
-                      </TableCell>
+                      <TableHead>Producto</TableHead>
+                      <TableHead className="text-center">Stock</TableHead>
+                      <TableHead className="text-right">Precio</TableHead>
+                      <TableHead className="w-20"></TableHead>
                     </TableRow>
-                  ) : products.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                        {searchQuery
-                          ? "No se encontraron productos"
-                          : "Ingrese un termino de busqueda"}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    products.map((product) => (
-                      <TableRow key={product.variationId}>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            {product.imageUrl ? (
-                              <img
-                                src={product.imageUrl}
-                                alt={product.productTitle}
-                                className="w-10 h-10 rounded object-cover"
-                              />
-                            ) : (
-                              <div className="w-10 h-10 bg-muted rounded flex items-center justify-center">
-                                <ShoppingCart className="w-4 h-4 text-muted-foreground" />
-                              </div>
-                            )}
-                            <div>
-                              <div className="font-medium text-sm">
-                                {product.productTitle}
-                              </div>
-                              <div className="text-xs text-muted-foreground">
-                                {product.terms.map((t) => t.name).join(" / ") ||
-                                  product.sku}
-                              </div>
-                            </div>
+                  </TableHeader>
+                  <TableBody>
+                    {productsLoading && products.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-8">
+                          <div className="flex items-center justify-center gap-2 text-muted-foreground">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            Buscando productos...
                           </div>
                         </TableCell>
-                        <TableCell className="text-center">
-                          <span
-                            className={
-                              product.stock > 0
-                                ? "text-success"
-                                : "text-destructive"
-                            }
-                          >
-                            {product.stock}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          S/ {formatCurrency(getProductPrice(product))}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => onAddToCart(product)}
-                            disabled={product.stock <= 0}
-                            className="text-primary hover:text-primary/80"
-                          >
-                            <Plus className="w-4 h-4" />
-                          </Button>
+                      </TableRow>
+                    ) : products.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                          {searchQuery
+                            ? "No se encontraron productos"
+                            : "Ingrese un termino de busqueda"}
                         </TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
+                    ) : (
+                      products.map((product) => (
+                        <TableRow key={product.variationId}>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              {product.imageUrl ? (
+                                <img
+                                  src={product.imageUrl}
+                                  alt={product.productTitle}
+                                  className="w-10 h-10 rounded object-cover"
+                                />
+                              ) : (
+                                <div className="w-10 h-10 bg-muted rounded flex items-center justify-center">
+                                  <ShoppingCart className="w-4 h-4 text-muted-foreground" />
+                                </div>
+                              )}
+                              <div>
+                                <div className="font-medium text-sm">
+                                  {product.productTitle}
+                                </div>
+                                <div className="text-xs text-muted-foreground">
+                                  {product.terms.map((t) => t.name).join(" / ") ||
+                                    product.sku}
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <span
+                              className={
+                                product.stock > 0
+                                  ? "text-success"
+                                  : "text-destructive"
+                              }
+                            >
+                              {product.stock}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right font-medium">
+                            S/ {formatCurrency(getProductPrice(product))}
+                          </TableCell>
+                          <TableCell>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => onAddToCart(product)}
+                              disabled={product.stock <= 0}
+                              className="text-primary hover:text-primary/80"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </TableLoadingArea>
 
               {/* Pagination info */}
               {pagination.total > 0 && (

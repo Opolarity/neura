@@ -55,6 +55,7 @@ export const useStockType = () => {
   };
 
   const load = async (newFilters?: StockTypeFilters): Promise<void> => {
+    setLoading(true);
     try {
       const res = await getStockTypesApi(newFilters ?? filters);
       const { data, pagination } = getStockTypesAdapter(res);
@@ -62,6 +63,8 @@ export const useStockType = () => {
       setPagination(pagination);
     } catch (error) {
       console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 

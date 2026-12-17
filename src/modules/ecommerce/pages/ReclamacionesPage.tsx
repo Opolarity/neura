@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DeselectConfirmDialog, SelectionCheckbox } from "@/shared/components/selection-guard";
@@ -78,91 +79,93 @@ export default function ReclamacionesPage() {
         </CardHeader>
 
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
-                  <TableHead className="w-12">
-                    <SelectionCheckbox selection={selection} label="Seleccionar las reclamaciones de esta página" />
-                  </TableHead>
-                </ComponentPermission>
-                <TableHead>N° reclamo</TableHead>
-                <TableHead># Orden</TableHead>
-                <TableHead>Correo</TableHead>
-                <TableHead>Fecha de registro</TableHead>
-                <TableHead>Fecha de incidente</TableHead>
-                <TableHead>Monto</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Estado</TableHead>
-                {/* Se envuelve el th entero y no su texto: una celda vacía
-                    sigue ocupando su ancho y deja un hueco muerto. */}
-                <ComponentPermission codeIn={ACTION_CODES}>
-                  <TableHead>Acción</TableHead>
-                </ComponentPermission>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+          <TableLoadingArea loading={loading} rowCount={reclamaciones.length} className="h-full">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando reclamaciones...
-                    </div>
-                  </TableCell>
+                  <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
+                    <TableHead className="w-12">
+                      <SelectionCheckbox selection={selection} label="Seleccionar las reclamaciones de esta página" />
+                    </TableHead>
+                  </ComponentPermission>
+                  <TableHead>N° reclamo</TableHead>
+                  <TableHead># Orden</TableHead>
+                  <TableHead>Correo</TableHead>
+                  <TableHead>Fecha de registro</TableHead>
+                  <TableHead>Fecha de incidente</TableHead>
+                  <TableHead>Monto</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>Estado</TableHead>
+                  {/* Se envuelve el th entero y no su texto: una celda vacía
+                      sigue ocupando su ancho y deja un hueco muerto. */}
+                  <ComponentPermission codeIn={ACTION_CODES}>
+                    <TableHead>Acción</TableHead>
+                  </ComponentPermission>
                 </TableRow>
-              ) : reclamaciones.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
-                    No se encontraron reclamaciones
-                  </TableCell>
-                </TableRow>
-              ) : (
-                reclamaciones.map((r) => (
-                  <TableRow key={r.id}>
-                    <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
-                      <TableCell>
-                        <SelectionCheckbox
-                          selection={selection}
-                          rowKeys={[r.id]}
-                          label={`Seleccionar la reclamación ${r.id}`}
-                        />
-                      </TableCell>
-                    </ComponentPermission>
-                    <TableCell className="font-medium">#{r.id}</TableCell>
-                    <TableCell>{r.orderId ? `#${r.orderId}` : "-"}</TableCell>
-                    <TableCell>{r.email || "-"}</TableCell>
-                    <TableCell>{r.createdAt ? formatDateTime(r.createdAt) : "-"}</TableCell>
-                    <TableCell>
-                      {r.incidentDate ? formatDateDisplay(r.incidentDate) : "-"}
+              </TableHeader>
+              <TableBody>
+                {loading && reclamaciones.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Cargando reclamaciones...
+                      </div>
                     </TableCell>
-                    <TableCell>{formatCurrency(r.amountClaim)}</TableCell>
-                    <TableCell>
-                      <ComplaintTypeBadge claimType={r.claimType} />
-                    </TableCell>
-                    <TableCell>
-                      <ComplaintStatusBadge status={r.status} />
-                    </TableCell>
-                    <ComponentPermission codeIn={ACTION_CODES}>
-                      <TableCell>
-                        {/* El botón lleva a /ecommerce/reclamaciones/view/:id, ya
-                            protegida con ecommerce_claims.view: se reutiliza ese
-                            code. */}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          title="Ver la reclamación"
-                          onClick={() => navigate(`/ecommerce/reclamaciones/view/${r.id}`)}
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
-                      </TableCell>
-                    </ComponentPermission>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                ) : reclamaciones.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
+                      No se encontraron reclamaciones
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  reclamaciones.map((r) => (
+                    <TableRow key={r.id}>
+                      <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
+                        <TableCell>
+                          <SelectionCheckbox
+                            selection={selection}
+                            rowKeys={[r.id]}
+                            label={`Seleccionar la reclamación ${r.id}`}
+                          />
+                        </TableCell>
+                      </ComponentPermission>
+                      <TableCell className="font-medium">#{r.id}</TableCell>
+                      <TableCell>{r.orderId ? `#${r.orderId}` : "-"}</TableCell>
+                      <TableCell>{r.email || "-"}</TableCell>
+                      <TableCell>{r.createdAt ? formatDateTime(r.createdAt) : "-"}</TableCell>
+                      <TableCell>
+                        {r.incidentDate ? formatDateDisplay(r.incidentDate) : "-"}
+                      </TableCell>
+                      <TableCell>{formatCurrency(r.amountClaim)}</TableCell>
+                      <TableCell>
+                        <ComplaintTypeBadge claimType={r.claimType} />
+                      </TableCell>
+                      <TableCell>
+                        <ComplaintStatusBadge status={r.status} />
+                      </TableCell>
+                      <ComponentPermission codeIn={ACTION_CODES}>
+                        <TableCell>
+                          {/* El botón lleva a /ecommerce/reclamaciones/view/:id, ya
+                              protegida con ecommerce_claims.view: se reutiliza ese
+                              code. */}
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="Ver la reclamación"
+                            onClick={() => navigate(`/ecommerce/reclamaciones/view/${r.id}`)}
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        </TableCell>
+                      </ComponentPermission>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </TableLoadingArea>
         </CardContent>
 
         <CardFooter className="!p-0">

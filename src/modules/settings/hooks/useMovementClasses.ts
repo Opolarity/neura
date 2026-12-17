@@ -25,6 +25,7 @@ export const useMovementClasses = () => {
   });
 
   const load = async (newFilters?: MovementClassFilters) => {
+    setLoading(true);
     try {
       const res = await getMovementClassesApi(newFilters ?? filters);
       const { data, pagination: pag } = getMovementClassesAdapter(res);
@@ -32,6 +33,8 @@ export const useMovementClasses = () => {
       setPagination(pag);
     } catch (error) {
       console.error(error);
+    } finally {
+      setLoading(false);
     }
   };
 

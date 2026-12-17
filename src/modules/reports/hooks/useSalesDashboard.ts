@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { salesService } from '../services/reports.service';
 import type { ReportsFilters, Granularity, SalesDimension, TopMetric, TopLimit } from '../types/reports.types';
 
@@ -59,6 +59,8 @@ export function useSalesDashboard(filters: ReportsFilters) {
     queryKey: ['rpt_top_products_sales', ...queryKey, topMetric, topLimit],
     queryFn: () => salesService.getTopProducts(filters, topMetric, topLimit),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
     retry: false,
   });
 

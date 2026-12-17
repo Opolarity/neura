@@ -6,6 +6,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -49,121 +50,123 @@ const MovementsTable = ({
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead className="w-12">
-              <Checkbox
-                // La selección acumula movimientos de otras páginas: la
-                // cabecera solo mira las filas visibles.
-                checked={
-                  movements.length > 0 &&
-                  movements.every((m) => selectedMovements.includes(m.id))
-                }
-                onCheckedChange={() => onToggleAllMovementsSelection()}
-              />
-            </TableHead>
-            <TableHead>Fecha</TableHead>
-            <TableHead>Tipo</TableHead>
-            <TableHead>Motivo</TableHead>
-            <TableHead>Método de pago</TableHead>
-            <TableHead>Cuenta</TableHead>
-            <TableHead>Sucursal</TableHead>
-            <TableHead>Usuario</TableHead>
-            <TableHead className="text-right">Monto</TableHead>
-            {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-                ocupando su ancho y deja un hueco muerto. */}
-            <ComponentPermission codeIn={ACTION_CODES}>
-              <TableHead className="w-16">Acciones</TableHead>
-            </ComponentPermission>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading && movements.length === 0 ? (
+      <TableLoadingArea loading={loading} rowCount={movements.length} className="h-full">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando movimientos...
-                </div>
-              </TableCell>
+              <TableHead className="w-12">
+                <Checkbox
+                  // La selección acumula movimientos de otras páginas: la
+                  // cabecera solo mira las filas visibles.
+                  checked={
+                    movements.length > 0 &&
+                    movements.every((m) => selectedMovements.includes(m.id))
+                  }
+                  onCheckedChange={() => onToggleAllMovementsSelection()}
+                />
+              </TableHead>
+              <TableHead>Fecha</TableHead>
+              <TableHead>Tipo</TableHead>
+              <TableHead>Motivo</TableHead>
+              <TableHead>Método de pago</TableHead>
+              <TableHead>Cuenta</TableHead>
+              <TableHead>Sucursal</TableHead>
+              <TableHead>Usuario</TableHead>
+              <TableHead className="text-right">Monto</TableHead>
+              {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                  ocupando su ancho y deja un hueco muerto. */}
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <TableHead className="w-16">Acciones</TableHead>
+              </ComponentPermission>
             </TableRow>
-          ) : movements.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8 text-gray-500">
-                {search
-                  ? "No se encontraron movimientos con los filtros aplicados"
-                  : "No hay movimientos registrados"}
-              </TableCell>
-            </TableRow>
-          ) : (
-            movements.map((movement) => (
-              <TableRow key={movement.id}>
-                <TableCell>
-                  <Checkbox
-                    checked={selectedMovements.includes(movement.id)}
-                    onCheckedChange={() => onToggleMovementSelection(movement.id)}
-                  />
+          </TableHeader>
+          <TableBody>
+            {loading && movements.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                  <div className="flex items-center justify-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Cargando movimientos...
+                  </div>
                 </TableCell>
-
-                <TableCell className="font-medium whitespace-nowrap">
-                  {movement.date}
-                </TableCell>
-
-                <TableCell>
-                  <Badge
-                    className={
-                      movement.type === "Ingreso"
-                        ? "bg-success text-success-foreground hover:bg-success/80"
-                        : "bg-destructive text-destructive-foreground hover:bg-destructive/80"
-                    }
-                  >
-                    {movement.type === "Egreso" ? (
-                      <TrendingDown className="w-3 h-3" />
-                    ) : (
-                      <TrendingUp className="w-3 h-3" />
-                    )}
-                    {movement.type}
-                  </Badge>
-                </TableCell>
-
-                <TableCell>{movement.category}</TableCell>
-
-                <TableCell>{movement.paymentMethod}</TableCell>
-
-                <TableCell>{movement.businessAccount}</TableCell>
-
-                <TableCell>{movement.branch}</TableCell>
-
-                <TableCell>{movement.user}</TableCell>
-
-                <TableCell
-                  className={`text-right font-semibold whitespace-nowrap ${movement.type === "Ingreso"
-                    ? "text-success"
-                    : "text-destructive"
-                    }`}
-                >
-                  {movement.type === "Ingreso" ? "+" : ""}
-                  {movement.formattedAmount}
-                </TableCell>
-
-                <ComponentPermission codeIn={ACTION_CODES}>
-                  <TableCell>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setPreviewId(movement.id)}
-                      title="Ver detalle"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                  </TableCell>
-                </ComponentPermission>
               </TableRow>
-            ))
-          )}
-        </TableBody>
-      </Table>
+            ) : movements.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={COL_SPAN} className="text-center py-8 text-gray-500">
+                  {search
+                    ? "No se encontraron movimientos con los filtros aplicados"
+                    : "No hay movimientos registrados"}
+                </TableCell>
+              </TableRow>
+            ) : (
+              movements.map((movement) => (
+                <TableRow key={movement.id}>
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedMovements.includes(movement.id)}
+                      onCheckedChange={() => onToggleMovementSelection(movement.id)}
+                    />
+                  </TableCell>
+
+                  <TableCell className="font-medium whitespace-nowrap">
+                    {movement.date}
+                  </TableCell>
+
+                  <TableCell>
+                    <Badge
+                      className={
+                        movement.type === "Ingreso"
+                          ? "bg-success text-success-foreground hover:bg-success/80"
+                          : "bg-destructive text-destructive-foreground hover:bg-destructive/80"
+                      }
+                    >
+                      {movement.type === "Egreso" ? (
+                        <TrendingDown className="w-3 h-3" />
+                      ) : (
+                        <TrendingUp className="w-3 h-3" />
+                      )}
+                      {movement.type}
+                    </Badge>
+                  </TableCell>
+
+                  <TableCell>{movement.category}</TableCell>
+
+                  <TableCell>{movement.paymentMethod}</TableCell>
+
+                  <TableCell>{movement.businessAccount}</TableCell>
+
+                  <TableCell>{movement.branch}</TableCell>
+
+                  <TableCell>{movement.user}</TableCell>
+
+                  <TableCell
+                    className={`text-right font-semibold whitespace-nowrap ${movement.type === "Ingreso"
+                      ? "text-success"
+                      : "text-destructive"
+                      }`}
+                  >
+                    {movement.type === "Ingreso" ? "+" : ""}
+                    {movement.formattedAmount}
+                  </TableCell>
+
+                  <ComponentPermission codeIn={ACTION_CODES}>
+                    <TableCell>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPreviewId(movement.id)}
+                        title="Ver detalle"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </ComponentPermission>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </TableLoadingArea>
 
       <MovementDetailDialog
         movementId={previewId}

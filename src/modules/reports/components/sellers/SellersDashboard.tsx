@@ -6,6 +6,7 @@ import { SellersTable } from './SellersTable';
 import { useSellersDashboard } from '../../hooks/useSellersDashboard';
 import type { ReportsFilters } from '../../types/reports.types';
 import { formatCurrency } from '@/shared/utils/currency';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 interface SellersDashboardProps {
   filters: ReportsFilters;
@@ -59,7 +60,7 @@ export function SellersDashboard({ filters }: SellersDashboardProps) {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <SellersRankingChart
           data={dash.summary.data ?? []}
-          loading={dash.summary.isLoading}
+          loading={isQueryReloading(dash.summary)}
           limit={dash.topLimit}
           onLimitChange={dash.setTopLimit}
           metric={dash.topMetric}
@@ -80,7 +81,7 @@ export function SellersDashboard({ filters }: SellersDashboardProps) {
       />
 
       {/* Detalle */}
-      <SellersTable data={dash.summary.data ?? []} loading={dash.summary.isLoading} />
+      <SellersTable data={dash.summary.data ?? []} loading={isQueryReloading(dash.summary)} />
     </div>
   );
 }

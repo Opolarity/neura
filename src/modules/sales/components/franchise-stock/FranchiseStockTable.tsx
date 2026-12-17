@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Loader2 } from "lucide-react";
 import {
   FranchiseStockRow,
@@ -48,84 +49,86 @@ const FranchiseStockTable = ({
   );
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>SKU</TableHead>
-          <TableHead>Producto</TableHead>
-          <TableHead>Variación</TableHead>
-          {warehouses.map((warehouse) => (
-            <TableHead
-              key={warehouse.id}
-              className="text-center whitespace-nowrap"
-            >
-              {warehouse.name}
-            </TableHead>
-          ))}
-          <TableHead className="text-center">Total</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {!hasFranchisee
-          ? renderMessage("Selecciona un franquiciado para ver su stock")
-          : loading
-            ? renderMessage("Cargando stock...", true)
-            : rows.length === 0
-              ? renderMessage(
-                  "Este franquiciado no tiene productos de Overtake registrados",
-                )
-              : rows.map((row) => (
-                  <TableRow key={row.variationId}>
-                    <TableCell className="font-mono text-sm">
-                      {row.sku}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {row.productName}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {row.variationName}
-                    </TableCell>
-                    {warehouses.map((warehouse) => {
-                      const cell = row.stockByWarehouse.find(
-                        (s) => s.id === warehouse.id,
-                      );
-                      const stock = cell?.stock ?? 0;
-                      const virtual = cell?.stockVirtual ?? 0;
+    <TableLoadingArea loading={loading && hasFranchisee} rowCount={rows.length} className="h-full">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>SKU</TableHead>
+            <TableHead>Producto</TableHead>
+            <TableHead>Variación</TableHead>
+            {warehouses.map((warehouse) => (
+              <TableHead
+                key={warehouse.id}
+                className="text-center whitespace-nowrap"
+              >
+                {warehouse.name}
+              </TableHead>
+            ))}
+            <TableHead className="text-center">Total</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {!hasFranchisee
+            ? renderMessage("Selecciona un franquiciado para ver su stock")
+            : loading && rows.length === 0
+              ? renderMessage("Cargando stock...", true)
+              : rows.length === 0
+                ? renderMessage(
+                    "Este franquiciado no tiene productos de Overtake registrados",
+                  )
+                : rows.map((row) => (
+                    <TableRow key={row.variationId}>
+                      <TableCell className="font-mono text-sm">
+                        {row.sku}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {row.productName}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {row.variationName}
+                      </TableCell>
+                      {warehouses.map((warehouse) => {
+                        const cell = row.stockByWarehouse.find(
+                          (s) => s.id === warehouse.id,
+                        );
+                        const stock = cell?.stock ?? 0;
+                        const virtual = cell?.stockVirtual ?? 0;
 
-                      return (
-                        <TableCell
-                          key={warehouse.id}
-                          className="text-center tabular-nums"
-                        >
-                          <span
-                            className={
-                              stock === 0 ? "text-muted-foreground" : undefined
-                            }
+                        return (
+                          <TableCell
+                            key={warehouse.id}
+                            className="text-center tabular-nums"
                           >
-                            {stock}
-                          </span>
-                          {/* El virtual solo se muestra cuando difiere del
-                              físico: si son iguales (el caso normal) repetir el
-                              número en cada celda es ruido. Distinto significa
-                              que hay salidas pendientes de completar. */}
-                          {virtual !== stock && (
                             <span
-                              className="ml-1 text-xs text-muted-foreground"
-                              title={`Disponible ${virtual}: hay salidas pendientes de completar`}
+                              className={
+                                stock === 0 ? "text-muted-foreground" : undefined
+                              }
                             >
-                              ({virtual})
+                              {stock}
                             </span>
-                          )}
-                        </TableCell>
-                      );
-                    })}
-                    <TableCell className="text-center font-semibold tabular-nums">
-                      {row.stockTotal}
-                    </TableCell>
-                  </TableRow>
-                ))}
-      </TableBody>
-    </Table>
+                            {/* El virtual solo se muestra cuando difiere del
+                                físico: si son iguales (el caso normal) repetir el
+                                número en cada celda es ruido. Distinto significa
+                                que hay salidas pendientes de completar. */}
+                            {virtual !== stock && (
+                              <span
+                                className="ml-1 text-xs text-muted-foreground"
+                                title={`Disponible ${virtual}: hay salidas pendientes de completar`}
+                              >
+                                ({virtual})
+                              </span>
+                            )}
+                          </TableCell>
+                        );
+                      })}
+                      <TableCell className="text-center font-semibold tabular-nums">
+                        {row.stockTotal}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };
 

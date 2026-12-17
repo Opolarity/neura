@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableLoadingArea } from '@/shared/components/table-loading';
 import { Loader2, Plus, Edit, Trash, Wallet } from 'lucide-react';
 import { CourierPaymentsDialog } from '../components/shipping/couriers/CourierPaymentsDialog';
 import type { CourierCode } from '../types/Couriers.types';
@@ -96,132 +97,134 @@ const Shipping = () => {
             hasActiveFilters={hasActiveFilters}
           />
         </CardHeader>
-        <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">    <Table>
-          <TableHeader>
-            <TableRow>
-              {/*
-              <TableHead className="w-12">
-                
-                <Checkbox
-                  checked={
-                    selectedProducts.length === products.length &&
-                    products.length > 0
-                  }
-                  onCheckedChange={() => onToggleAllProductsSelection()}
-                />    
-                
+        <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">    <TableLoadingArea loading={loading} rowCount={shippings.length} className="h-full">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {/*
+                <TableHead className="w-12">
+                  
+                  <Checkbox
+                    checked={
+                      selectedProducts.length === products.length &&
+                      products.length > 0
+                    }
+                    onCheckedChange={() => onToggleAllProductsSelection()}
+                  />    
+                  
 
-              </TableHead>*/}
-              <TableHead className="min-w-[150px]">Nombre</TableHead>
-              <TableHead className="min-w-[100px]">Precio</TableHead>
-              <TableHead className="min-w-[200px]">Zonas</TableHead>
-              <TableHead className="min-w-[140px]">Canales</TableHead>
-              {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-                  ocupando su ancho y deja un hueco muerto. */}
-              <ComponentPermission codeIn={ACTION_CODES}>
-                <TableHead className="min-w-[120px]">Acciones</TableHead>
-              </ComponentPermission>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading && shippings.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                  <div className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Cargando métodos de envío...
-                  </div>
-                </TableCell>
+                </TableHead>*/}
+                <TableHead className="min-w-[150px]">Nombre</TableHead>
+                <TableHead className="min-w-[100px]">Precio</TableHead>
+                <TableHead className="min-w-[200px]">Zonas</TableHead>
+                <TableHead className="min-w-[140px]">Canales</TableHead>
+                {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                    ocupando su ancho y deja un hueco muerto. */}
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <TableHead className="min-w-[120px]">Acciones</TableHead>
+                </ComponentPermission>
               </TableRow>
-            ) : shippings.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={COL_SPAN} className="text-center py-8 text-gray-500">
-                  {search
-                    ? "No se encontraron métodos de envío"
-                    : "No hay métodos de envío registrados"}
-                </TableCell>
-              </TableRow>
-            ) : (
-              shippings.map((shipping) => (
-                <TableRow key={shipping.id}>
-                  {/*<TableCell>
-                    
-                    <Checkbox
-                      checked={selectedProducts.includes(product.id)}
-                      onCheckedChange={() => onToggleProductSelection(product.id)}
-                    />
-                    
-                  </TableCell>*/}
-                  <TableCell className="font-medium">
-                    {shipping.name}
-                    {shipping.branchName && (
-                      <span className="block text-xs font-normal text-muted-foreground">
-                        Recojo en {shipping.branchName}
-                      </span>
-                    )}
+            </TableHeader>
+            <TableBody>
+              {loading && shippings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                    <div className="flex items-center justify-center gap-2">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      Cargando métodos de envío...
+                    </div>
                   </TableCell>
-                  <TableCell>
-                    {shipping.minCost === shipping.maxCost
-                      ? `S/ ${shipping.minCost.toFixed(2)}`
-                      : `S/ ${shipping.minCost.toFixed(2)} - S/ ${shipping.maxCost.toFixed(2)}`}
+                </TableRow>
+              ) : shippings.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={COL_SPAN} className="text-center py-8 text-gray-500">
+                    {search
+                      ? "No se encontraron métodos de envío"
+                      : "No hay métodos de envío registrados"}
                   </TableCell>
-                  <TableCell>{shipping.zones}</TableCell>
-                  <TableCell>
-                    {shipping.channels.length === 0 ? (
-                      <span className="text-muted-foreground">Todos</span>
-                    ) : (
-                      <div className="flex flex-wrap gap-1">
-                        {shipping.channels.map((channel) => (
-                          <Badge key={channel.id} variant="secondary">
-                            {channel.name}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </TableCell>
-                  <ComponentPermission codeIn={ACTION_CODES}>
+                </TableRow>
+              ) : (
+                shippings.map((shipping) => (
+                  <TableRow key={shipping.id}>
+                    {/*<TableCell>
+                      
+                      <Checkbox
+                        checked={selectedProducts.includes(product.id)}
+                        onCheckedChange={() => onToggleProductSelection(product.id)}
+                      />
+                      
+                    </TableCell>*/}
+                    <TableCell className="font-medium">
+                      {shipping.name}
+                      {shipping.branchName && (
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          Recojo en {shipping.branchName}
+                        </span>
+                      )}
+                    </TableCell>
                     <TableCell>
-                      <div className="flex gap-2">
-                        {shipping.courierCode && (
+                      {shipping.minCost === shipping.maxCost
+                        ? `S/ ${shipping.minCost.toFixed(2)}`
+                        : `S/ ${shipping.minCost.toFixed(2)} - S/ ${shipping.maxCost.toFixed(2)}`}
+                    </TableCell>
+                    <TableCell>{shipping.zones}</TableCell>
+                    <TableCell>
+                      {shipping.channels.length === 0 ? (
+                        <span className="text-muted-foreground">Todos</span>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {shipping.channels.map((channel) => (
+                            <Badge key={channel.id} variant="secondary">
+                              {channel.name}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </TableCell>
+                    <ComponentPermission codeIn={ACTION_CODES}>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          {shipping.courierCode && (
+                            <ComponentPermission codeIn={["shipments.edit"]}>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setPaymentsCourier(shipping.courierCode)}
+                                title="Pagos de guías"
+                                aria-label={`Pagos de guías de ${shipping.name}`}
+                              >
+                                <Wallet className="w-4 h-4" />
+                              </Button>
+                            </ComponentPermission>
+                          )}
                           <ComponentPermission codeIn={["shipments.edit"]}>
+                            <Link to={`/shipping/edit/${shipping.id}`}>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                              >
+                                <Edit className="w-4 h-4" />
+                              </Button>
+                            </Link>
+                          </ComponentPermission>
+                          <ComponentPermission codeIn={["shipments.delete"]}>
                             <Button
-                              variant="outline"
+                              variant="destructive"
                               size="sm"
-                              onClick={() => setPaymentsCourier(shipping.courierCode)}
-                              title="Pagos de guías"
-                              aria-label={`Pagos de guías de ${shipping.name}`}
+                              onClick={() => handleDeleteClick(shipping)}
                             >
-                              <Wallet className="w-4 h-4" />
+                              <Trash className="w-4 h-4" />
                             </Button>
                           </ComponentPermission>
-                        )}
-                        <ComponentPermission codeIn={["shipments.edit"]}>
-                          <Link to={`/shipping/edit/${shipping.id}`}>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                            >
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                          </Link>
-                        </ComponentPermission>
-                        <ComponentPermission codeIn={["shipments.delete"]}>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={() => handleDeleteClick(shipping)}
-                          >
-                            <Trash className="w-4 h-4" />
-                          </Button>
-                        </ComponentPermission>
-                      </div>
-                    </TableCell>
-                  </ComponentPermission>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
+                        </div>
+                      </TableCell>
+                    </ComponentPermission>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableLoadingArea>
         </CardContent>
 
         <CardFooter className="!p-0">

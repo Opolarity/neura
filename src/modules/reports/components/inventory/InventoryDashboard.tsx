@@ -8,6 +8,7 @@ import { StockFlowChart } from './StockFlowChart';
 import { StockMovementTypesChart } from './StockMovementTypesChart';
 import { StockRotationTable } from './StockRotationTable';
 import type { InventoryDashboardState } from '../../hooks/useInventoryDashboard';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 interface InventoryDashboardProps {
   dash: InventoryDashboardState;
@@ -56,7 +57,7 @@ export function InventoryDashboard({ dash }: InventoryDashboardProps) {
         valuation={dash.valuation.data}
         valuationLoading={dash.valuation.isLoading}
         deadStock={dash.deadStock.data}
-        deadStockLoading={dash.deadStock.isLoading}
+        deadStockLoading={isQueryReloading(dash.deadStock)}
         deadStockDays={dash.deadStockDays}
       />
 
@@ -94,7 +95,7 @@ export function InventoryDashboard({ dash }: InventoryDashboardProps) {
       {/* Stock muerto */}
       <DeadStockTable
         report={dash.deadStock.data}
-        loading={dash.deadStock.isLoading}
+        loading={isQueryReloading(dash.deadStock)}
         days={dash.deadStockDays}
         onDaysChange={dash.setDeadStockDays}
         page={dash.deadStockPage}
@@ -105,7 +106,7 @@ export function InventoryDashboard({ dash }: InventoryDashboardProps) {
       {/* Rotation */}
       <StockRotationTable
         data={dash.rotation.data ?? []}
-        loading={dash.rotation.isLoading}
+        loading={isQueryReloading(dash.rotation)}
       />
     </div>
   );

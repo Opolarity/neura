@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { priceRulesReportService } from '../services/reports.service';
 import type { ReportsFilters } from '../types/reports.types';
 
@@ -17,6 +17,8 @@ export function usePriceRulesDashboard(filters: ReportsFilters) {
     queryKey: ['rpt_price_rules_report', filters],
     queryFn: () => priceRulesReportService.getReport(filters),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   const rows = useMemo(() => report.data?.table ?? [], [report.data]);

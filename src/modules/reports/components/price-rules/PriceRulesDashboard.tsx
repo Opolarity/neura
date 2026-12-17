@@ -10,6 +10,8 @@ import { useClientPagination } from '../../hooks/useClientPagination';
 import { usePriceRulesDashboard, type PriceRuleView } from '../../hooks/usePriceRulesDashboard';
 import type { PriceRuleReportRow } from '../../services/reports.service';
 import type { ReportsFilters } from '../../types/reports.types';
+import { TableLoadingArea } from '@/shared/components/table-loading';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 const VIEWS: { key: PriceRuleView; label: string }[] = [
   { key: 'all',      label: 'Todas' },
@@ -26,7 +28,7 @@ export function PriceRulesDashboard({ filters }: Props) {
   const { report, visibleRows, maxApplications, view, setView } = usePriceRulesDashboard(filters);
   const { pageRows, pagination, onPageChange, onPageSizeChange } = useClientPagination(visibleRows);
 
-  const loading = report.isLoading;
+  const loading = isQueryReloading(report);
   const kpis = report.data?.kpis ?? {
     active: 0,
     inactive: 0,
@@ -111,7 +113,7 @@ export function PriceRulesDashboard({ filters }: Props) {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {loading ? (
+          {loading && visibleRows.length === 0 ? (
             <div className="flex justify-center py-12">
               <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>
@@ -120,111 +122,113 @@ export function PriceRulesDashboard({ filters }: Props) {
               Sin datos para el período seleccionado
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/40">
-                    <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Nombre</th>
-                    <th className="text-left  px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Tipo</th>
-                    <th className="text-left  px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell">Vigencia</th>
-                    <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Uso (aplicaciones)</th>
-                    <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Pedidos</th>
-                    <th
-                      className="text-right px-4 py-3 font-medium text-muted-foreground"
-                      title="Total de los pedidos donde aplicó la regla (lo que pagó el cliente por todo el pedido)"
-                    >
-                      Venta de los pedidos
-                    </th>
-                    <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">% de uso</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pageRows.map((row) => (
-                    <tr key={row.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${row.is_active ? 'bg-success' : 'bg-pending'}`} />
-                          <span className="font-medium truncate max-w-[200px]">{row.name}</span>
-                          {row.code && (
-                            <Badge variant="outline" className="text-xs hidden sm:inline-flex">{row.code}</Badge>
-                          )}
-                          {/* Aparece solo si la regla se eliminó pero tuvo ventas en el rango. */}
-                          {row.is_deleted && (
-                            <Badge variant="destructive-soft" className="text-xs">Eliminada</Badge>
-                          )}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
-                        <Badge variant={row.rule_type === 'automatic' ? 'secondary' : 'outline'} className="text-xs">
-                          {row.rule_type === 'automatic' ? 'Automática' : 'Cupón'}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground whitespace-nowrap">
-                        {describeValidity(row)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
-                          <span className="text-sm font-semibold w-16 shrink-0 tabular-nums">
-                            {row.applications.toLocaleString('es-PE')}
-                          </span>
-                          <div className="flex-1 bg-muted rounded-full h-1.5 min-w-[80px]">
-                            <div
-                              className="bg-primary h-1.5 rounded-full transition-all"
-                              style={{ width: `${(row.applications / maxApplications) * 100}%` }}
-                            />
+            <TableLoadingArea loading={loading} rowCount={pageRows.length}>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b bg-muted/40">
+                      <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Nombre</th>
+                      <th className="text-left  px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Tipo</th>
+                      <th className="text-left  px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell">Vigencia</th>
+                      <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Uso (aplicaciones)</th>
+                      <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Pedidos</th>
+                      <th
+                        className="text-right px-4 py-3 font-medium text-muted-foreground"
+                        title="Total de los pedidos donde aplicó la regla (lo que pagó el cliente por todo el pedido)"
+                      >
+                        Venta de los pedidos
+                      </th>
+                      <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">% de uso</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pageRows.map((row) => (
+                      <tr key={row.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${row.is_active ? 'bg-success' : 'bg-pending'}`} />
+                            <span className="font-medium truncate max-w-[200px]">{row.name}</span>
+                            {row.code && (
+                              <Badge variant="outline" className="text-xs hidden sm:inline-flex">{row.code}</Badge>
+                            )}
+                            {/* Aparece solo si la regla se eliminó pero tuvo ventas en el rango. */}
+                            {row.is_deleted && (
+                              <Badge variant="destructive-soft" className="text-xs">Eliminada</Badge>
+                            )}
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">
-                        {row.orders > 0 ? row.orders.toLocaleString('es-PE') : <span className="text-muted-foreground">—</span>}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums font-medium">
-                        {row.applications > 0 ? formatCurrency(row.revenue) : <span className="font-normal text-muted-foreground">—</span>}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums hidden md:table-cell">
-                        {row.applications > 0 ? `${row.share}%` : <span className="text-muted-foreground">—</span>}
-                      </td>
-                    </tr>
-                  ))}
-
-                  {/*
-                    Los descuentos que no salen de una regla. Van al pie de cada
-                    página y sin barra de uso: no compiten por participación con
-                    las reglas, y por eso su "% de uso" es un guion.
-                  */}
-                  {showOther && other && (
-                    <tr className="border-t bg-muted/20">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/40" />
-                          <span className="font-medium">Otros descuentos</span>
-                          <Badge variant="outline" className="text-xs">No vienen de una regla</Badge>
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1 pl-4">
-                          {other.codes.join(', ')}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">—</td>
-                      <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground">—</td>
-                      <td className="px-4 py-3">
-                        <span className="text-sm font-semibold w-16 shrink-0 tabular-nums">
-                          {other.applications.toLocaleString('es-PE')}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">
-                        {other.orders.toLocaleString('es-PE')}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums font-medium">
-                        {formatCurrency(other.revenue)}
-                      </td>
-                      <td className="px-4 py-3 text-right text-muted-foreground hidden md:table-cell">—</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                        </td>
+                        <td className="px-4 py-3 hidden md:table-cell">
+                          <Badge variant={row.rule_type === 'automatic' ? 'secondary' : 'outline'} className="text-xs">
+                            {row.rule_type === 'automatic' ? 'Automática' : 'Cupón'}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3 hidden lg:table-cell text-xs text-muted-foreground whitespace-nowrap">
+                          {describeValidity(row)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <span className="text-sm font-semibold w-16 shrink-0 tabular-nums">
+                              {row.applications.toLocaleString('es-PE')}
+                            </span>
+                            <div className="flex-1 bg-muted rounded-full h-1.5 min-w-[80px]">
+                              <div
+                                className="bg-primary h-1.5 rounded-full transition-all"
+                                style={{ width: `${(row.applications / maxApplications) * 100}%` }}
+                              />
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">
+                          {row.orders > 0 ? row.orders.toLocaleString('es-PE') : <span className="text-muted-foreground">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums font-medium">
+                          {row.applications > 0 ? formatCurrency(row.revenue) : <span className="font-normal text-muted-foreground">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums hidden md:table-cell">
+                          {row.applications > 0 ? `${row.share}%` : <span className="text-muted-foreground">—</span>}
+                        </td>
+                      </tr>
+                    ))}
+  
+                    {/*
+                      Los descuentos que no salen de una regla. Van al pie de cada
+                      página y sin barra de uso: no compiten por participación con
+                      las reglas, y por eso su "% de uso" es un guion.
+                    */}
+                    {showOther && other && (
+                      <tr className="border-t bg-muted/20">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/40" />
+                            <span className="font-medium">Otros descuentos</span>
+                            <Badge variant="outline" className="text-xs">No vienen de una regla</Badge>
+                          </div>
+                          <p className="text-xs text-muted-foreground mt-1 pl-4">
+                            {other.codes.join(', ')}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">—</td>
+                        <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground">—</td>
+                        <td className="px-4 py-3">
+                          <span className="text-sm font-semibold w-16 shrink-0 tabular-nums">
+                            {other.applications.toLocaleString('es-PE')}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">
+                          {other.orders.toLocaleString('es-PE')}
+                        </td>
+                        <td className="px-4 py-3 text-right tabular-nums font-medium">
+                          {formatCurrency(other.revenue)}
+                        </td>
+                        <td className="px-4 py-3 text-right text-muted-foreground hidden md:table-cell">—</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </TableLoadingArea>
           )}
-          {!loading && visibleRows.length > 0 && (
+          {visibleRows.length > 0 && (
             <PaginationBar
               pagination={pagination}
               onPageChange={onPageChange}
