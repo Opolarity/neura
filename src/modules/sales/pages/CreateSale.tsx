@@ -85,6 +85,7 @@ import { generateRemisionGuide } from "../utils/generateRemisionGuide";
 import { generateSaleExcel } from "../utils/generateSaleExcel";
 import { useToast } from "@/hooks/use-toast";
 import { VoucherPreviewModal } from "../components/sales/VoucherPreviewModal";
+import CreateSaleSkeleton from "../components/sales/CreateSaleSkeleton";
 import { SalesHistoryModal } from "../components/SalesHistoryModal";
 import { SalesInvoicesModal } from "../components/SalesInvoicesModal";
 import { SalesReturnsModal } from "../components/SalesReturnsModal";
@@ -416,19 +417,12 @@ const CreateSale = () => {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="w-8 h-8 animate-spin" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6">
       {/* Sale Settings Modal */}
       <Dialog
-        open={showPriceListModal}
+        // El modal sale cuando ya cargó el formulario, como antes.
+        open={showPriceListModal && !loading}
         onOpenChange={(isOpenValue) => {
           if (!isOpenValue && !isAcceptingRef.current) {
             navigate("/sales");
@@ -603,7 +597,7 @@ const CreateSale = () => {
           <Button
             type="submit"
             form="sale-form"
-            disabled={saving || (!!orderId && !isDirty)}
+            disabled={saving || loading || (!!orderId && !isDirty)}
           >
             {saving && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
             {orderId ? "Actualizar Venta" : "Crear Venta"}
@@ -611,6 +605,11 @@ const CreateSale = () => {
         </div>
       </div>
 
+      {/* Mientras llega la venta se ven las Cards en gris, no un spinner que
+          tape la página: la cabecera ya es la real. */}
+      {loading ? (
+        <CreateSaleSkeleton />
+      ) : (
       <div className="flex flex-col gap-6 xl:flex-row xl:items-start">
         {/* Main Form - 70% from xl, full width below */}
         <form
@@ -2791,6 +2790,7 @@ const CreateSale = () => {
           </Card>
         </aside>
       </div>
+      )}
 
       {/* Voucher Preview Modal */}
       <VoucherPreviewModal

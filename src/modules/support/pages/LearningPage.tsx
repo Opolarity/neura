@@ -1,8 +1,8 @@
 import { useState } from "react";
-import PageLoader from "@/shared/components/page-loader/PageLoader";
 import { useLearningTutorials } from "../hooks/useLearningTutorials";
 import { LearningFilterBar } from "../components/learning/LearningFilterBar";
 import { TutorialCard } from "../components/learning/TutorialCard";
+import { LearningSkeleton } from "../components/learning/LearningSkeleton";
 import { TutorialPlayerDialog } from "../components/learning/TutorialPlayerDialog";
 import {
   LearningEmptyState,
@@ -34,10 +34,9 @@ const LearningPage = () => {
 
   const [selected, setSelected] = useState<LearningTutorial | null>(null);
 
-  if (loading && !loaded && !errorState) {
-    return <PageLoader message="Cargando tutoriales..." />;
-  }
-
+  // La primera carga se ve con el buscador y las tarjetas en gris, no con un
+  // «Cargando…» que tape la página.
+  const firstLoad = loading && !loaded && !errorState;
   const isEmpty = loaded && catalog.tutorials.length === 0;
 
   return (
@@ -46,7 +45,9 @@ const LearningPage = () => {
         <h1 className="text-2xl font-bold text-foreground">Aprender</h1>
       </div>
 
-      {errorState ? (
+      {firstLoad ? (
+        <LearningSkeleton />
+      ) : errorState ? (
         <LearningErrorState
           code={errorState.code}
           message={errorState.message}

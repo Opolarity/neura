@@ -6,7 +6,7 @@ import CRequestSummary from "../components/create-movement-request/CRequestSumma
 import CRequestProductTable from "../components/create-movement-request/CRequestProductTable";
 import RequestSituationsHistory from "../components/edit-movement-request/RequestSituationsHistory";
 import RequestRemisionGuides from "../components/edit-movement-request/RequestRemisionGuides";
-import { PageLoader } from "@/shared/components/page-loader";
+import EditMovementRequestSkeleton from "../components/edit-movement-request/EditMovementRequestSkeleton";
 
 const EditMovementRequest = () => {
   const {
@@ -52,14 +52,8 @@ const EditMovementRequest = () => {
     inWarehouseId,
   } = useEditMovementRequest();
 
-  if (loadingInitial) {
-    return (
-      <div className="relative w-full h-[80vh]">
-        <PageLoader message="Cargando solicitud..." />
-      </div>
-    );
-  }
-
+  // Mientras llega la solicitud se ve la página con su cabecera y la tarjeta
+  // en gris, no un «Cargando…» que la tape entera.
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -73,6 +67,9 @@ const EditMovementRequest = () => {
         </div>
       </div>
 
+      {loadingInitial ? (
+        <EditMovementRequestSkeleton />
+      ) : (
       <Card className="flex flex-col gap-4 p-6">
         <CRequestSummary
           userName={`${userSummary?.account_name || ""} ${userSummary?.account_last_name || ""} ${userSummary?.account_last_name2 || ""}`}
@@ -134,6 +131,7 @@ const EditMovementRequest = () => {
           </>
         )}
       </Card>
+      )}
     </div>
   );
 };

@@ -32,11 +32,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PageLoader } from "@/shared/components/page-loader";
 import { cn } from "@/shared/utils/utils";
 import { getTodayDate } from "@/shared/utils/date";
 import CMovementSummary from "@/modules/inventory/components/create-movements/CMovementSummary";
 import { useMaterialDispatch } from "../hooks/useMaterialDispatch";
+import MaterialDispatchSkeleton from "../components/material-movements/MaterialDispatchSkeleton";
 
 const fmt = (value: number) =>
   new Intl.NumberFormat("es-PE", { maximumFractionDigits: 3 }).format(value);
@@ -103,10 +103,6 @@ const MaterialDispatchCreate = () => {
   const [orderOpen, setOrderOpen] = useState(false);
   const [materialOpen, setMaterialOpen] = useState(false);
 
-  if (loadingInitial) {
-    return <PageLoader message="Cargando datos del envío..." />;
-  }
-
   const services = selectedQuotation?.services ?? [];
 
   return (
@@ -126,6 +122,11 @@ const MaterialDispatchCreate = () => {
         </div>
       </div>
 
+      {/* Mientras llegan el usuario y los almacenes se ve la tarjeta en gris,
+          no un «Cargando…» que tape la página. */}
+      {loadingInitial ? (
+        <MaterialDispatchSkeleton />
+      ) : (
       <Card className="flex flex-col gap-4 p-6">
         <CMovementSummary
           currentDate={getTodayDate()}
@@ -560,6 +561,7 @@ const MaterialDispatchCreate = () => {
           </Table>
         </div>
       </Card>
+      )}
     </div>
   );
 };

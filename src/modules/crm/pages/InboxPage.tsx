@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import PageLoader from "@/shared/components/page-loader/PageLoader";
 import { useAuth } from "@/modules/auth";
 import { ChatBackdrop } from "../components/ChatBackdrop";
 import { ConversationHeader } from "../components/ConversationHeader";
+import { ConversationPaneSkeleton } from "../components/InboxSkeleton";
 import { ConversationList } from "../components/ConversationList";
 import { ConversationThread } from "../components/ConversationThread";
 import { MessageComposer } from "../components/MessageComposer";
@@ -88,7 +88,6 @@ const InboxPage = () => {
           scroll interno en cada una, para que la página no scrollee entera.
           Sin barra de navegación propia: el sidebar del ERP ya cumple ese rol. */}
       <Card className="relative flex min-h-0 flex-1 flex-row overflow-hidden">
-        {initialLoading && <PageLoader message="Cargando chats…" />}
 
         <aside
           className={
@@ -155,15 +154,17 @@ const InboxPage = () => {
                 busy={acting}
               />
             </>
+          ) : initialLoading ? (
+            // Al entrar se abre la primera conversación: mientras llega la
+            // lista se ve ese chat en gris, no un «Cargando…» que tape todo.
+            <ConversationPaneSkeleton />
           ) : (
-            !initialLoading && (
-              <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-                <MessageSquare className="h-8 w-8 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">
-                  Elige una conversación para verla.
-                </p>
-              </div>
-            )
+            <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+              <MessageSquare className="h-8 w-8 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">
+                Elige una conversación para verla.
+              </p>
+            </div>
           )}
         </section>
 

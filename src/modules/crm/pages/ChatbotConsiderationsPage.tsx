@@ -6,11 +6,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/modules/auth";
-import { PageLoader } from "@/shared/components/page-loader";
 import { cn } from "@/shared/utils/utils";
 import { headingText, isIntroLine, matchesQuery, settingCodesIn } from "../adapters/chatbotConsiderations.adapter";
 import { groupSections, hasFriendlyName, sectionName } from "../adapters/chatbotSections";
 import AddPromptBlockDialog from "../components/chatbot-considerations/AddPromptBlockDialog";
+import ChatbotConsiderationsSkeleton from "../components/chatbot-considerations/ChatbotConsiderationsSkeleton";
 import PromptBlockHistoryDialog from "../components/chatbot-considerations/PromptBlockHistoryDialog";
 import PromptBlockItem from "../components/chatbot-considerations/PromptBlockItem";
 import PromptSettingHistoryDialog from "../components/chatbot-behavior/PromptSettingHistoryDialog";
@@ -128,8 +128,6 @@ export default function ChatbotConsiderationsPage() {
       </Card>
     );
   }
-  if (c.loading) return <PageLoader message="Cargando las consideraciones del chatbot..." />;
-
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const toggleGroup = (name: string) =>
     setOpenGroups((prev) => {
@@ -148,11 +146,16 @@ export default function ChatbotConsiderationsPage() {
             Todo lo que sabe el bot, agrupado por tema. Haz clic en un párrafo para editarlo. Si un párrafo nombra un dato (sedes, números), lo cambias debajo. Al guardar, el bot lo usa en menos de un minuto.
           </p>
         </div>
-        <Button onClick={() => setAdding({ title: query.trim(), headingKey: null })}>
+        <Button onClick={() => setAdding({ title: query.trim(), headingKey: null })} disabled={c.loading}>
           <Plus className="mr-2 h-4 w-4" /> Agregar
         </Button>
       </div>
 
+      {/* Mientras llegan los párrafos se ve la página en gris, no un «Cargando…» que la tape. */}
+      {c.loading ? (
+        <ChatbotConsiderationsSkeleton />
+      ) : (
+      <>
       <Card>
         <CardContent className="!p-3 flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px] flex-1">
@@ -286,6 +289,8 @@ export default function ChatbotConsiderationsPage() {
           )}
         </div>
       </div>
+      </>
+      )}
 
       <AddPromptBlockDialog
         open={!!adding}

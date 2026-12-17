@@ -28,6 +28,7 @@ import { splitBotReading } from "../utils/botReadings";
 import { CHANNEL_LABEL, CHANNELS } from "../utils/channels";
 import { ChannelIcon } from "./ChannelIcon";
 import { ConversationAvatar } from "./ConversationAvatar";
+import { ConversationRowsSkeleton } from "./InboxSkeleton";
 
 interface Props {
   conversations: Conversation[];
@@ -293,7 +294,9 @@ export const ConversationList = ({
         )}
         aria-busy={refreshing}
       >
-        {!loading && visible.length === 0 ? (
+        {loading ? (
+          <ConversationRowsSkeleton />
+        ) : visible.length === 0 ? (
           filters.channel !== "all" && !connectedNetworks.includes(filters.channel) ? (
             // Todavía no llegan mensajes de estas redes: se dice eso y no
             // "no hay conversaciones", que sugeriría que ya están conectadas.

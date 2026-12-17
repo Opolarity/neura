@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PageLoader } from "@/shared/components/page-loader";
+import { SkeletonBlock } from "@/shared/components/page-skeleton";
 import { toast } from "@/shared/hooks/use-toast";
 import { toastError } from "@/shared/utils/toastError";
 import { getCompanyDocumentHeader } from "@/shared/services/companyHeader";
@@ -28,6 +28,7 @@ import { useProductionOrderDetail } from "../hooks/useProductionOrderDetail";
 import { productionOrderStatusBadge } from "../utils/productionOrderStatus";
 import { productionOrderTypeBadge } from "../utils/productionOrderType";
 import { ProductionOrderItemsEditor } from "../components/production-orders/ProductionOrderItemsEditor";
+import ProductionOrderDetailSkeleton from "../components/production-orders/ProductionOrderDetailSkeleton";
 import { OrderBoardCard } from "../components/production-orders/board/OrderBoardCard";
 import { OrderActionsBar } from "../components/production-orders/OrderActionsBar";
 import { ReceiveProductionOrderDialog } from "../components/production-orders/ReceiveProductionOrderDialog";
@@ -341,10 +342,8 @@ const ProductionOrderDetail = () => {
     }
   };
 
-  if (loading) {
-    return <PageLoader message="Cargando orden de producción..." />;
-  }
-
+  // Mientras llega la orden se ve la página con su cabecera y las tarjetas en
+  // gris, no un «Cargando…» que la tape entera.
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center gap-3">
@@ -357,6 +356,19 @@ const ProductionOrderDetail = () => {
           <ArrowLeft className="w-4 h-4" />
         </Button>
         <div className="flex flex-1 flex-wrap items-center gap-3">
+          {/* El código, el estado, el origen y las acciones salen de la orden:
+              mientras llega, bloques grises en su sitio. */}
+          {loading ? (
+            <>
+              <SkeletonBlock className="h-8 w-40" />
+              <SkeletonBlock className="h-5 w-16 rounded-full" />
+              <div className="ml-auto flex gap-2">
+                <SkeletonBlock className="h-10 w-28" />
+                <SkeletonBlock className="h-10 w-28" />
+              </div>
+            </>
+          ) : (
+          <>
           <h1 className="text-2xl font-bold text-foreground">
             {isNew
               ? "Nueva orden de producción"
@@ -394,9 +406,15 @@ const ProductionOrderDetail = () => {
               />
             </div>
           )}
+          </>
+          )}
         </div>
       </div>
 
+      {loading ? (
+        <ProductionOrderDetailSkeleton />
+      ) : (
+      <>
       <Card>
         <CardContent className="pt-6 grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
@@ -618,6 +636,8 @@ const ProductionOrderDetail = () => {
           </Button>
         )}
       </div>
+      </>
+      )}
 
       {/* Recibir desde la cabecera o la pizarra: todas las prendas de la
           orden, con «cerrar ingreso» por prenda. */}

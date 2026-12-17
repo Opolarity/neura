@@ -8,6 +8,7 @@ import { Link, useParams } from "react-router-dom";
 import useCreateRole from "../hooks/useCreateRole";
 import PermissionModuleSelector from "../components/roles/PermissionModuleSelector";
 import { useAuth } from "@/modules/auth";
+import RoleFormSkeleton from "../components/roles/RoleFormSkeleton";
 
 const CreateRole = () => {
   const { id } = useParams();
@@ -28,10 +29,8 @@ const CreateRole = () => {
     handleSubmit,
   } = useCreateRole(roleId);
 
-  if (loading) {
-    return <div className="p-6">Cargando...</div>;
-  }
-
+  // Mientras llegan los permisos (y el rol a editar) se ve la cabecera de verdad
+  // y las Cards en gris, no un «Cargando…» que tape la página.
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -46,6 +45,9 @@ const CreateRole = () => {
         </h1>
       </div>
 
+      {loading ? (
+        <RoleFormSkeleton />
+      ) : (
       <form onSubmit={handleSubmit}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Form */}
@@ -147,6 +149,7 @@ const CreateRole = () => {
           </div>
         </div>
       </form>
+      )}
     </div>
   );
 };

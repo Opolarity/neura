@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { PageLoader } from "@/shared/components/page-loader";
 import { usePOS } from "../hooks/usePOS";
 import POSHeader from "../components/pos/POSHeader";
 import POSStepIndicator from "../components/pos/POSStepIndicator";
@@ -7,6 +6,7 @@ import POSWizardNavigation from "../components/pos/POSWizardNavigation";
 import POSSummary from "../components/pos/POSSummary";
 import POSSessionModal from "../components/pos/POSSessionModal";
 import POSCloseSessionModal from "../components/pos/POSCloseSessionModal";
+import POSSkeleton from "../components/pos/POSSkeleton";
 import ConfigurationStep from "../components/pos/steps/ConfigurationStep";
 import ProductsStep from "../components/pos/steps/ProductsStep";
 import CustomerDataStep from "../components/pos/steps/CustomerDataStep";
@@ -24,13 +24,12 @@ export default function POS() {
     await pos.submitOrder();
   };
 
-  // Loading state
-  if (pos.loading || pos.sessionLoading) {
-    return <PageLoader message="Cargando punto de venta..." />;
-  }
+  // Mientras carga se ve el punto de venta con su barra, los pasos y el primer
+  // paso en gris, no un «Cargando…» que tape la página.
+  const loadingPOS = pos.loading || pos.sessionLoading;
 
   // No active session - show open session modal
-  if (!pos.hasActiveSession) {
+  if (!loadingPOS && !pos.hasActiveSession) {
     return (
       <div className="h-screen flex items-center justify-center bg-muted">
         <POSSessionModal
@@ -48,7 +47,8 @@ export default function POS() {
   return (
     <div className="h-[calc(100vh-73px)] flex flex-col bg-muted -m-[15px]">
       {/* Header */}
-      <POSHeader session={pos.session} onExit={pos.exitPOS} />
+      {/* Sin sesión cargada todavía no hay caja que cerrar al salir. */}
+      <POSHeader session={pos.session} onExit={loadingPOS ? () => {} : pos.exitPOS} />
 
       {/* Step indicator */}
       <div className="bg-white border-b py-2">
@@ -65,6 +65,10 @@ export default function POS() {
         <div className="flex items-start">
           {/* Step content */}
           <div className="flex-1 p-6 overflow-auto">
+            {loadingPOS ? (
+              <POSSkeleton />
+            ) : (
+            <>
             {pos.currentStep === 1 && (
               <ConfigurationStep
                 priceLists={pos.priceLists}
@@ -173,10 +177,12 @@ export default function POS() {
                 onAutoEmitComplete={() => setQuickEmissionTypeCode(null)}
               />
             )}
+            </>
+            )}
           </div>
 
           {/* Summary sidebar - visible from step 4 to 5 */}
-          {pos.currentStep >= 4 && (
+          {!loadingPOS && pos.currentStep >= 4 && (
             <div className="p-6 pl-0">
               <POSSummary
                 cart={pos.cart}
@@ -196,7 +202,7 @@ export default function POS() {
       </div>
 
       {/* Navigation footer - hidden on step 1 since ConfigurationStep has its own button */}
-      {pos.currentStep > 1 && (
+      {!loadingPOS && pos.currentStep > 1 && (
         <POSWizardNavigation
           currentStep={pos.currentStep}
           canProceedNext={canProceedNext}

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import {
 import { Loader2, Plus, Trash2, ArrowLeft, Search, FileText, Send, FileDown, Eye, Copy, Link as LinkIcon, ExternalLink } from "lucide-react";
 import OrderSelectionModal from "../components/invoices/OrderSelectionModal";
 import MovementSelectionModal from "../components/invoices/MovementSelectionModal";
+import CreateInvoiceSkeleton from "../components/invoices/CreateInvoiceSkeleton";
 import { useCreateInvoice } from "../hooks/useCreateInvoice";
 import { useToast } from "@/hooks/use-toast";
 
@@ -67,13 +68,15 @@ const CreateInvoice = ({ viewOnly = false }: { viewOnly?: boolean }) => {
   const [isOrderModalOpen, setIsOrderModalOpen] = useState(false);
   const [isMovementModalOpen, setIsMovementModalOpen] = useState(false);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  // El hook empieza con `loading` en false y lo prende en un efecto: sin esto,
+  // al abrir un comprobante (o venir de un pedido o un pago) se vería un cuadro
+  // del formulario vacío antes del skeleton.
+  const expectsLoad = !!invoiceId || !!orderIdParam || !!searchParams.get("paymentId");
+  const [loadSeen, setLoadSeen] = useState(false);
+  useEffect(() => {
+    if (loading) setLoadSeen(true);
+  }, [loading]);
+  const loadingPage = loading || (expectsLoad && !loadSeen);
 
   return (
     <div className="p-4 md:p-6 space-y-6 max-w-6xl mx-auto">
@@ -85,7 +88,7 @@ const CreateInvoice = ({ viewOnly = false }: { viewOnly?: boolean }) => {
           </Button>
           <h1 className="text-2xl font-bold text-foreground">{viewOnly ? "Ver comprobante" : isEditing ? "Editar comprobante" : "Nuevo comprobante"}</h1>
         </div>
-        {isEditing && (pdfUrl || xmlUrl || cdrUrl) && (
+        {!loadingPage && isEditing && (pdfUrl || xmlUrl || cdrUrl) && (
           <div className="flex items-center gap-2">
             {pdfUrl && (
               <Button variant="outline" size="sm" onClick={() => window.open(pdfUrl, '_blank', 'noopener,noreferrer')}>
@@ -106,6 +109,12 @@ const CreateInvoice = ({ viewOnly = false }: { viewOnly?: boolean }) => {
         )}
       </div>
 
+      {/* Mientras llega el comprobante se ven las Cards en gris, no un spinner
+          que tape la página: la cabecera y los botones ya son los reales. */}
+      {loadingPage ? (
+        <CreateInvoiceSkeleton viewOnly={viewOnly} />
+      ) : (
+      <>
       {/* Invoice Details */}
       <Card>
         <CardHeader>
@@ -449,25 +458,27 @@ const CreateInvoice = ({ viewOnly = false }: { viewOnly?: boolean }) => {
           </div>
         </CardFooter>
       </Card>
+      </>
+      )}
 
       {/* Actions */}
       <div className="flex justify-end gap-3">
         <Button variant="outline" onClick={() => navigate("/invoices")}>
           {viewOnly ? "Volver" : "Cancelar"}
         </Button>
-        {!viewOnly && isEditing && !declared && (
+        {!loadingPage && !viewOnly && isEditing && !declared && (
           <Button variant="secondary" onClick={handleEmit} disabled={emitting}>
             {emitting ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Send className="h-4 w-4 mr-2" />}
             Emitir en SUNAT
           </Button>
         )}
-        {isEditing && declared && (
+        {!loadingPage && isEditing && declared && (
           <span className="flex items-center text-sm font-medium px-3">
             ✓ Emitido en SUNAT
           </span>
         )}
         {!viewOnly && (
-          <Button onClick={handleSave} disabled={saving}>
+          <Button onClick={handleSave} disabled={saving || loadingPage}>
             {saving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
             {isEditing ? "Actualizar Comprobante" : "Guardar Comprobante"}
           </Button>

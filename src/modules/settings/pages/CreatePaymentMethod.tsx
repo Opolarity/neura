@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import useCreatePaymentMethod from '../hooks/useCreatePaymentMethod';
+import PaymentMethodFormSkeleton from '../components/paymentMethods/PaymentMethodFormSkeleton';
 
 const CreatePaymentMethod = () => {
     const { id } = useParams();
@@ -24,10 +25,8 @@ const CreatePaymentMethod = () => {
         handleSubmit,
     } = useCreatePaymentMethod(paymentMethodId, isEdit);
 
-    if (optionsLoading) {
-        return <div className="p-8 text-center">Cargando...</div>;
-    }
-
+    // Mientras llegan las cuentas se ve la cabecera de verdad y la Card en gris,
+    // no un «Cargando…» que tape la página.
     return (
         <div className="max-w-2xl mx-auto">
             <div className="flex items-center gap-4 mb-6">
@@ -41,6 +40,9 @@ const CreatePaymentMethod = () => {
                 </h1>
             </div>
 
+            {optionsLoading ? (
+                <PaymentMethodFormSkeleton />
+            ) : (
             <Card>
                 <CardHeader>
                     <CardTitle>Información General</CardTitle>
@@ -103,6 +105,7 @@ const CreatePaymentMethod = () => {
                     </form>
                 </CardContent>
             </Card>
+            )}
         </div>
     );
 };

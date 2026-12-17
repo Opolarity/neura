@@ -16,7 +16,9 @@ export const useInvoiceSeriesForm = () => {
   const [accounts, setAccounts] = useState<{ id: number; name: string; document_number: string }[]>([]);
   const [providers, setProviders] = useState<{ id: number; url: string; branch_id: number; description: string | null }[]>([]);
   const [invoiceTypes, setInvoiceTypes] = useState<{ id: number; name: string; code: string | null; is_active: boolean }[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Al editar arranca cargando: así la página pinta el skeleton desde el primer
+  // momento, no el formulario vacío y luego el skeleton.
+  const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
 
   const fetchDropdowns = useCallback(async () => {

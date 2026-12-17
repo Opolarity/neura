@@ -6,7 +6,7 @@ import { useCreateSendMovement } from "../hooks/useCreateSendMovement";
 import SendSummary from "../components/send-movement/SendSummary";
 import CRequestProductSearch from "../components/create-movement-request/CRequestProductSearch";
 import SendProductTable from "../components/send-movement/SendProductTable";
-import { PageLoader } from "@/shared/components/page-loader";
+import MovementSummarySkeleton from "../components/create-movement-request/MovementSummarySkeleton";
 
 const CreateSendMovement = () => {
   const {
@@ -38,14 +38,8 @@ const CreateSendMovement = () => {
     sendMovement,
   } = useCreateSendMovement();
 
-  if (loadingInitial) {
-    return (
-      <div className="relative w-full h-[80vh]">
-        <PageLoader message="Cargando datos de envío del inventario...." />
-      </div>
-    );
-  }
-
+  // Mientras llegan el usuario y los almacenes se ve la página con su cabecera
+  // y la tarjeta en gris, no un «Cargando…» que la tape entera.
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -56,12 +50,15 @@ const CreateSendMovement = () => {
           <Link to="/inventory/movement-requests">
             <Button variant="outline">Cancelar</Button>
           </Link>
-          <Button onClick={sendMovement} disabled={submitting}>
+          <Button onClick={sendMovement} disabled={submitting || loadingInitial}>
             {submitting ? "Enviando..." : "Crear Envío"}
           </Button>
         </div>
       </div>
 
+      {loadingInitial ? (
+        <MovementSummarySkeleton />
+      ) : (
       <Card className="flex flex-col gap-4 p-6">
         <SendSummary
           userName={`${userSummary?.account_name || ""} ${userSummary?.account_last_name || ""} ${userSummary?.account_last_name2 || ""}`}
@@ -113,6 +110,7 @@ const CreateSendMovement = () => {
           </>
         )}
       </Card>
+      )}
     </div>
   );
 };

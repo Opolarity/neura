@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import useCreateOrderChannelType from '../hooks/useCreateOrderChannelType';
+import OrderChannelTypeFormSkeleton from '../components/orderChannelTypes/OrderChannelTypeFormSkeleton';
 
 const CreateOrderChannelType = () => {
     const {
@@ -30,10 +31,8 @@ const CreateOrderChannelType = () => {
         setFormData,
     } = useCreateOrderChannelType();
 
-    if (optionsLoading) {
-        return <div className="p-8 text-center">Cargando...</div>;
-    }
-
+    // Mientras llegan las opciones se ve la cabecera de verdad y las Cards en gris,
+    // no un «Cargando…» que tape la página.
     return (
         <div className="space-y-6">
             {/* Header */}
@@ -48,6 +47,9 @@ const CreateOrderChannelType = () => {
                 </h1>
             </div>
 
+            {optionsLoading ? (
+                <OrderChannelTypeFormSkeleton />
+            ) : (
             <form onSubmit={handleSubmit}>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Main Form */}
@@ -275,6 +277,7 @@ const CreateOrderChannelType = () => {
                     </div>
                 </div>
             </form>
+            )}
         </div>
     );
 };

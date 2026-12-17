@@ -6,7 +6,7 @@ import { useCreateMovementRequest } from "../hooks/useCreateMovementRequest";
 import CRequestSummary from "../components/create-movement-request/CRequestSummary";
 import CRequestProductSearch from "../components/create-movement-request/CRequestProductSearch";
 import CRequestProductTable from "../components/create-movement-request/CRequestProductTable";
-import { PageLoader } from "@/shared/components/page-loader";
+import MovementSummarySkeleton from "../components/create-movement-request/MovementSummarySkeleton";
 
 const CreateMovementRequest = () => {
   const {
@@ -38,14 +38,8 @@ const CreateMovementRequest = () => {
     sendRequest,
   } = useCreateMovementRequest();
 
-  if (loadingInitial) {
-    return (
-      <div className="relative w-full h-[80vh]">
-        <PageLoader message="Cargando datos de la solicitud..." />
-      </div>
-    );
-  }
-
+  // Mientras llegan el usuario y los almacenes se ve la página con su cabecera
+  // y la tarjeta en gris, no un «Cargando…» que la tape entera.
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -56,12 +50,15 @@ const CreateMovementRequest = () => {
           <Link to="/inventory/movement-requests">
             <Button variant="outline">Cancelar</Button>
           </Link>
-          <Button onClick={sendRequest} disabled={submitting}>
+          <Button onClick={sendRequest} disabled={submitting || loadingInitial}>
             {submitting ? "Creando..." : "Crear Solicitud"}
           </Button>
         </div>
       </div>
 
+      {loadingInitial ? (
+        <MovementSummarySkeleton />
+      ) : (
       <Card className="flex flex-col gap-4 p-6">
         <CRequestSummary
           userName={`${userSummary?.account_name || ""} ${userSummary?.account_last_name || ""} ${userSummary?.account_last_name2 || ""}`}
@@ -113,6 +110,7 @@ const CreateMovementRequest = () => {
           </>
         )}
       </Card>
+      )}
     </div>
   );
 };

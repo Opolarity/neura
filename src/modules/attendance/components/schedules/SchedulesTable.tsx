@@ -46,8 +46,8 @@ export const SchedulesTable = ({ items, loading, pageSize, onEdit, onDelete }: S
           {loading && items.length === 0 ? (
             <TableSkeletonRows rows={pageSize}>
               <SkeletonCell className="w-40" />
-              <SkeletonCell className="w-10" />
-              <SkeletonCell align="right" className="w-40" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell align="right" className="w-10" />
               <SkeletonCell variant="badge" />
               <SkeletonCell variant="actions" count={2} />
             </TableSkeletonRows>

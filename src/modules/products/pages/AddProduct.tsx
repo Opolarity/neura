@@ -21,7 +21,7 @@ import CategoryQuickAddForm from '../components/products/CategoryQuickAddForm';
 import TagsComboboxInput from '../components/products/TagsComboboxInput';
 import BrandQuickAddForm from '../components/products/BrandQuickAddForm';
 import ExhibitionSection from '../components/products/ExhibitionSection';
-import { PageLoader } from '@/shared/components/page-loader';
+import ProductFormSkeleton from '../components/products/ProductFormSkeleton';
 import { buildCategoryTree, flattenCategoryTree } from '../utils/categoryTree';
 import { useHideBrands } from '@/shared/hooks/useHideBrands';
 
@@ -126,13 +126,9 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
     [brands]
   );
 
-  if (isEditMode && (isLoadingProduct || !initialDataLoaded)) {
-    return (
-      <div className="relative w-full h-[80vh]">
-        <PageLoader message="Cargando datos del producto..." />
-      </div>
-    );
-  }
+  // Mientras llega el producto a editar se ve la página con su cabecera y las
+  // Cards en gris, no un «Cargando…» que la tape entera.
+  const loadingProduct = isEditMode && (isLoadingProduct || !initialDataLoaded);
 
   return (
     <div className="relative space-y-6 min-w-0 overflow-hidden">
@@ -184,7 +180,7 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
             {viewOnly ? 'Volver' : 'Cancelar'}
           </Button>
           {!viewOnly && (
-            <Button onClick={handleSubmit} disabled={loading}>
+            <Button onClick={handleSubmit} disabled={loading || loadingProduct}>
               <Save className="w-4 h-4 mr-2" />
               {loading ? 'Guardando...' : (isEditMode ? 'Actualizar Producto' : 'Guardar Producto')}
             </Button>
@@ -192,6 +188,10 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
         </div>
       </div>
 
+      {loadingProduct ? (
+        <ProductFormSkeleton hideBrands={hideBrands} />
+      ) : (
+      <>
       {/* Main Grid - 2 columns */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
@@ -937,9 +937,8 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
           />
         </div>
       </div>
-
-      
-
+      </>
+      )}
     </div>
   );
 };
