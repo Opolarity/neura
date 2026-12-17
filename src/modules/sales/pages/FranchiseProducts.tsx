@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Boxes, Download, ListFilter, Loader2, RefreshCw, Search, SquarePen } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Boxes, ListFilter, Loader2, RefreshCw, Search, SquarePen } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "@/shared/hooks/use-toast";
 import { FRANCHISE_MODAL_PARAM, type FranchiseModal } from "../utils/salesDeepLinks";
@@ -34,6 +34,12 @@ import {
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  DeselectConfirmDialog,
+  SelectionCheckbox,
+  SelectionExport,
+  useRowSelection,
+} from "@/shared/components/selection-guard";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 import { Input } from "@/components/ui/input";
 import {
@@ -139,7 +145,6 @@ const FranchiseProducts = () => {
   const [filters, setFilters] =
     useState<FranchiseProductsFilters>(DEFAULT_FILTERS);
   const [searchInput, setSearchInput] = useState("");
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadProducts = useCallback(async (f: FranchiseProductsFilters) => {
     try {
@@ -186,18 +191,33 @@ const FranchiseProducts = () => {
       });
   }, []);
 
-  const handleSearchChange = (value: string) => {
-    setSearchInput(value);
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      const newFilters: FranchiseProductsFilters = {
-        ...filters,
-        search: value || undefined,
-        page: 1,
-      };
+  // Todas las líneas de los filtros vigentes, no solo la página. El total en
+  // pantalla puede ser aún el de la búsqueda anterior: nunca se pide menos de 9999.
+  const fetchAllFiltered = () =>
+    fetchFranchiseProducts({
+      ...filters,
+      page: 1,
+      size: Math.max(pagination.total, 9999),
+    });
+
+  const selection = useRowSelection<FranchiseProductRow>({
+    pageKeys: products.map((item) => item.id),
+    total: pagination.total,
+    getKey: (item) => item.id,
+    fetchAll: async () => (await fetchAllFiltered()).data,
+  });
+
+  // La búsqueda se aplica con la lupa o Enter. Con líneas marcadas se pide
+  // confirmación, salvo que el texto sea el que ya está aplicado.
+  const handleSearch = () => {
+    const search = searchInput || undefined;
+    const apply = () => {
+      const newFilters: FranchiseProductsFilters = { ...filters, search, page: 1 };
       setFilters(newFilters);
       loadProducts(newFilters);
-    }, 500);
+    };
+    if (search === filters.search) apply();
+    else selection.guard(apply);
   };
 
   const handlePageChange = (page: number) => {
@@ -218,33 +238,18 @@ const FranchiseProducts = () => {
     try {
       setExporting(true);
 
-      let total = pagination.total;
-      let exportSummary = summary;
+      const result = await fetchAllFiltered();
+      const rows = selection.pick(result.data);
 
-      if (!total) {
-        const probe = await fetchFranchiseProducts({
-          ...filters,
-          page: 1,
-          size: 1,
-        });
-        total = probe.pagination.total;
-        exportSummary = probe.summary;
-      }
-
-      if (!total) {
+      if (rows.length === 0) {
         toast({ title: "No hay registros para exportar con los filtros aplicados.", variant: "info" });
         return;
       }
 
-      const result = await fetchFranchiseProducts({
-        ...filters,
-        page: 1,
-        size: total,
-      });
-
       generateFranchiseProductsExcel({
-        rows: result.data,
-        summary: result.summary ?? exportSummary,
+        rows,
+        onlySelected: selection.count > 0,
+        summary: result.summary,
         filters,
         filterLabels: {
           franchisees: selectedFranchiseeNames,
@@ -254,7 +259,7 @@ const FranchiseProducts = () => {
         },
       });
 
-      toast({ title: `${result.data.length} registros exportados correctamente.`, variant: "success" });
+      toast({ title: rows.length === 1 ? "1 registro exportado correctamente." : `${rows.length} registros exportados correctamente.`, variant: "success" });
     } catch (err) {
       console.error("Error exporting franchise products:", err);
       toastError(err, "No se pudo generar el Excel. Inténtalo de nuevo.");
@@ -535,34 +540,29 @@ const FranchiseProducts = () => {
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">
           <div className="flex items-center gap-2">
-            <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <div className="flex gap-2">
               <Input
                 placeholder="Buscar producto o SKU..."
                 value={searchInput}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                className="pl-9"
+                onChange={(e) => setSearchInput(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="w-64"
               />
+              <Button variant="outline" onClick={handleSearch} aria-label="Buscar">
+                <Search className="h-4 w-4" />
+              </Button>
             </div>
             <TooltipIconButton
-              variant="outline"
+              variant={hasActiveFilters ? "default" : "outline"}
               onClick={() => setFilterModalOpen(true)}
-              className={hasActiveFilters ? "border-primary text-primary" : ""}
               icon={<ListFilter className="h-4 w-4" />}
               label="Filtrar"
             />
-            <TooltipIconButton
-              variant="outline"
-              onClick={handleExportExcel}
-              disabled={loading || exporting}
-              icon={
-                exporting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Download className="h-4 w-4" />
-                )
-              }
-              label={exporting ? "Generando..." : "Descargar Excel"}
+            <SelectionExport
+              selection={selection}
+              onExport={handleExportExcel}
+              exporting={exporting}
+              disabled={loading || pagination.total === 0}
             />
           </div>
         </CardHeader>
@@ -570,6 +570,9 @@ const FranchiseProducts = () => {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12">
+                  <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
+                </TableHead>
                 <TableHead>Nombre del producto</TableHead>
                 <TableHead>ID de la orden</TableHead>
                 <TableHead className="text-right">Cantidad</TableHead>
@@ -587,7 +590,7 @@ const FranchiseProducts = () => {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={10} className="py-8 text-center">
+                  <TableCell colSpan={11} className="py-8 text-center">
                     <div className="flex items-center justify-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Cargando productos...
@@ -597,7 +600,7 @@ const FranchiseProducts = () => {
               ) : error ? (
                 <TableRow>
                   <TableCell
-                    colSpan={10}
+                    colSpan={11}
                     className="py-8 text-center text-destructive"
                   >
                     {error}
@@ -606,7 +609,7 @@ const FranchiseProducts = () => {
               ) : products.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={10}
+                    colSpan={11}
                     className="py-8 text-center text-muted-foreground"
                   >
                     No hay productos recibidos por franquicia.
@@ -615,6 +618,13 @@ const FranchiseProducts = () => {
               ) : (
                 products.map((item) => (
                   <TableRow key={item.id}>
+                    <TableCell>
+                      <SelectionCheckbox
+                        selection={selection}
+                        rowKeys={[item.id]}
+                        label={`Seleccionar ${item.productName}, orden ${item.orderId}`}
+                      />
+                    </TableCell>
                     <TableCell className="min-w-[220px] font-medium">
                       {item.productName}
                     </TableCell>
@@ -676,6 +686,7 @@ const FranchiseProducts = () => {
             {products.length > 0 && !loading && !error && (
               <TableFooter>
                 <TableRow>
+                  <TableCell />
                   <TableCell className="font-semibold">
                     Totales (página)
                   </TableCell>
@@ -745,9 +756,11 @@ const FranchiseProducts = () => {
         values={filterValues}
         franchisees={franchiseeFilterOptions}
         onClose={() => setFilterModalOpen(false)}
-        onApply={handleApplyFilters}
-        onClear={handleClearFilters}
+        onApply={(values) => selection.guard(() => handleApplyFilters(values))}
+        onClear={() => selection.guard(handleClearFilters)}
       />
+
+      <DeselectConfirmDialog {...selection.dialogProps} />
     </div>
   );
 };

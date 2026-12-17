@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Loader2, SquarePen, Trash } from "lucide-rea
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { ProcessCatalogItem } from "../../types/processes.types";
 
@@ -11,6 +12,7 @@ interface OperationBlocksTableProps {
   loading: boolean;
   /** Con búsqueda se despliegan todos: que se vea lo encontrado. */
   expandAll: boolean;
+  selection: RowSelection;
   onEdit: (item: ProcessCatalogItem) => void;
   onDelete: (item: ProcessCatalogItem) => void;
 }
@@ -23,7 +25,7 @@ interface Grupo {
   operations: ProcessCatalogItem[];
 }
 
-const COLUMNAS = 6;
+const COLUMNAS = 7;
 const fecha = (value: string) => (value ? formatDateDisplay(value) : "—");
 
 /**
@@ -31,7 +33,7 @@ const fecha = (value: string) => (value ? formatDateDisplay(value) : "—");
  * producto: una fila por bloque, plegada al cargar, y al desplegarla sus
  * operaciones sangradas. Un bloque sin operaciones va completo en la ruta.
  */
-export const OperationBlocksTable = ({ items, loading, expandAll, onEdit, onDelete }: OperationBlocksTableProps) => {
+export const OperationBlocksTable = ({ items, loading, expandAll, selection, onEdit, onDelete }: OperationBlocksTableProps) => {
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
 
   // La página trae los bloques y sus operaciones en orden; una operación cuyo
@@ -96,6 +98,9 @@ export const OperationBlocksTable = ({ items, loading, expandAll, onEdit, onDele
     <Table>
       <TableHeader>
         <TableRow>
+          <TableHead className="w-12">
+            <SelectionCheckbox selection={selection} label="Seleccionar los bloques y operaciones de esta página" />
+          </TableHead>
           <TableHead>Nombre</TableHead>
           <TableHead>Código</TableHead>
           <TableHead>Operaciones</TableHead>
@@ -132,6 +137,14 @@ export const OperationBlocksTable = ({ items, loading, expandAll, onEdit, onDele
                   onClick={() => toggle(grupo.key)}
                 >
                   <TableCell>
+                    {/* Marca el bloque con sus operaciones de esta página. */}
+                    <SelectionCheckbox
+                      selection={selection}
+                      rowKeys={[...(grupo.block ? [grupo.block.id] : []), ...grupo.operations.map((op) => op.id)]}
+                      label={`Seleccionar el bloque ${grupo.name} y sus operaciones`}
+                    />
+                  </TableCell>
+                  <TableCell>
                     <div className="flex items-center gap-2">
                       {abierto ? (
                         <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -156,6 +169,13 @@ export const OperationBlocksTable = ({ items, loading, expandAll, onEdit, onDele
                 {abierto &&
                   grupo.operations.map((op) => (
                     <TableRow key={op.id} className="[&>td]:py-2">
+                      <TableCell>
+                        <SelectionCheckbox
+                          selection={selection}
+                          rowKeys={[op.id]}
+                          label={`Seleccionar la operación ${op.name}`}
+                        />
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2 pl-8">
                           <span className="text-muted-foreground">•</span>
