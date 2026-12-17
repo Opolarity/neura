@@ -1,8 +1,8 @@
 import { SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateTime } from "@/shared/utils/date";
 import { METHOD_LABELS, Punch } from "../../types/attendance.types";
 import { LocationLink } from "../LocationLink";
@@ -13,11 +13,8 @@ interface PunchesTableProps {
   items: Punch[];
   loading: boolean;
   canManage: boolean;
-  /** Marcas seleccionadas para eliminar en bloque (solo con canManage). */
-  selectedIds: Set<number>;
-  onToggleRow: (id: number, checked: boolean) => void;
-  /** Marca o desmarca todas las de esta página. */
-  onToggleAll: (checked: boolean) => void;
+  /** Marcas seleccionadas: para exportar y, con canManage, para eliminar en bloque. */
+  selection: RowSelection;
   onEdit: (punch: Punch) => void;
   onDelete: (punch: Punch) => void;
 }
@@ -42,30 +39,19 @@ export const PunchesTable = ({
   items,
   loading,
   canManage,
-  selectedIds,
-  onToggleRow,
-  onToggleAll,
+  selection,
   onEdit,
   onDelete,
 }: PunchesTableProps) => {
-  const colSpan = canManage ? 9 : 7;
-  const marcadas = items.filter((m) => selectedIds.has(m.id)).length;
-  const todas = items.length > 0 && marcadas === items.length;
+  const colSpan = canManage ? 9 : 8;
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          {canManage && (
-            <TableHead className="w-10">
-              <Checkbox
-                aria-label="Seleccionar las marcas de esta página"
-                disabled={loading || items.length === 0}
-                checked={todas ? true : marcadas > 0 ? "indeterminate" : false}
-                onCheckedChange={(checked) => onToggleAll(checked === true)}
-              />
-            </TableHead>
-          )}
+          <TableHead className="w-12">
+            <SelectionCheckbox selection={selection} label="Seleccionar las marcas de esta página" />
+          </TableHead>
           <TableHead>Foto</TableHead>
           <TableHead>Fecha y hora</TableHead>
           <TableHead>Trabajador</TableHead>
@@ -84,15 +70,13 @@ export const PunchesTable = ({
         ) : (
           items.map((m) => (
             <TableRow key={m.id}>
-              {canManage && (
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Seleccionar la marca de ${m.name} del ${formatDateTime(m.punchedAt)}`}
-                    checked={selectedIds.has(m.id)}
-                    onCheckedChange={(checked) => onToggleRow(m.id, checked === true)}
-                  />
-                </TableCell>
-              )}
+              <TableCell>
+                <SelectionCheckbox
+                  selection={selection}
+                  rowKeys={[m.id]}
+                  label={`Seleccionar la marca de ${m.name} del ${formatDateTime(m.punchedAt)}`}
+                />
+              </TableCell>
               <TableCell>
                 <PhotoThumb path={m.photoPath} title={`${m.name} · ${formatDateTime(m.punchedAt)}`} />
               </TableCell>

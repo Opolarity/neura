@@ -73,6 +73,12 @@ export interface FranchiseProductsExcelData {
     franchisees?: string;
     categories?: string;
   };
+  /**
+   * `rows` son solo las líneas marcadas en la tabla. El bloque de montos no
+   * sale: es de todo lo filtrado y el crédito es de la cuenta, no de una línea.
+   * Los montos de lo marcado quedan en la fila TOTAL.
+   */
+  onlySelected?: boolean;
 }
 
 export function generateFranchiseProductsExcel({
@@ -80,6 +86,7 @@ export function generateFranchiseProductsExcel({
   summary,
   filters,
   filterLabels,
+  onlySelected = false,
 }: FranchiseProductsExcelData): void {
   const filterRows = [
     ["Filtros aplicados"],
@@ -91,6 +98,7 @@ export function generateFranchiseProductsExcel({
     ["Stock en tienda", getStockStatusLabel(filters.stock_status)],
     ["N° de orden", filters.order_id ? `#${filters.order_id}` : "Todas"],
     ["Categoría", filterLabels?.categories || "Todas"],
+    ...(onlySelected ? [["Registros", `Solo los seleccionados (${rows.length})`]] : []),
     [],
   ];
 
@@ -101,7 +109,7 @@ export function generateFranchiseProductsExcel({
   // sistema del franquiciado. El crédito disponible (prendas devueltas que ya
   // estaban pagadas) es global y ya viene restado del "por pagar"; si sobra,
   // el excedente sale como saldo a favor.
-  const summaryRows: SheetCell[][] = [
+  const summaryRows: SheetCell[][] = onlySelected ? [] : [
     ["Montos"],
     ["Total de venta (inicial)", roundMoney(summary.totalSent)],
     ["Dscto. promociones", roundMoney(summary.totalPromoDiscount)],
@@ -178,8 +186,8 @@ export function generateFranchiseProductsExcel({
     ];
   });
 
-  // El export pide todas las páginas de una, así que estos totales son los del
-  // reporte completo y cuadran con el bloque de montos.
+  // Sin selección, el export pide todas las páginas de una: estos totales son
+  // los del reporte completo y cuadran con el bloque de montos.
   const totalRow: SheetCell[] = [
     "TOTAL",
     null,
@@ -225,6 +233,7 @@ export function generateFranchiseProductsExcel({
 
       // Las filas de filtros son todas texto: solo se formatean los montos.
       if (
+        summaryRows.length > 0 &&
         row >= filterRows.length + 1 &&
         row <= filterRows.length + MONEY_SUMMARY_ROWS &&
         col === 1

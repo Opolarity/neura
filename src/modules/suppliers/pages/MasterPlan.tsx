@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { DeselectConfirmDialog } from "@/shared/components/selection-guard";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import MasterPlanHeader from "../components/planning/MasterPlanHeader";
 import { MasterPlanFilterBar } from "../components/planning/MasterPlanFilterBar";
 import { MasterPlanFilterModal } from "../components/planning/MasterPlanFilterModal";
 import { MasterPlanLinesTable } from "../components/planning/MasterPlanLinesTable";
 import { useMasterPlanLines } from "../hooks/useMasterPlanLines";
-import { generateMasterPlanExcel } from "../utils/generateMasterPlanExcel";
 
 /**
  * Plan de producción (pase MC → personalizado, 2026-11-11): la vista macro,
@@ -23,11 +23,6 @@ const MasterPlan = () => {
   const f = plan.filters;
   const hasActiveFilters = Boolean(f.state || f.cutState || f.week !== null || f.dateFrom || f.dateTo);
 
-  const exportar = async () => {
-    const todo = await plan.fetchAll();
-    if (todo) generateMasterPlanExcel(todo);
-  };
-
   return (
     <div className="flex h-full min-h-0 flex-col gap-4">
       <MasterPlanHeader />
@@ -35,17 +30,24 @@ const MasterPlan = () => {
         <CardHeader className="!p-4">
           <MasterPlanFilterBar
             search={f.search}
-            onSearchChange={(search) => plan.setFilters({ ...f, search })}
+            onSearchChange={(search) =>
+              search === f.search
+                ? plan.setFilters({ ...f, search })
+                : plan.selection.guard(() => plan.setFilters({ ...f, search }))
+            }
             onOpen={() => setFilterModalOpen(true)}
             hasActiveFilters={hasActiveFilters}
-            onExport={exportar}
+            selection={plan.selection}
+            onExport={plan.exportToExcel}
             exporting={plan.exporting}
+            exportDisabled={plan.pagination.total === 0}
           />
         </CardHeader>
         <CardContent className="min-h-0 flex-1 overflow-hidden p-0">
           <MasterPlanLinesTable
             plan={plan}
             loading={plan.loading}
+            selection={plan.selection}
             onOpen={(line) => navigate(`/suppliers/production-orders/${line.productionOrderId}`)}
           />
         </CardContent>
@@ -61,9 +63,11 @@ const MasterPlan = () => {
       <MasterPlanFilterModal
         isOpen={filterModalOpen}
         onClose={() => setFilterModalOpen(false)}
-        onApply={plan.setFilters}
+        onApply={(next) => plan.selection.guard(() => plan.setFilters(next))}
         filters={f}
       />
+
+      <DeselectConfirmDialog {...plan.selection.dialogProps} />
     </div>
   );
 };

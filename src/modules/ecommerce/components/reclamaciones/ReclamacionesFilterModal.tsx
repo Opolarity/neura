@@ -53,7 +53,7 @@ const ReclamacionesFilterModal = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
-          <DialogTitle>Filtros</DialogTitle>
+          <DialogTitle>Filtrar reclamaciones</DialogTitle>
         </DialogHeader>
 
         {/* Tope de altura + scroll interno, el mismo patrón que el resto de

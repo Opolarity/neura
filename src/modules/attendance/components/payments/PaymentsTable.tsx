@@ -1,6 +1,7 @@
 import { SquarePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatCurrency } from "@/shared/utils/currency";
 import { KIND_LABELS, PAY_TYPE_LABELS, TimesheetEmployee } from "../../types/attendance.types";
 import { formatMinutes } from "../../utils/format";
@@ -10,6 +11,7 @@ import { Dash, EmptyRow, LoadingRow } from "../TableStates";
 interface PaymentsTableProps {
   items: TimesheetEmployee[];
   loading: boolean;
+  selection: RowSelection;
   /** Abre el pop-up para ver y editar sus pagos y su bolsa de horas. */
   onEdit: (employee: TimesheetEmployee) => void;
 }
@@ -21,13 +23,16 @@ const Minutes = ({ value }: { value: number }) => (value > 0 ? <>{formatMinutes(
  * jornada y las trabajadas en feriado; cuántas fueron a la bolsa), su bolsa de
  * horas y el monto. «Editar» abre su detalle.
  */
-export const PaymentsTable = ({ items, loading, onEdit }: PaymentsTableProps) => {
-  const colSpan = 7;
+export const PaymentsTable = ({ items, loading, selection, onEdit }: PaymentsTableProps) => {
+  const colSpan = 8;
 
   return (
     <Table>
       <TableHeader>
         <TableRow>
+          <TableHead className="w-12">
+            <SelectionCheckbox selection={selection} label="Seleccionar los trabajadores de esta página" />
+          </TableHead>
           <TableHead>Trabajador</TableHead>
           <TableHead>Pago</TableHead>
           <TableHead className="text-right">Horas</TableHead>
@@ -49,6 +54,9 @@ export const PaymentsTable = ({ items, loading, onEdit }: PaymentsTableProps) =>
             const extra = e.overtimePaidMinutes + e.overtimeBankMinutes + e.holidayMinutes;
             return (
               <TableRow key={e.employeeId}>
+                <TableCell>
+                  <SelectionCheckbox selection={selection} rowKeys={[e.employeeId]} label={`Seleccionar a ${e.name}`} />
+                </TableCell>
                 <TableCell>
                   <div className="font-medium">{e.name}</div>
                   <div className="text-xs text-muted-foreground">

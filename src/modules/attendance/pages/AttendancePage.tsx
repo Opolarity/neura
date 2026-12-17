@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { DeselectConfirmDialog } from "@/shared/components/selection-guard";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { formatDateTime } from "@/shared/utils/date";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
@@ -42,33 +43,10 @@ const AttendancePage = () => {
   const [editing, setEditing] = useState<Punch | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [deleting, setDeleting] = useState<Punch | null>(null);
-  // Selección para eliminar en bloque. La tabla pagina en el servidor: al
-  // cambiar de página o de filtros se suelta lo que ya no está a la vista.
-  const [selected, setSelected] = useState<Set<number>>(new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
-
-  useEffect(() => {
-    setSelected((prev) => {
-      const visibles = new Set(p.items.map((m) => m.id));
-      const next = new Set([...prev].filter((id) => visibles.has(id)));
-      return next.size === prev.size ? prev : next;
-    });
-  }, [p.items]);
-
-  const toggleRow = (id: number, checked: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-
-  const toggleAll = (checked: boolean) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      p.items.forEach((m) => (checked ? next.add(m.id) : next.delete(m.id)));
-      return next;
-    });
+  const { selection } = p;
+  /** La selección se conserva al paginar: al eliminar se avisa de las que no se ven. */
+  const noVisibles = [...selection.keys].filter((id) => !selection.pageKeys.includes(id)).length;
 
   useEffect(() => {
     void getPointsApi().then(setPoints).catch(() => undefined);
@@ -87,7 +65,7 @@ const AttendancePage = () => {
       <AttendanceHeader
         canManage={canManage}
         onCreate={() => abrir(null)}
-        selectedCount={selected.size}
+        selectedCount={selection.count}
         onBulkDelete={() => setBulkDeleting(true)}
         saving={p.saving}
       />
@@ -96,13 +74,18 @@ const AttendancePage = () => {
         <CardHeader className="!p-4">
           <AttendanceFilterBar
             search={p.filters.search}
-            onSearch={(search) => p.changeFilters({ search })}
+            onSearch={(search) =>
+              search === p.filters.search
+                ? p.changeFilters({ search })
+                : selection.guard(() => p.changeFilters({ search }))
+            }
             placeholder="Buscar por nombre, código o DNI..."
             onOpenFilters={() => {
               setDraftPointId(p.filters.pointId);
               setFilterOpen(true);
             }}
             hasActiveFilters={activos > 0}
+            selection={selection}
             onExport={() => void p.exportar()}
             exporting={p.exporting}
             exportDisabled={p.pagination.total === 0}
@@ -114,9 +97,7 @@ const AttendancePage = () => {
             items={p.items}
             loading={p.loading}
             canManage={canManage}
-            selectedIds={selected}
-            onToggleRow={toggleRow}
-            onToggleAll={toggleAll}
+            selection={selection}
             onEdit={abrir}
             onDelete={setDeleting}
           />
@@ -137,7 +118,9 @@ const AttendancePage = () => {
         maxRangeDays={92}
         activeCount={activos}
         onClearExtra={() => setDraftPointId(null)}
-        onApply={(r) => p.changeFilters({ dateFrom: r.dateFrom, dateTo: r.dateTo, pointId: draftPointId })}
+        onApply={(r) =>
+          selection.guard(() => p.changeFilters({ dateFrom: r.dateFrom, dateTo: r.dateTo, pointId: draftPointId }))
+        }
       >
         <div className="space-y-2">
           <Label htmlFor="punches-point">Lugar</Label>
@@ -171,21 +154,24 @@ const AttendancePage = () => {
         />
       )}
 
+      <DeselectConfirmDialog {...selection.dialogProps} />
+
       <AlertDialog open={bulkDeleting} onOpenChange={(open) => !open && setBulkDeleting(false)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar {selected.size === 1 ? "1 marca" : `${selected.size} marcas`}?</AlertDialogTitle>
-            <AlertDialogDescription>Queda registrado en la auditoría.</AlertDialogDescription>
+            <AlertDialogTitle>¿Eliminar {selection.count === 1 ? "1 marca" : `${selection.count} marcas`}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {noVisibles > 0 &&
+                `Incluye ${noVisibles === 1 ? "1 que no se ve" : `${noVisibles} que no se ven`} en esta página. `}
+              Queda registrado en la auditoría.
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={p.saving}>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               disabled={p.saving}
               onClick={() => {
-                void p.removeMany([...selected]).then((ok) => {
-                  if (ok) setSelected(new Set());
-                  setBulkDeleting(false);
-                });
+                void p.removeMany([...selection.keys].map(Number)).then(() => setBulkDeleting(false));
               }}
             >
               Eliminar

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "@/shared/hooks/use-toast";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
+import { useRowSelection } from "@/shared/components/selection-guard";
 import { deletePunchApi, deletePunchesApi, getPunchesApi, savePunchApi } from "../services/attendance.service";
 import { Punch, PunchFilters, PunchPayload } from "../types/attendance.types";
 import { generatePunchesExcel } from "../utils/generatePunchesExcel";
@@ -49,6 +50,29 @@ export const useAttendancePunches = () => {
     setPagination((p) => ({ ...p, p_page: 1 }));
   };
 
+  /** Todas las marcas de los filtros aplicados, no solo las de esta página. */
+  const fetchAllFiltered = async (): Promise<Punch[]> => {
+    const all: Punch[] = [];
+    let total = 0;
+    let page = 1;
+    do {
+      const res = await getPunchesApi(filters, page, EXPORT_PAGE_SIZE);
+      total = res.total;
+      all.push(...res.items);
+      if (res.items.length === 0) break;
+      page += 1;
+    } while (all.length < total);
+    return all;
+  };
+
+  // La misma selección sirve para exportar y para eliminar en bloque.
+  const selection = useRowSelection<Punch>({
+    pageKeys: items.map((m) => m.id),
+    total: pagination.total,
+    getKey: (m) => m.id,
+    fetchAll: fetchAllFiltered,
+  });
+
   const save = async (payload: PunchPayload): Promise<boolean> => {
     setSaving(true);
     try {
@@ -69,6 +93,7 @@ export const useAttendancePunches = () => {
     try {
       await deletePunchApi(punch.id);
       toast({ title: "Marca eliminada" });
+      selection.toggle([punch.id], false);
       await load();
       return true;
     } catch (error) {
@@ -85,6 +110,7 @@ export const useAttendancePunches = () => {
     try {
       const count = await deletePunchesApi(ids);
       toast({ title: count === 1 ? "1 marca eliminada" : `${count} marcas eliminadas` });
+      selection.clear();
       await load();
       return true;
     } catch (error) {
@@ -95,26 +121,17 @@ export const useAttendancePunches = () => {
     }
   };
 
-  /** Excel con todas las marcas de los filtros aplicados, no solo esta página. */
+  /** Excel con las marcas seleccionadas o, sin ninguna, con todas las de los filtros aplicados. */
   const exportar = async () => {
     setExporting(true);
     try {
-      const all: Punch[] = [];
-      let total = 0;
-      let page = 1;
-      do {
-        const res = await getPunchesApi(filters, page, EXPORT_PAGE_SIZE);
-        total = res.total;
-        all.push(...res.items);
-        if (res.items.length === 0) break;
-        page += 1;
-      } while (all.length < total);
+      const rows = selection.pick(await fetchAllFiltered());
 
-      if (all.length === 0) {
+      if (rows.length === 0) {
         toast({ title: "No hay marcas para descargar", description: "Ajusta los filtros e inténtalo de nuevo." });
         return;
       }
-      generatePunchesExcel(all, filters);
+      generatePunchesExcel(rows, filters);
     } catch (error) {
       toast({ title: "No se pudo descargar las marcas", description: errorText(error), variant: "destructive" });
     } finally {
@@ -133,6 +150,7 @@ export const useAttendancePunches = () => {
     saving,
     exporting,
     exportar,
+    selection,
     save,
     remove,
     removeMany,

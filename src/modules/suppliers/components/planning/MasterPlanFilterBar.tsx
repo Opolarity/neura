@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Download, ListFilter, Loader2, Search } from "lucide-react";
+import { ListFilter, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SelectionExport, type RowSelection } from "@/shared/components/selection-guard";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 import { Input } from "@/components/ui/input";
 
@@ -9,22 +10,26 @@ interface MasterPlanFilterBarProps {
   onSearchChange: (text: string) => void;
   onOpen: () => void;
   hasActiveFilters: boolean;
+  selection: RowSelection;
   onExport: () => void;
   exporting: boolean;
+  exportDisabled: boolean;
 }
 
 /**
  * La barra del Plan de producción, como la del resto del ERP: la búsqueda (OP, O/C,
  * modelo o color) y «Filtrar», que abre el modal con lo demás. A la derecha,
- * el Excel de todo lo filtrado.
+ * el Excel de lo marcado o de todo lo filtrado.
  */
 export const MasterPlanFilterBar = ({
   search,
   onSearchChange,
   onOpen,
   hasActiveFilters,
+  selection,
   onExport,
   exporting,
+  exportDisabled,
 }: MasterPlanFilterBarProps) => {
   const [inputValue, setInputValue] = useState(search);
 
@@ -57,14 +62,7 @@ export const MasterPlanFilterBar = ({
         label="Filtrar"
       />
 
-      <span className="flex-1" />
-      <TooltipIconButton
-        variant="outline"
-        onClick={onExport}
-        disabled={exporting}
-        icon={exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-        label="Descargar Excel"
-      />
+      <SelectionExport selection={selection} onExport={onExport} exporting={exporting} disabled={exportDisabled} />
     </div>
   );
 };

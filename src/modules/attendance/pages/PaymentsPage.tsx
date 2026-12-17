@@ -11,6 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
+import { DeselectConfirmDialog, useRowSelection } from "@/shared/components/selection-guard";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { toast } from "@/shared/hooks/use-toast";
 import { getTodayDate } from "@/shared/utils/date";
@@ -66,6 +67,13 @@ const PaymentsPage = () => {
     [t.data, filters.payType, filters.onlyBank],
   );
   const page = useClientPagination(employees);
+  const selection = useRowSelection<TimesheetEmployee>({
+    pageKeys: page.pageItems.map((e) => e.employeeId),
+    total: employees.length,
+    getKey: (e) => e.employeeId,
+    fetchAll: async () => employees,
+    availableKeys: employees.map((e) => e.employeeId),
+  });
   const detail = useMemo(
     () => (detailId === null ? null : t.data?.employees.find((e) => e.employeeId === detailId) ?? null),
     [t.data, detailId],
@@ -105,15 +113,18 @@ const PaymentsPage = () => {
         <CardHeader className="!p-4">
           <PaymentsFilterBar
             search={search}
-            onSearchChange={setSearch}
+            onSearchChange={(value) =>
+              value === search ? setSearch(value) : selection.guard(() => setSearch(value))
+            }
             onOpenFilters={() => setFiltersOpen(true)}
             hasActiveFilters={!sameFilters(filters, defaults)}
-            onExport={() => exportar(employees)}
+            selection={selection}
+            onExport={() => exportar(selection.pick(employees))}
             exportDisabled={employees.length === 0}
           />
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <PaymentsTable items={page.pageItems} loading={t.loading} onEdit={(e) => setDetailId(e.employeeId)} />
+          <PaymentsTable items={page.pageItems} loading={t.loading} selection={selection} onEdit={(e) => setDetailId(e.employeeId)} />
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar pagination={page.pagination} onPageChange={page.onPageChange} onPageSizeChange={page.onPageSizeChange} />
@@ -125,8 +136,10 @@ const PaymentsPage = () => {
         onClose={() => setFiltersOpen(false)}
         filters={filters}
         defaults={defaults}
-        onApply={setFilters}
+        onApply={(next) => selection.guard(() => setFilters(next))}
       />
+
+      <DeselectConfirmDialog {...selection.dialogProps} />
 
       <PaymentDetailDialog
         detail={detail}
