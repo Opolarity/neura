@@ -512,16 +512,19 @@ export function SectionTable({
                               )}
                             </Link>
                           </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={trabajando}
-                            title={`Duplicar "${item.title}"`}
-                            aria-label={`Duplicar "${item.title}"`}
-                            onClick={() => setDuplicando(item)}
-                          >
-                            <Copy className="h-4 w-4" />
-                          </Button>
+                          {/* Los bloques los agrega y los quita el sistema: no se duplican. */}
+                          {!isBlock && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={trabajando}
+                              title={`Duplicar "${item.title}"`}
+                              aria-label={`Duplicar "${item.title}"`}
+                              onClick={() => setDuplicando(item)}
+                            >
+                              <Copy className="h-4 w-4" />
+                            </Button>
+                          )}
                           </ComponentPermission>
 
                           <ComponentPermission codeIn={["ecommerce_editor.publish"]}>

@@ -220,14 +220,13 @@ export function NewModalDialog({
 
 /** Como se nombra cada tipo en el dialogo de duplicar. */
 function nombreDeTipo(type: VisualEditListItem["type"]): string {
-  if (type === "block") return "bloque"
   if (type === "modal") return "modal"
   return "página"
 }
 
 /**
- * Duplicar una fila. Pide nombre y slug porque el slug no se puede cambiar
- * despues, y en una pagina es su URL.
+ * Duplicar una pagina o un modal. Pide nombre y slug porque el slug no se
+ * puede cambiar despues, y en una pagina es su URL.
  */
 export function DuplicateDialog({
   item,
@@ -297,8 +296,6 @@ export function DuplicateDialog({
           <DialogDescription>
             Se copia solo el contenido. La copia queda como borrador y no se ve
             en el sitio hasta que se publique.
-            {origen?.type === "block" &&
-              " La tienda seguirá usando el bloque original."}
           </DialogDescription>
         </DialogHeader>
         <form
