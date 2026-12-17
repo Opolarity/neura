@@ -2,7 +2,11 @@ import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
 
-const TOAST_LIMIT = 5;
+// Un aviso a la vez: el nuevo reemplaza al anterior (neura-styles, «Avisos»).
+const TOAST_LIMIT = 1;
+// Cuánto queda en pantalla si quien lo lanza no pide otra cosa: lo que salió
+// bien se lee de un vistazo; un error o una advertencia piden más tiempo.
+const TOAST_DURATION = { destructive: 6000, warning: 5000, default: 3000 } as const;
 // Margen para que corra la animación de salida antes de sacarlo del estado.
 const TOAST_REMOVE_DELAY = 1000;
 
@@ -137,6 +141,11 @@ type Toast = Omit<ToasterToast, "id">;
 
 function toast({ ...props }: Toast) {
   const id = genId();
+  // Sin variante es una confirmación: verde. Ningún aviso sale en blanco.
+  const variant = props.variant ?? "success";
+  const duration =
+    props.duration ??
+    (variant === "destructive" || variant === "warning" ? TOAST_DURATION[variant] : TOAST_DURATION.default);
 
   const update = (props: ToasterToast) =>
     dispatch({
@@ -149,6 +158,8 @@ function toast({ ...props }: Toast) {
     type: "ADD_TOAST",
     toast: {
       ...props,
+      variant,
+      duration,
       id,
       open: true,
       onOpenChange: (open) => {

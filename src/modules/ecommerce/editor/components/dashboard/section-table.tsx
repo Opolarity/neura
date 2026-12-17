@@ -2,7 +2,7 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { ComponentPermission } from "@/shared/components/component-permission"
 import { editorPagePath } from "@/modules/ecommerce/editor/lib/editor-channel"
-import { toast } from "sonner"
+import { toast } from "@/modules/ecommerce/editor/utils/toast"
 import {
   AlertTriangle,
   CalendarClock,

@@ -102,7 +102,7 @@ export const useMyAttendance = (active = true) => {
       if (!res.ok) {
         toast({ title: "No se registró la marca", description: res.message ?? undefined, variant: "destructive" });
       } else if (res.duplicate) {
-        toast({ title: "Esa marca ya estaba", description: duplicateMessage(res, formatTime) ?? undefined });
+        toast({ variant: "info", title: "Esa marca ya estaba", description: duplicateMessage(res, formatTime) ?? undefined });
       } else {
         toast({
           title: `${res.punchType === "OUT" ? "Salida" : "Entrada"} registrada`,
