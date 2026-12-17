@@ -128,7 +128,7 @@ export const useAttendancePunches = () => {
       const rows = selection.pick(await fetchAllFiltered());
 
       if (rows.length === 0) {
-        toast({ title: "No hay marcas para descargar", description: "Ajusta los filtros e inténtalo de nuevo." });
+        toast({ variant: "info", title: "No hay marcas para descargar", description: "Ajusta los filtros e inténtalo de nuevo." });
         return;
       }
       generatePunchesExcel(rows, filters);

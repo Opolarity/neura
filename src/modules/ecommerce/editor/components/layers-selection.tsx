@@ -20,7 +20,7 @@ import {
     type ReactNode,
 } from "react"
 import { useEditor } from "@craftjs/core"
-import { toast } from "sonner"
+import { toast } from "@/modules/ecommerce/editor/utils/toast"
 import { isTypingTarget } from "./canvas-viewport"
 import {
     copyNodesToClipboard,

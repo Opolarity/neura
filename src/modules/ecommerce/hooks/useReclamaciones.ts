@@ -86,7 +86,7 @@ export const useReclamaciones = () => {
     try {
       const rows = selection.pick(await fetchAllFiltered());
       if (rows.length === 0) {
-        toast({
+        toast({ variant: "info",
           title: "No hay reclamaciones para exportar",
           description: "Ajusta los filtros e inténtalo de nuevo.",
         });
