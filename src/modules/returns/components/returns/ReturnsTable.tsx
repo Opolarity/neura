@@ -7,6 +7,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { TableLoadingArea } from '@/shared/components/table-loading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Loader2, SquarePen } from 'lucide-react';
@@ -62,100 +63,102 @@ export const ReturnsTable = ({ returns, loading, formatDate, formatCurrency, sea
                 <ReturnsFilterBar search={search} onSearchChange={onSearchChange} />
             </CardHeader>
             <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>ID</TableHead>
-                            <TableHead>Pedido</TableHead>
-                            <TableHead>Cliente</TableHead>
-                            <TableHead>Tipo</TableHead>
-                            <TableHead>Estado</TableHead>
-                            <TableHead>Reembolso</TableHead>
-                            <TableHead>Total de orden</TableHead>
-                            <TableHead>Fecha</TableHead>
-                            <TableHead>Usuario</TableHead>
-                            {/* Se envuelve el th entero y no su texto: una celda vacía
-                                sigue ocupando su ancho y deja un hueco muerto. */}
-                            <ComponentPermission codeIn={ACTION_CODES}>
-                                <TableHead className="text-right">Acciones</TableHead>
-                            </ComponentPermission>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {loading && returns.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                    <div className="flex items-center justify-center gap-2">
-                                        <Loader2 className="w-4 h-4 animate-spin" />
-                                        Cargando cambios y devoluciones...
-                                    </div>
-                                </TableCell>
-                            </TableRow>
-                        ) : returns.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
-                                    No se encontraron cambios ni devoluciones
-                                </TableCell>
-                            </TableRow>
-                        ) : returns.map((returnItem) => (
-                            <TableRow key={returnItem.id}>
-                                <TableCell className="font-medium">
-                                    <div className="flex flex-col gap-1">
-                                        <span>#{returnItem.id}</span>
-                                        {/* Devolución del franquiciado: llega por la API y
-                                            se identifica por su code en los dos ERP. */}
-                                        {returnItem.code && (
-                                            <Badge variant="secondary" className="w-fit whitespace-nowrap">
-                                                Franquiciado · {returnItem.code}
-                                            </Badge>
-                                        )}
-                                    </div>
-                                </TableCell>
-                                <TableCell>#{returnItem.order_id}</TableCell>
-                                <TableCell>{returnItem.customer_document_number?.trim() || '-'}</TableCell>
-                                <TableCell>
-                                    <Badge variant="outline">
-                                        {returnItem.types?.name || 'N/A'}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell>
-                                    <Badge className={returnItem.status?.code ? getSituationClassName(returnItem.status.code) : "bg-muted text-muted-foreground"}>
-                                        {returnItem.situations?.name || 'N/A'}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell>
-                                    <span className={returnItem.total_refund_amount < 0 ? 'text-destructive font-medium' : returnItem.total_refund_amount > 0 ? 'text-success font-medium' : ''}>
-                                        {formatCurrency(returnItem.total_refund_amount)}
-                                    </span>
-                                </TableCell>
-                                <TableCell>
-                                    {formatCurrency(returnItem.total_exchange_difference)}
-                                </TableCell>
-                                <TableCell>{formatDate(returnItem.created_at)}</TableCell>
-                                <TableCell>
-                                    {returnItem.customer_name} {returnItem.customer_lastname}
-                                </TableCell>
-                                <ComponentPermission codeIn={ACTION_CODES}>
-                                    <TableCell className="text-right">
-                                        <div className="flex justify-end gap-2">
-                                            {/* El botón lleva a /returns/edit/:id, ya protegida
-                                                con returns.edit: se reutiliza ese code. */}
-                                            <ComponentPermission codeIn={["returns.edit"]}>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => navigate(`/returns/edit/${returnItem.id}`)}
-                                                >
-                                                    <SquarePen className="w-4 h-4" />
-                                                </Button>
-                                            </ComponentPermission>
-                                        </div>
-                                    </TableCell>
-                                </ComponentPermission>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+                <TableLoadingArea loading={loading} rowCount={returns.length} className="h-full">
+                  <Table>
+                      <TableHeader>
+                          <TableRow>
+                              <TableHead>ID</TableHead>
+                              <TableHead>Pedido</TableHead>
+                              <TableHead>Cliente</TableHead>
+                              <TableHead>Tipo</TableHead>
+                              <TableHead>Estado</TableHead>
+                              <TableHead>Reembolso</TableHead>
+                              <TableHead>Total de orden</TableHead>
+                              <TableHead>Fecha</TableHead>
+                              <TableHead>Usuario</TableHead>
+                              {/* Se envuelve el th entero y no su texto: una celda vacía
+                                  sigue ocupando su ancho y deja un hueco muerto. */}
+                              <ComponentPermission codeIn={ACTION_CODES}>
+                                  <TableHead className="text-right">Acciones</TableHead>
+                              </ComponentPermission>
+                          </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                          {loading && returns.length === 0 ? (
+                              <TableRow>
+                                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                                      <div className="flex items-center justify-center gap-2">
+                                          <Loader2 className="w-4 h-4 animate-spin" />
+                                          Cargando cambios y devoluciones...
+                                      </div>
+                                  </TableCell>
+                              </TableRow>
+                          ) : returns.length === 0 ? (
+                              <TableRow>
+                                  <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
+                                      No se encontraron cambios ni devoluciones
+                                  </TableCell>
+                              </TableRow>
+                          ) : returns.map((returnItem) => (
+                              <TableRow key={returnItem.id}>
+                                  <TableCell className="font-medium">
+                                      <div className="flex flex-col gap-1">
+                                          <span>#{returnItem.id}</span>
+                                          {/* Devolución del franquiciado: llega por la API y
+                                              se identifica por su code en los dos ERP. */}
+                                          {returnItem.code && (
+                                              <Badge variant="secondary" className="w-fit whitespace-nowrap">
+                                                  Franquiciado · {returnItem.code}
+                                              </Badge>
+                                          )}
+                                      </div>
+                                  </TableCell>
+                                  <TableCell>#{returnItem.order_id}</TableCell>
+                                  <TableCell>{returnItem.customer_document_number?.trim() || '-'}</TableCell>
+                                  <TableCell>
+                                      <Badge variant="outline">
+                                          {returnItem.types?.name || 'N/A'}
+                                      </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                      <Badge className={returnItem.status?.code ? getSituationClassName(returnItem.status.code) : "bg-muted text-muted-foreground"}>
+                                          {returnItem.situations?.name || 'N/A'}
+                                      </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                      <span className={returnItem.total_refund_amount < 0 ? 'text-destructive font-medium' : returnItem.total_refund_amount > 0 ? 'text-success font-medium' : ''}>
+                                          {formatCurrency(returnItem.total_refund_amount)}
+                                      </span>
+                                  </TableCell>
+                                  <TableCell>
+                                      {formatCurrency(returnItem.total_exchange_difference)}
+                                  </TableCell>
+                                  <TableCell>{formatDate(returnItem.created_at)}</TableCell>
+                                  <TableCell>
+                                      {returnItem.customer_name} {returnItem.customer_lastname}
+                                  </TableCell>
+                                  <ComponentPermission codeIn={ACTION_CODES}>
+                                      <TableCell className="text-right">
+                                          <div className="flex justify-end gap-2">
+                                              {/* El botón lleva a /returns/edit/:id, ya protegida
+                                                  con returns.edit: se reutiliza ese code. */}
+                                              <ComponentPermission codeIn={["returns.edit"]}>
+                                                  <Button
+                                                      variant="outline"
+                                                      size="sm"
+                                                      onClick={() => navigate(`/returns/edit/${returnItem.id}`)}
+                                                  >
+                                                      <SquarePen className="w-4 h-4" />
+                                                  </Button>
+                                              </ComponentPermission>
+                                          </div>
+                                      </TableCell>
+                                  </ComponentPermission>
+                              </TableRow>
+                          ))}
+                      </TableBody>
+                  </Table>
+                </TableLoadingArea>
             </CardContent>
             <CardFooter className="!p-0">
                 <PaginationBar

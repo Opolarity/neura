@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Edit, Loader2, Trash } from "lucide-react";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import type { CustomerLevel } from "@/modules/customers/types/customerLevels.types";
@@ -26,7 +27,7 @@ interface CustomerLevelsTableProps {
 
 export default function CustomerLevelsTable({ levels, isLoading, error, onEdit, onDelete }: CustomerLevelsTableProps) {
   const renderBody = () => {
-    if (isLoading) {
+    if (isLoading && levels.length === 0) {
       return (
         <TableRow>
           <TableCell colSpan={5} className="text-center py-8">
@@ -97,19 +98,21 @@ export default function CustomerLevelsTable({ levels, isLoading, error, onEdit, 
   };
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-16">Orden</TableHead>
-          <TableHead>Nombre</TableHead>
-          <TableHead>Rango de puntos</TableHead>
-          <TableHead>Estado</TableHead>
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead>Acciones</TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-      <TableBody>{renderBody()}</TableBody>
-    </Table>
+    <TableLoadingArea loading={isLoading} rowCount={levels.length} className="h-full">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-16">Orden</TableHead>
+            <TableHead>Nombre</TableHead>
+            <TableHead>Rango de puntos</TableHead>
+            <TableHead>Estado</TableHead>
+            <ComponentPermission codeIn={ACTION_CODES}>
+              <TableHead>Acciones</TableHead>
+            </ComponentPermission>
+          </TableRow>
+        </TableHeader>
+        <TableBody>{renderBody()}</TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 }

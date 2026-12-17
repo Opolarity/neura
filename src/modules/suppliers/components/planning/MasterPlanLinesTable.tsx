@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateDisplay } from "@/shared/utils/date";
 import {
@@ -197,144 +198,146 @@ export const MasterPlanLinesTable = ({ plan, loading, selection, onOpen }: Maste
   return (
     // Alto fijo con scroll interno: las filas son altas y sin tope empujaban
     // la paginación fuera de la pantalla.
-    <Table className="min-w-max" containerClassName="max-h-[60vh]">
-      <TableHeader>
-        <TableRow>
-          <TableHead rowSpan={2} className="w-12">
-            <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
-          </TableHead>
-          <TableHead rowSpan={2} className="whitespace-nowrap">Fch. doc.</TableHead>
-          {/* El encabezado fijo conserva su fondo: va sobre las filas al desplazar. */}
-          <TableHead rowSpan={2} className="sticky left-0 z-20 bg-background">OP</TableHead>
-          <TableHead rowSpan={2}>O/C</TableHead>
-          <TableHead rowSpan={2}>Modelo</TableHead>
-          <TableHead rowSpan={2}>Color</TableHead>
-          {tallas.map((t) => (
-            <TableHead rowSpan={2} key={sizeKey(t.size)} className="text-right">
-              {sizeKey(t.size)}
+    <TableLoadingArea loading={loading} rowCount={plan.data.length} className="h-full">
+      <Table className="min-w-max" containerClassName="max-h-[60vh]">
+        <TableHeader>
+          <TableRow>
+            <TableHead rowSpan={2} className="w-12">
+              <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
             </TableHead>
-          ))}
-          <TableHead rowSpan={2} className="whitespace-nowrap text-right">Cant. prog.</TableHead>
-          {/* Corte, Costura y Acabado, como en la planilla. */}
-          {BLOQUES.map((bloque) => (
-            <TableHead
-              key={bloque.key}
-              colSpan={bloque.cols.length}
-              className="h-10 border-l text-center"
-            >
-              {bloque.title}
-            </TableHead>
-          ))}
-          <TableHead rowSpan={2}>Otros</TableHead>
-          <TableHead rowSpan={2}>Estado</TableHead>
-          <TableHead rowSpan={2} className="w-16">Acciones</TableHead>
-        </TableRow>
-        {/* La segunda fila queda fija debajo de la primera (h-10). */}
-        <TableRow>
-          {BLOQUES.flatMap((bloque) =>
-            bloque.cols.map((c, i) => (
-              <TableHead
-                key={`${bloque.key}-${c.col}`}
-                className={`top-10 whitespace-nowrap ${i === 0 ? "border-l" : ""} ${
-                  c.col === "cantidad" || c.col === "porcentaje" || c.col === "avance" ? "text-right" : ""
-                }`}
-              >
-                {c.label}
+            <TableHead rowSpan={2} className="whitespace-nowrap">Fch. doc.</TableHead>
+            {/* El encabezado fijo conserva su fondo: va sobre las filas al desplazar. */}
+            <TableHead rowSpan={2} className="sticky left-0 z-20 bg-background">OP</TableHead>
+            <TableHead rowSpan={2}>O/C</TableHead>
+            <TableHead rowSpan={2}>Modelo</TableHead>
+            <TableHead rowSpan={2}>Color</TableHead>
+            {tallas.map((t) => (
+              <TableHead rowSpan={2} key={sizeKey(t.size)} className="text-right">
+                {sizeKey(t.size)}
               </TableHead>
-            ))
+            ))}
+            <TableHead rowSpan={2} className="whitespace-nowrap text-right">Cant. prog.</TableHead>
+            {/* Corte, Costura y Acabado, como en la planilla. */}
+            {BLOQUES.map((bloque) => (
+              <TableHead
+                key={bloque.key}
+                colSpan={bloque.cols.length}
+                className="h-10 border-l text-center"
+              >
+                {bloque.title}
+              </TableHead>
+            ))}
+            <TableHead rowSpan={2}>Otros</TableHead>
+            <TableHead rowSpan={2}>Estado</TableHead>
+            <TableHead rowSpan={2} className="w-16">Acciones</TableHead>
+          </TableRow>
+          {/* La segunda fila queda fija debajo de la primera (h-10). */}
+          <TableRow>
+            {BLOQUES.flatMap((bloque) =>
+              bloque.cols.map((c, i) => (
+                <TableHead
+                  key={`${bloque.key}-${c.col}`}
+                  className={`top-10 whitespace-nowrap ${i === 0 ? "border-l" : ""} ${
+                    c.col === "cantidad" || c.col === "porcentaje" || c.col === "avance" ? "text-right" : ""
+                  }`}
+                >
+                  {c.label}
+                </TableHead>
+              ))
+            )}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {loading && plan.data.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={colSpan} className="py-8 text-center">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Cargando el plan...
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : plan.data.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={colSpan} className="text-muted-foreground p-10 text-center">
+                No hay líneas con estos filtros
+              </TableCell>
+            </TableRow>
+          ) : (
+            plan.data.map((line) => {
+              const estado = MASTER_PLAN_STATES[line.state];
+              const otros = line.processes.filter((p) => !procesos.some((e) => e.processGroupId === p.processGroupId));
+              return (
+                <TableRow key={masterPlanLineKey(line)}>
+                  <TableCell>
+                    <SelectionCheckbox
+                      selection={selection}
+                      rowKeys={[masterPlanLineKey(line)]}
+                      label={`Seleccionar ${[line.productionOrderCode, line.cutCode, line.model, line.color].filter(Boolean).join(" ")}`}
+                    />
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{fecha(line.issueDate)}</TableCell>
+                  <TableCell className={`${sticky} whitespace-nowrap font-medium tabular-nums`}>
+                    {line.productionOrderCode ?? "—"}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap tabular-nums">{line.cutCode ?? "—"}</TableCell>
+                  <TableCell className="whitespace-nowrap font-medium" title={line.modelTitle ?? undefined}>
+                    {line.model}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{line.color ?? "—"}</TableCell>
+                  {tallas.map((t) => {
+                    const q = line.sizes.find((s) => sizeKey(s.size) === sizeKey(t.size))?.quantity ?? 0;
+                    return (
+                      <TableCell key={sizeKey(t.size)} className="text-right tabular-nums">
+                        {q > 0 ? fmt(q) : <span className="text-muted-foreground">0</span>}
+                      </TableCell>
+                    );
+                  })}
+                  <TableCell className="text-right font-semibold tabular-nums">{fmt(line.quantity)}</TableCell>
+                  {BLOQUES.map((bloque) => (
+                    <StageCells
+                      key={bloque.key}
+                      stageKey={bloque.key}
+                      stage={line.stages[bloque.key]}
+                      cols={bloque.cols.map((c) => c.col)}
+                    />
+                  ))}
+                  <TableCell>
+                    {otros.length === 0 ? (
+                      <span className="text-muted-foreground">—</span>
+                    ) : (
+                      <div className="flex gap-3">
+                        {otros.map((o) => (
+                          <div key={`${o.processGroupId}-${o.name}`} className="flex flex-col gap-0.5">
+                            <span className="text-muted-foreground whitespace-nowrap text-[11px]">{o.name}</span>
+                            <ProcessCell process={o} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant={estado.variant} className="whitespace-nowrap">
+                      {line.lateDays > 0 ? `${estado.label} · ${line.lateDays} d` : estado.label}
+                    </Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onOpen(line)}
+                      title="Ver la orden de producción"
+                      aria-label={`Ver la orden ${line.productionOrderCode ?? ""}`}
+                    >
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              );
+            })
           )}
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {loading && plan.data.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={colSpan} className="py-8 text-center">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando el plan...
-              </div>
-            </TableCell>
-          </TableRow>
-        ) : plan.data.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={colSpan} className="text-muted-foreground p-10 text-center">
-              No hay líneas con estos filtros
-            </TableCell>
-          </TableRow>
-        ) : (
-          plan.data.map((line) => {
-            const estado = MASTER_PLAN_STATES[line.state];
-            const otros = line.processes.filter((p) => !procesos.some((e) => e.processGroupId === p.processGroupId));
-            return (
-              <TableRow key={masterPlanLineKey(line)}>
-                <TableCell>
-                  <SelectionCheckbox
-                    selection={selection}
-                    rowKeys={[masterPlanLineKey(line)]}
-                    label={`Seleccionar ${[line.productionOrderCode, line.cutCode, line.model, line.color].filter(Boolean).join(" ")}`}
-                  />
-                </TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums">{fecha(line.issueDate)}</TableCell>
-                <TableCell className={`${sticky} whitespace-nowrap font-medium tabular-nums`}>
-                  {line.productionOrderCode ?? "—"}
-                </TableCell>
-                <TableCell className="whitespace-nowrap tabular-nums">{line.cutCode ?? "—"}</TableCell>
-                <TableCell className="whitespace-nowrap font-medium" title={line.modelTitle ?? undefined}>
-                  {line.model}
-                </TableCell>
-                <TableCell className="whitespace-nowrap">{line.color ?? "—"}</TableCell>
-                {tallas.map((t) => {
-                  const q = line.sizes.find((s) => sizeKey(s.size) === sizeKey(t.size))?.quantity ?? 0;
-                  return (
-                    <TableCell key={sizeKey(t.size)} className="text-right tabular-nums">
-                      {q > 0 ? fmt(q) : <span className="text-muted-foreground">0</span>}
-                    </TableCell>
-                  );
-                })}
-                <TableCell className="text-right font-semibold tabular-nums">{fmt(line.quantity)}</TableCell>
-                {BLOQUES.map((bloque) => (
-                  <StageCells
-                    key={bloque.key}
-                    stageKey={bloque.key}
-                    stage={line.stages[bloque.key]}
-                    cols={bloque.cols.map((c) => c.col)}
-                  />
-                ))}
-                <TableCell>
-                  {otros.length === 0 ? (
-                    <span className="text-muted-foreground">—</span>
-                  ) : (
-                    <div className="flex gap-3">
-                      {otros.map((o) => (
-                        <div key={`${o.processGroupId}-${o.name}`} className="flex flex-col gap-0.5">
-                          <span className="text-muted-foreground whitespace-nowrap text-[11px]">{o.name}</span>
-                          <ProcessCell process={o} />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Badge variant={estado.variant} className="whitespace-nowrap">
-                    {line.lateDays > 0 ? `${estado.label} · ${line.lateDays} d` : estado.label}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onOpen(line)}
-                    title="Ver la orden de producción"
-                    aria-label={`Ver la orden ${line.productionOrderCode ?? ""}`}
-                  >
-                    <Eye className="h-4 w-4" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            );
-          })
-        )}
-      </TableBody>
-    </Table>
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };

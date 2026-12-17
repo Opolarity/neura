@@ -51,6 +51,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import { toastError } from "@/shared/utils/toastError";
@@ -567,156 +568,158 @@ const FranchiseProducts = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12">
-                  <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
-                </TableHead>
-                <TableHead>Nombre del producto</TableHead>
-                <TableHead>ID de la orden</TableHead>
-                <TableHead className="text-right">Cantidad</TableHead>
-                <TableHead className="text-right">Cantidad vendida</TableHead>
-                <TableHead className="text-right">Dscto. promo</TableHead>
-                <TableHead className="text-right">Monto vendido</TableHead>
-                <TableHead className="text-right">Total pagado</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-                <TableHead>Franquiciado</TableHead>
-                <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
-                  <TableHead>Acciones</TableHead>
-                </ComponentPermission>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+          <TableLoadingArea loading={loading} rowCount={products.length} className="h-full">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={11} className="py-8 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Cargando productos...
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ) : error ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={11}
-                    className="py-8 text-center text-destructive"
-                  >
-                    {error}
-                  </TableCell>
-                </TableRow>
-              ) : products.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={11}
-                    className="py-8 text-center text-muted-foreground"
-                  >
-                    No hay productos recibidos por franquicia.
-                  </TableCell>
-                </TableRow>
-              ) : (
-                products.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <SelectionCheckbox
-                        selection={selection}
-                        rowKeys={[item.id]}
-                        label={`Seleccionar ${item.productName}, orden ${item.orderId}`}
-                      />
-                    </TableCell>
-                    <TableCell className="min-w-[220px] font-medium">
-                      {item.productName}
-                    </TableCell>
-                    <TableCell>#{item.orderId}</TableCell>
-                    <TableCell className="text-right">
-                      {formatNumber(item.quantity)}
-                      {/* Enviado neto: lo devuelto a Overtake ya está descontado. */}
-                      {(item.returnedToSupplier > 0 || item.inTransitToSupplier > 0) && (
-                        <div className="whitespace-nowrap text-xs text-muted-foreground">
-                          {item.returnedToSupplier > 0 &&
-                            `${formatNumber(item.returnedToSupplier)} devueltas`}
-                          {item.returnedToSupplier > 0 && item.inTransitToSupplier > 0 && " · "}
-                          {item.inTransitToSupplier > 0 &&
-                            `${formatNumber(item.inTransitToSupplier)} en tránsito`}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-right">
-                      {formatSoldWithReturns(
-                        item.soldByFranchise,
-                        item.returnedUnits,
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {item.franchiseDiscount > 0
-                        ? formatCurrency(item.franchiseDiscount)
-                        : "-"}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(item.soldAmount)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(item.paidByFranchise)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatCurrency(item.total)}
-                    </TableCell>
-                    <TableCell className="min-w-[180px]">
-                      {item.franchiseName ?? "-"}
-                    </TableCell>
-                    <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
-                      <TableCell>
-                        {item.isFranchisee && (item.soldByFranchise ?? 0) > 0 && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            title="Ajustar precio de venta"
-                            onClick={() => setAdjustingProduct(item)}
-                          >
-                            <SquarePen className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </TableCell>
-                    </ComponentPermission>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-            {products.length > 0 && !loading && !error && (
-              <TableFooter>
-                <TableRow>
-                  <TableCell />
-                  <TableCell className="font-semibold">
-                    Totales (página)
-                  </TableCell>
-                  <TableCell />
-                  <TableCell className="text-right font-semibold">
-                    {formatNumber(totals.quantity)}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-right font-semibold">
-                    {formatSoldWithReturns(totals.sold, totals.returned)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatCurrency(totals.promoDiscount)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatCurrency(totals.soldAmount)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatCurrency(totals.paid)}
-                  </TableCell>
-                  <TableCell className="text-right font-semibold">
-                    {formatCurrency(totals.total)}
-                  </TableCell>
-                  <TableCell />
+                  <TableHead className="w-12">
+                    <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
+                  </TableHead>
+                  <TableHead>Nombre del producto</TableHead>
+                  <TableHead>ID de la orden</TableHead>
+                  <TableHead className="text-right">Cantidad</TableHead>
+                  <TableHead className="text-right">Cantidad vendida</TableHead>
+                  <TableHead className="text-right">Dscto. promo</TableHead>
+                  <TableHead className="text-right">Monto vendido</TableHead>
+                  <TableHead className="text-right">Total pagado</TableHead>
+                  <TableHead className="text-right">Total</TableHead>
+                  <TableHead>Franquiciado</TableHead>
                   <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
-                    <TableCell />
+                    <TableHead>Acciones</TableHead>
                   </ComponentPermission>
                 </TableRow>
-              </TableFooter>
-            )}
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {loading && products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={11} className="py-8 text-center">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Cargando productos...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : error ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={11}
+                      className="py-8 text-center text-destructive"
+                    >
+                      {error}
+                    </TableCell>
+                  </TableRow>
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={11}
+                      className="py-8 text-center text-muted-foreground"
+                    >
+                      No hay productos recibidos por franquicia.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  products.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>
+                        <SelectionCheckbox
+                          selection={selection}
+                          rowKeys={[item.id]}
+                          label={`Seleccionar ${item.productName}, orden ${item.orderId}`}
+                        />
+                      </TableCell>
+                      <TableCell className="min-w-[220px] font-medium">
+                        {item.productName}
+                      </TableCell>
+                      <TableCell>#{item.orderId}</TableCell>
+                      <TableCell className="text-right">
+                        {formatNumber(item.quantity)}
+                        {/* Enviado neto: lo devuelto a Overtake ya está descontado. */}
+                        {(item.returnedToSupplier > 0 || item.inTransitToSupplier > 0) && (
+                          <div className="whitespace-nowrap text-xs text-muted-foreground">
+                            {item.returnedToSupplier > 0 &&
+                              `${formatNumber(item.returnedToSupplier)} devueltas`}
+                            {item.returnedToSupplier > 0 && item.inTransitToSupplier > 0 && " · "}
+                            {item.inTransitToSupplier > 0 &&
+                              `${formatNumber(item.inTransitToSupplier)} en tránsito`}
+                          </div>
+                        )}
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right">
+                        {formatSoldWithReturns(
+                          item.soldByFranchise,
+                          item.returnedUnits,
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {item.franchiseDiscount > 0
+                          ? formatCurrency(item.franchiseDiscount)
+                          : "-"}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(item.soldAmount)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(item.paidByFranchise)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(item.total)}
+                      </TableCell>
+                      <TableCell className="min-w-[180px]">
+                        {item.franchiseName ?? "-"}
+                      </TableCell>
+                      <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
+                        <TableCell>
+                          {item.isFranchisee && (item.soldByFranchise ?? 0) > 0 && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              title="Ajustar precio de venta"
+                              onClick={() => setAdjustingProduct(item)}
+                            >
+                              <SquarePen className="h-4 w-4" />
+                            </Button>
+                          )}
+                        </TableCell>
+                      </ComponentPermission>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+              {products.length > 0 && !error && (
+                <TableFooter>
+                  <TableRow>
+                    <TableCell />
+                    <TableCell className="font-semibold">
+                      Totales (página)
+                    </TableCell>
+                    <TableCell />
+                    <TableCell className="text-right font-semibold">
+                      {formatNumber(totals.quantity)}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right font-semibold">
+                      {formatSoldWithReturns(totals.sold, totals.returned)}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {formatCurrency(totals.promoDiscount)}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {formatCurrency(totals.soldAmount)}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {formatCurrency(totals.paid)}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {formatCurrency(totals.total)}
+                    </TableCell>
+                    <TableCell />
+                    <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
+                      <TableCell />
+                    </ComponentPermission>
+                  </TableRow>
+                </TableFooter>
+              )}
+            </Table>
+          </TableLoadingArea>
         </CardContent>
 
         <CardFooter className="!p-0">

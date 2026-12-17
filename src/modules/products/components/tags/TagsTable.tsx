@@ -7,6 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Edit, Loader2, Trash } from "lucide-react";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import type { Tag, EditTagPayload } from "@/modules/products/types/Tags.types";
@@ -25,7 +26,7 @@ interface TagsTableProps {
 
 export default function TagsTable({ tags, isLoading, error, onEdit, onDelete }: TagsTableProps) {
   const renderBody = () => {
-    if (isLoading) {
+    if (isLoading && tags.length === 0) {
       return (
         <TableRow>
           <TableCell colSpan={5} className="text-center py-8">
@@ -85,22 +86,24 @@ export default function TagsTable({ tags, isLoading, error, onEdit, onDelete }: 
   };
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-16">ID</TableHead>
-          <TableHead>Nombre</TableHead>
-          <TableHead>Código</TableHead>
-          <TableHead>Productos</TableHead>
-          {/* Se envuelve la celda entera, no su contenido: un th/td vacío
-              sigue ocupando ancho. Basta con tener UNA de las dos acciones
-              para que la columna tenga sentido. */}
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead>Acciones</TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-      <TableBody>{renderBody()}</TableBody>
-    </Table>
+    <TableLoadingArea loading={isLoading} rowCount={tags.length} className="h-full">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-16">ID</TableHead>
+            <TableHead>Nombre</TableHead>
+            <TableHead>Código</TableHead>
+            <TableHead>Productos</TableHead>
+            {/* Se envuelve la celda entera, no su contenido: un th/td vacío
+                sigue ocupando ancho. Basta con tener UNA de las dos acciones
+                para que la columna tenga sentido. */}
+            <ComponentPermission codeIn={ACTION_CODES}>
+              <TableHead>Acciones</TableHead>
+            </ComponentPermission>
+          </TableRow>
+        </TableHeader>
+        <TableBody>{renderBody()}</TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 }

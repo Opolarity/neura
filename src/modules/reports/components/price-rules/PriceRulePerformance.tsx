@@ -17,6 +17,8 @@ import {
   noCoverageNotice,
   partialCoverageNotice,
 } from '../../utils/priceRulePerformanceCoverage';
+import { TableLoadingArea } from '@/shared/components/table-loading';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 interface Props {
   filters: ReportsFilters;
@@ -36,6 +38,8 @@ export function PriceRulePerformance({ filters }: Props) {
 
   const data = report.data;
   const loading = report.isLoading;
+  // Al cambiar el filtro quedan los datos anteriores: las tablas lo avisan con el velo.
+  const reloading = isQueryReloading(report);
   const kpis = data?.kpis;
   const rules = data?.rules ?? [];
   // Memoizado: la paginación vuelve a la página 1 cuando cambia el arreglo.
@@ -153,66 +157,68 @@ export function PriceRulePerformance({ filters }: Props) {
                 Sin datos para el período seleccionado
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b bg-muted/40">
-                      <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Regla</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground">Pedidos</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground">Unidades</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Bonificadas</th>
-                      <th
-                        className="text-right px-4 py-3 font-medium text-muted-foreground"
-                        title="Lo que pagaron las unidades de la promoción después del descuento de esa regla, sin el resto del pedido"
-                      >
-                        Venta de la promoción
-                      </th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground">Descuento</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Ticket promedio</th>
-                      <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell">Productos</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rules.map((r) => (
-                      <tr key={r.id ?? `deleted-${r.name}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                        <td className="px-4 py-3">
-                          <RuleName row={r} onSelect={r.id ? () => setSelectedRuleIds([String(r.id)]) : undefined} />
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums">{n(r.orders)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums">
-                          {r.units > 0 ? n(r.units) : dash}
-                          {r.gift_units > 0 && (
-                            <p className="text-[11px] text-muted-foreground">+{n(r.gift_units)} regaladas</p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums hidden md:table-cell">
-                          {r.discounted_units > 0 ? n(r.discounted_units) : dash}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums font-medium">
-                          {r.units > 0 ? formatCurrency(r.sales) : dash}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums">
-                          {formatCurrency(r.discount)}
-                          {(r.gift_discount !== 0 || r.shipping_discount !== 0) && (
-                            <p className="text-[11px] text-muted-foreground">
-                              {[
-                                r.gift_discount !== 0 ? `regalos ${formatCurrency(r.gift_discount)}` : null,
-                                r.shipping_discount !== 0 ? `envío ${formatCurrency(r.shipping_discount)}` : null,
-                              ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            </p>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">{formatCurrency(r.avg_ticket)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums hidden lg:table-cell">
-                          {r.products > 0 ? n(r.products) : dash}
-                        </td>
+              <TableLoadingArea loading={reloading} rowCount={rules.length}>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b bg-muted/40">
+                        <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Regla</th>
+                        <th className="text-right px-4 py-3 font-medium text-muted-foreground">Pedidos</th>
+                        <th className="text-right px-4 py-3 font-medium text-muted-foreground">Unidades</th>
+                        <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Bonificadas</th>
+                        <th
+                          className="text-right px-4 py-3 font-medium text-muted-foreground"
+                          title="Lo que pagaron las unidades de la promoción después del descuento de esa regla, sin el resto del pedido"
+                        >
+                          Venta de la promoción
+                        </th>
+                        <th className="text-right px-4 py-3 font-medium text-muted-foreground">Descuento</th>
+                        <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Ticket promedio</th>
+                        <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden lg:table-cell">Productos</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {rules.map((r) => (
+                        <tr key={r.id ?? `deleted-${r.name}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
+                          <td className="px-4 py-3">
+                            <RuleName row={r} onSelect={r.id ? () => setSelectedRuleIds([String(r.id)]) : undefined} />
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums">{n(r.orders)}</td>
+                          <td className="px-4 py-3 text-right tabular-nums">
+                            {r.units > 0 ? n(r.units) : dash}
+                            {r.gift_units > 0 && (
+                              <p className="text-[11px] text-muted-foreground">+{n(r.gift_units)} regaladas</p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums hidden md:table-cell">
+                            {r.discounted_units > 0 ? n(r.discounted_units) : dash}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums font-medium">
+                            {r.units > 0 ? formatCurrency(r.sales) : dash}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums">
+                            {formatCurrency(r.discount)}
+                            {(r.gift_discount !== 0 || r.shipping_discount !== 0) && (
+                              <p className="text-[11px] text-muted-foreground">
+                                {[
+                                  r.gift_discount !== 0 ? `regalos ${formatCurrency(r.gift_discount)}` : null,
+                                  r.shipping_discount !== 0 ? `envío ${formatCurrency(r.shipping_discount)}` : null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">{formatCurrency(r.avg_ticket)}</td>
+                          <td className="px-4 py-3 text-right tabular-nums hidden lg:table-cell">
+                            {r.products > 0 ? n(r.products) : dash}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </TableLoadingArea>
             )}
           </div>
 
@@ -230,64 +236,66 @@ export function PriceRulePerformance({ filters }: Props) {
               ) : products.length === 0 ? (
                 <p className="text-center text-sm text-muted-foreground py-10">Sin productos para mostrar</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/40">
-                      <tr className="border-b">
-                        <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Producto</th>
-                        {!singleRule && (
-                          <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Regla</th>
-                        )}
-                        <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Pedidos</th>
-                        <th className="text-right px-4 py-3 font-medium text-muted-foreground">Unidades</th>
-                        <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Bonificadas</th>
-                        <th
-                          className="text-right px-4 py-3 font-medium text-muted-foreground"
-                          title="Lo que pagaron esas unidades después del descuento de la regla"
-                        >
-                          Venta de la promoción
-                        </th>
-                        <th className="text-right px-4 py-3 font-medium text-muted-foreground">Descuento</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {productPages.pageRows.map((p) => (
-                        <tr
-                          key={`${p.rule_id ?? p.rule_name}-${p.variation_id ?? 'x'}-${p.is_gift ? 'g' : 's'}`}
-                          className="border-b last:border-0 hover:bg-muted/30 transition-colors"
-                        >
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
-                              <span className="font-medium truncate max-w-[260px]">{p.product_name}</span>
-                              {p.is_gift && (
-                                <Badge variant="outline" className="text-xs gap-1">
-                                  <Gift className="w-3 h-3" /> Regalo
-                                </Badge>
-                              )}
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {[p.variation_name, p.sku].filter(Boolean).join(' · ')}
-                            </p>
-                          </td>
+                <TableLoadingArea loading={reloading} rowCount={products.length}>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/40">
+                        <tr className="border-b">
+                          <th className="text-left  px-4 py-3 font-medium text-muted-foreground">Producto</th>
                           {!singleRule && (
-                            <td className="px-4 py-3 hidden md:table-cell text-xs text-muted-foreground max-w-[200px] truncate">
-                              {p.rule_name}
-                            </td>
+                            <th className="text-left px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Regla</th>
                           )}
-                          <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">{n(p.orders)}</td>
-                          <td className="px-4 py-3 text-right tabular-nums">{n(p.units)}</td>
-                          <td className="px-4 py-3 text-right tabular-nums hidden md:table-cell">
-                            {p.discounted_units > 0 ? n(p.discounted_units) : dash}
-                          </td>
-                          <td className="px-4 py-3 text-right tabular-nums font-medium">
-                            {p.is_gift ? dash : formatCurrency(p.sales)}
-                          </td>
-                          <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(p.discount)}</td>
+                          <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden sm:table-cell">Pedidos</th>
+                          <th className="text-right px-4 py-3 font-medium text-muted-foreground">Unidades</th>
+                          <th className="text-right px-4 py-3 font-medium text-muted-foreground hidden md:table-cell">Bonificadas</th>
+                          <th
+                            className="text-right px-4 py-3 font-medium text-muted-foreground"
+                            title="Lo que pagaron esas unidades después del descuento de la regla"
+                          >
+                            Venta de la promoción
+                          </th>
+                          <th className="text-right px-4 py-3 font-medium text-muted-foreground">Descuento</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        {productPages.pageRows.map((p) => (
+                          <tr
+                            key={`${p.rule_id ?? p.rule_name}-${p.variation_id ?? 'x'}-${p.is_gift ? 'g' : 's'}`}
+                            className="border-b last:border-0 hover:bg-muted/30 transition-colors"
+                          >
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium truncate max-w-[260px]">{p.product_name}</span>
+                                {p.is_gift && (
+                                  <Badge variant="outline" className="text-xs gap-1">
+                                    <Gift className="w-3 h-3" /> Regalo
+                                  </Badge>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground">
+                                {[p.variation_name, p.sku].filter(Boolean).join(' · ')}
+                              </p>
+                            </td>
+                            {!singleRule && (
+                              <td className="px-4 py-3 hidden md:table-cell text-xs text-muted-foreground max-w-[200px] truncate">
+                                {p.rule_name}
+                              </td>
+                            )}
+                            <td className="px-4 py-3 text-right tabular-nums hidden sm:table-cell">{n(p.orders)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums">{n(p.units)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums hidden md:table-cell">
+                              {p.discounted_units > 0 ? n(p.discounted_units) : dash}
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums font-medium">
+                              {p.is_gift ? dash : formatCurrency(p.sales)}
+                            </td>
+                            <td className="px-4 py-3 text-right tabular-nums">{formatCurrency(p.discount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </TableLoadingArea>
               )}
               {!loading && products.length > 0 && (
                 <PaginationBar

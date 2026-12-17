@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { customersService } from '../services/reports.service';
 import type { ReportsFilters } from '../types/reports.types';
 
@@ -18,6 +18,8 @@ export function useCustomersDashboard(filters: ReportsFilters) {
     queryKey: ['rpt_top_customers', ...queryKey, topLimit],
     queryFn: () => customersService.getTopCustomers(filters, topLimit),
     staleTime: 1000 * 60 * 5,
+    // Al cambiar de página o filtro se quedan las filas anteriores con el velo encima.
+    placeholderData: keepPreviousData,
   });
 
   const geoDistribution = useQuery({

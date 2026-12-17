@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ChevronRight, ChevronDown, Edit, Loader2, Trash } from "lucide-react";
@@ -151,180 +152,182 @@ const AttributesPage = ({ leading }: { leading?: ReactNode }) => {
         </CardHeader>
 
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Términos</TableHead>
-                <TableHead>Cantidad de productos</TableHead>
-                {/* Se envuelve el th entero y no su texto: una celda vacía
-                    sigue ocupando su ancho y deja un hueco muerto. */}
-                <ComponentPermission codeIn={ACTION_CODES}>
-                  <TableHead className="w-[100px]">Acciones</TableHead>
-                </ComponentPermission>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
+          <TableLoadingArea loading={loading} rowCount={attributes.length} className="h-full">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando atributos...
-                    </div>
-                  </TableCell>
+                  <TableHead>Nombre</TableHead>
+                  <TableHead>Términos</TableHead>
+                  <TableHead>Cantidad de productos</TableHead>
+                  {/* Se envuelve el th entero y no su texto: una celda vacía
+                      sigue ocupando su ancho y deja un hueco muerto. */}
+                  <ComponentPermission codeIn={ACTION_CODES}>
+                    <TableHead className="w-[100px]">Acciones</TableHead>
+                  </ComponentPermission>
                 </TableRow>
-              ) : attributes.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={COL_SPAN}
-                    className="text-center text-muted-foreground py-8"
-                  >
-                    No se encontraron atributos
-                  </TableCell>
-                </TableRow>
-              ) : (
-                attributes.map((group) => {
-                  // Dos condiciones distintas: poder listar términos (permiso)
-                  // y que este atributo tenga alguno. Un atributo sin términos
-                  // no tiene nada que desplegar, así que no ofrece el control.
-                  // Y sin product_terms.list la fila nunca se da por expandida
-                  // aunque el estado del hook dijera lo contrario.
-                  const canExpand = canListTerms && group.terms.length > 0;
-                  const isExpanded =
-                    canExpand && expandedGroups.has(group.group_id);
-                  const totalProducts = group.terms.reduce((sum, t) => sum + t.products, 0);
+              </TableHeader>
+              <TableBody>
+                {loading && attributes.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={COL_SPAN} className="text-center py-8">
+                      <div className="flex items-center justify-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Cargando atributos...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : attributes.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={COL_SPAN}
+                      className="text-center text-muted-foreground py-8"
+                    >
+                      No se encontraron atributos
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  attributes.map((group) => {
+                    // Dos condiciones distintas: poder listar términos (permiso)
+                    // y que este atributo tenga alguno. Un atributo sin términos
+                    // no tiene nada que desplegar, así que no ofrece el control.
+                    // Y sin product_terms.list la fila nunca se da por expandida
+                    // aunque el estado del hook dijera lo contrario.
+                    const canExpand = canListTerms && group.terms.length > 0;
+                    const isExpanded =
+                      canExpand && expandedGroups.has(group.group_id);
+                    const totalProducts = group.terms.reduce((sum, t) => sum + t.products, 0);
 
-                  return (
-                    <Fragment key={`group-${group.group_id}`}>
-                      {/* Group row */}
-                      <TableRow
-                        className={`bg-muted/50 [&>td]:py-3 ${
-                          canExpand ? "cursor-pointer hover:bg-muted/70" : ""
-                        }`}
-                        onClick={
-                          canExpand
-                            ? () => toggleGroup(group.group_id)
-                            : undefined
-                        }
-                      >
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {/* El chevron se va con el click: una flecha que
-                                no despliega nada haría creer que la fila está
-                                rota. Cuando el rol sí puede listar términos se
-                                deja el hueco en las filas sin ellos, para que
-                                los nombres no queden desalineados entre unas
-                                filas y otras. */}
-                            {canListTerms &&
-                              (canExpand ? (
-                                isExpanded ? (
-                                  <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+                    return (
+                      <Fragment key={`group-${group.group_id}`}>
+                        {/* Group row */}
+                        <TableRow
+                          className={`bg-muted/50 [&>td]:py-3 ${
+                            canExpand ? "cursor-pointer hover:bg-muted/70" : ""
+                          }`}
+                          onClick={
+                            canExpand
+                              ? () => toggleGroup(group.group_id)
+                              : undefined
+                          }
+                        >
+                          <TableCell>
+                            <div className="flex items-center gap-2">
+                              {/* El chevron se va con el click: una flecha que
+                                  no despliega nada haría creer que la fila está
+                                  rota. Cuando el rol sí puede listar términos se
+                                  deja el hueco en las filas sin ellos, para que
+                                  los nombres no queden desalineados entre unas
+                                  filas y otras. */}
+                              {canListTerms &&
+                                (canExpand ? (
+                                  isExpanded ? (
+                                    <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
+                                  ) : (
+                                    <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                                  )
                                 ) : (
-                                  <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
-                                )
-                              ) : (
-                                <div className="w-4 shrink-0" />
-                              ))}
-                            <span className="font-semibold">{group.group_name}</span>
-                            {group.group_description && (
-                              <span className="text-xs text-muted-foreground font-normal">
-                                {group.group_description}
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
-                          {group.terms.length} {group.terms.length === 1 ? "término" : "términos"}
-                        </TableCell>
-                        <TableCell className="text-sm">{totalProducts} productos</TableCell>
-                        <ComponentPermission codeIn={ACTION_CODES}>
-                          <TableCell onClick={(e) => e.stopPropagation()}>
-                            <div className="flex gap-2">
-                              <ComponentPermission
-                                codeIn={["product_attributes.edit"]}
-                              >
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  disabled={loadingEdit}
-                                  onClick={() => handleEdit(group.group_id, "group")}
-                                >
-                                  <Edit className="w-4 h-4" />
-                                </Button>
-                              </ComponentPermission>
-                              <ComponentPermission
-                                codeIn={["product_attributes.delete"]}
-                              >
-                                <Button
-                                  variant="destructive"
-                                  size="sm"
-                                  disabled={deleting}
-                                  onClick={() => handleDeleteClick(group.group_id, "group", group.group_name)}
-                                >
-                                  <Trash className="w-4 h-4" />
-                                </Button>
-                              </ComponentPermission>
+                                  <div className="w-4 shrink-0" />
+                                ))}
+                              <span className="font-semibold">{group.group_name}</span>
+                              {group.group_description && (
+                                <span className="text-xs text-muted-foreground font-normal">
+                                  {group.group_description}
+                                </span>
+                              )}
                             </div>
                           </TableCell>
-                        </ComponentPermission>
-                      </TableRow>
-
-                      {/* Term rows (only when expanded) */}
-                      {isExpanded &&
-                        group.terms.map((term) => (
-                          <TableRow
-                            key={`term-${term.id}`}
-                            className="[&>td]:py-2"
-                          >
-                            <TableCell>
-                              <div className="flex items-center gap-2 pl-8">
-                                <span className="text-muted-foreground">•</span>
-                                <span>{term.name}</span>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {group.terms.length} {group.terms.length === 1 ? "término" : "términos"}
+                          </TableCell>
+                          <TableCell className="text-sm">{totalProducts} productos</TableCell>
+                          <ComponentPermission codeIn={ACTION_CODES}>
+                            <TableCell onClick={(e) => e.stopPropagation()}>
+                              <div className="flex gap-2">
+                                <ComponentPermission
+                                  codeIn={["product_attributes.edit"]}
+                                >
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={loadingEdit}
+                                    onClick={() => handleEdit(group.group_id, "group")}
+                                  >
+                                    <Edit className="w-4 h-4" />
+                                  </Button>
+                                </ComponentPermission>
+                                <ComponentPermission
+                                  codeIn={["product_attributes.delete"]}
+                                >
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    disabled={deleting}
+                                    onClick={() => handleDeleteClick(group.group_id, "group", group.group_name)}
+                                  >
+                                    <Trash className="w-4 h-4" />
+                                  </Button>
+                                </ComponentPermission>
                               </div>
                             </TableCell>
-                            <TableCell className="text-muted-foreground italic text-sm">
-                              —
-                            </TableCell>
-                            <TableCell className="text-sm">{term.products} productos</TableCell>
-                            <ComponentPermission codeIn={ACTION_CODES}>
+                          </ComponentPermission>
+                        </TableRow>
+
+                        {/* Term rows (only when expanded) */}
+                        {isExpanded &&
+                          group.terms.map((term) => (
+                            <TableRow
+                              key={`term-${term.id}`}
+                              className="[&>td]:py-2"
+                            >
                               <TableCell>
-                                <div className="flex gap-2">
-                                  <ComponentPermission
-                                    codeIn={["product_terms.edit"]}
-                                  >
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      disabled={loadingEdit}
-                                      onClick={() => handleEdit(term.id, "term")}
-                                    >
-                                      <Edit className="w-4 h-4" />
-                                    </Button>
-                                  </ComponentPermission>
-                                  <ComponentPermission
-                                    codeIn={["product_terms.delete"]}
-                                  >
-                                    <Button
-                                      variant="destructive"
-                                      size="sm"
-                                      disabled={deleting}
-                                      onClick={() => handleDeleteClick(term.id, "term", term.name)}
-                                    >
-                                      <Trash className="w-4 h-4" />
-                                    </Button>
-                                  </ComponentPermission>
+                                <div className="flex items-center gap-2 pl-8">
+                                  <span className="text-muted-foreground">•</span>
+                                  <span>{term.name}</span>
                                 </div>
                               </TableCell>
-                            </ComponentPermission>
-                          </TableRow>
-                        ))}
-                    </Fragment>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
+                              <TableCell className="text-muted-foreground italic text-sm">
+                                —
+                              </TableCell>
+                              <TableCell className="text-sm">{term.products} productos</TableCell>
+                              <ComponentPermission codeIn={ACTION_CODES}>
+                                <TableCell>
+                                  <div className="flex gap-2">
+                                    <ComponentPermission
+                                      codeIn={["product_terms.edit"]}
+                                    >
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={loadingEdit}
+                                        onClick={() => handleEdit(term.id, "term")}
+                                      >
+                                        <Edit className="w-4 h-4" />
+                                      </Button>
+                                    </ComponentPermission>
+                                    <ComponentPermission
+                                      codeIn={["product_terms.delete"]}
+                                    >
+                                      <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        disabled={deleting}
+                                        onClick={() => handleDeleteClick(term.id, "term", term.name)}
+                                      >
+                                        <Trash className="w-4 h-4" />
+                                      </Button>
+                                    </ComponentPermission>
+                                  </div>
+                                </TableCell>
+                              </ComponentPermission>
+                            </TableRow>
+                          ))}
+                      </Fragment>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </TableLoadingArea>
         </CardContent>
 
         <CardFooter className="!p-0">

@@ -27,6 +27,7 @@ const usePaymentMethods = () => {
     const { toast } = useToast();
 
     const load = async (filtersObj?: PaymentMethodsFilters) => {
+        setLoading(true);
         try {
             const dataResponse = await PaymentMethodsApi(filtersObj ?? filters);
             const { data, pagination: paginationData } = PaymentMethodsAdapter(dataResponse);
@@ -35,6 +36,8 @@ const usePaymentMethods = () => {
         } catch (error) {
             console.error('Error fetching payment methods:', error);
             toastError(error, "No se pudieron cargar los métodos de pago");
+        } finally {
+            setLoading(false);
         }
     };
 

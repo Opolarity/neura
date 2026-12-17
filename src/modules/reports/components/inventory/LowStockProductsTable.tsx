@@ -25,6 +25,8 @@ import { generateLowStockReportExcel } from '../../utils/generateLowStockReportE
 import type { LowStockProductItem } from '../../types/reports.types';
 import type { InventoryDashboardState } from '../../hooks/useInventoryDashboard';
 import { toastError } from "@/shared/utils/toastError";
+import { TableLoadingArea } from '@/shared/components/table-loading';
+import { isQueryReloading } from '../../utils/queryLoading';
 
 /** Tope de filas del export: la bandeja es para reponer, no para volcar el catálogo. */
 const EXPORT_MAX = 1000;
@@ -40,6 +42,7 @@ const EXPORT_MAX = 1000;
 export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState }) {
   const [exporting, setExporting] = useState(false);
   const report = dash.lowStockProducts.data;
+  const loading = isQueryReloading(dash.lowStockProducts);
   const total = report?.page.total ?? 0;
   const rows = report?.data ?? [];
   const totalPages = Math.ceil(total / dash.lowStockPageSize);
@@ -137,42 +140,44 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
         <EmptyReportState>
           Umbral de stock bajo no configurado. Definilo en Configuración → Negocio → Operación.
         </EmptyReportState>
-      ) : dash.lowStockProducts.isLoading ? (
+      ) : loading && rows.length === 0 ? (
         <ChartLoading className="h-40" />
       ) : rows.length === 0 ? (
         <EmptyReportState>Ningún producto está por debajo del umbral.</EmptyReportState>
       ) : (
         <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-12">
-                  <SelectionCheckbox selection={selection} label="Seleccionar los productos de esta página" />
-                </TableHead>
-                <TableHead>Producto</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead className="text-right">Stock</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((item) => (
-                <TableRow key={item.product_variation_id}>
-                  <TableCell>
-                    <SelectionCheckbox
-                      selection={selection}
-                      rowKeys={[item.product_variation_id]}
-                      label={`Seleccionar ${item.product_title}`}
-                    />
-                  </TableCell>
-                  <TableCell className="text-sm font-medium">{item.product_title}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{item.sku ?? '—'}</TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="warning">{formatNumber(item.stock)}</Badge>
-                  </TableCell>
+          <TableLoadingArea loading={loading} rowCount={rows.length}>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-12">
+                    <SelectionCheckbox selection={selection} label="Seleccionar los productos de esta página" />
+                  </TableHead>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead className="text-right">Stock</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((item) => (
+                  <TableRow key={item.product_variation_id}>
+                    <TableCell>
+                      <SelectionCheckbox
+                        selection={selection}
+                        rowKeys={[item.product_variation_id]}
+                        label={`Seleccionar ${item.product_title}`}
+                      />
+                    </TableCell>
+                    <TableCell className="text-sm font-medium">{item.product_title}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">{item.sku ?? '—'}</TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant="warning">{formatNumber(item.stock)}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableLoadingArea>
           {totalPages > 1 && (
             <div className="mt-3 flex items-center justify-between">
               <span className="text-xs text-muted-foreground">
