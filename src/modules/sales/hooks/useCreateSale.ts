@@ -259,6 +259,8 @@ export const useCreateSale = () => {
   // Order discounts state
   const [orderDiscounts, setOrderDiscounts] = useState<OrderDiscount[]>([]);
   const [orderReturns, setOrderReturns] = useState<import("../types/Sales.types").SaleReturn[]>([]);
+  // Se devolvió dinero con un pago de retorno: el pago sale "Reembolsado".
+  const [orderRefunded, setOrderRefunded] = useState(false);
   const [customerPoints, setCustomerPoints] = useState<{ lvl: string; points: number } | null>(null);
   // id null = regla que el motor aplicó en esta sesión y todavía no está en order_discounts.
   const [savedPriceRules, setSavedPriceRules] = useState<Array<{ id: number | null; code: string; name: string; discount_amount: number }>>([]);
@@ -878,6 +880,7 @@ export const useCreateSale = () => {
       setCreatedOrderId(id);
       setOrderDiscounts(adapted.orderDiscounts || []);
       setOrderReturns(adapted.returns || []);
+      setOrderRefunded(adapted.refunded);
       setCustomerPoints(adapted.customerPoints ?? null);
       setSavedPriceRules(adapted.pricerules || []);
       setIsConsignment(adapted.isConsignment);
@@ -2788,6 +2791,7 @@ export const useCreateSale = () => {
 
     // Returns
     orderReturns,
+    orderRefunded,
 
     // Customer points / level
     customerPoints,

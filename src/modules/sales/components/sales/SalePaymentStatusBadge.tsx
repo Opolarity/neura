@@ -9,6 +9,7 @@ import {
 const STATUS_VARIANT: Record<SalePaymentStatus, NonNullable<BadgeProps["variant"]>> = {
   paid: "success",
   pending: "warning",
+  refunded: "info",
 };
 
 interface SalePaymentStatusBadgeProps {

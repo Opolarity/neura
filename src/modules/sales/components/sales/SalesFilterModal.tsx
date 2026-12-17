@@ -152,6 +152,7 @@ const SalesFilterModal = ({
                       <SelectItem value="all">Todos</SelectItem>
                       <SelectItem value="pending">Pendientes de pago</SelectItem>
                       <SelectItem value="paid">Pagados</SelectItem>
+                      <SelectItem value="refunded">Reembolsados</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

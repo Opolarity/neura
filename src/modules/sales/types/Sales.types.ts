@@ -34,7 +34,7 @@ export interface SaleListItem {
   statusCode: string;
   total: number;
   totalPaid: number;
-  // Calculado en el adapter con getSalePaymentStatusFromAmounts(totalPaid, total).
+  // Resuelto en el adapter.
   paymentStatus: SalePaymentStatus;
 }
 

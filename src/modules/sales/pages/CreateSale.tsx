@@ -259,6 +259,7 @@ const CreateSale = () => {
     isDirty,
     // Returns
     orderReturns,
+    orderRefunded,
     customerPoints,
     savedPriceRules,
     // Products unlock (VIR situation)
@@ -1589,7 +1590,11 @@ const CreateSale = () => {
             <CardContent className="pb-2">
               <div className="mb-2">
                 <SalePaymentStatusBadge
-                  status={getSalePaymentStatus(payments, total)}
+                  status={
+                    orderId && orderRefunded
+                      ? "refunded"
+                      : getSalePaymentStatus(payments, total)
+                  }
                 />
               </div>
               <Select value={orderSituation} onValueChange={handleSituationChange}>
