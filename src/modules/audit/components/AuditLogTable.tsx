@@ -6,10 +6,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Loader2 } from "lucide-react";
+import { Eye, } from "lucide-react";
 import {
   AUDIT_ACTION_LABELS,
   AUDIT_ACTION_VARIANT,
@@ -24,11 +24,13 @@ const COL_SPAN = 7;
 interface AuditLogTableProps {
   entries: AuditLogEntry[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   hasFilters: boolean;
   onView: (entry: AuditLogEntry) => void;
 }
 
-const AuditLogTable = ({ entries, loading, hasFilters, onView }: AuditLogTableProps) => (
+const AuditLogTable = ({ entries, loading, pageSize, hasFilters, onView }: AuditLogTableProps) => (
   <TableLoadingArea loading={loading} rowCount={entries.length} className="h-full">
     <Table>
       <TableHeader>
@@ -44,14 +46,15 @@ const AuditLogTable = ({ entries, loading, hasFilters, onView }: AuditLogTablePr
       </TableHeader>
       <TableBody>
         {loading && entries.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center py-8">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Cargando auditoría...
-              </div>
-            </TableCell>
-          </TableRow>
+          <TableSkeletonRows rows={pageSize}>
+            <SkeletonCell />
+            <SkeletonCell lines={2} />
+            <SkeletonCell variant="badge" />
+            <SkeletonCell variant="actions" count={1} />
+            <SkeletonCell />
+            <SkeletonCell />
+            <SkeletonCell variant="actions" count={1} />
+          </TableSkeletonRows>
         ) : entries.length === 0 ? (
           <TableRow>
             <TableCell colSpan={COL_SPAN} className="text-center py-8 text-muted-foreground">

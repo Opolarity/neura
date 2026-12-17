@@ -3,14 +3,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateTime } from "@/shared/utils/date";
 import { AttendanceDevice } from "../../types/attendance.types";
-import { Dash, EmptyRow, LoadingRow } from "../TableStates";
+import { Dash, EmptyRow } from "../TableStates";
 
 interface DevicesTableProps {
   items: AttendanceDevice[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   saving: boolean;
   /** Equipos marcados para desactivar en bloque. */
   selectedIds: Set<number>;
@@ -27,6 +29,7 @@ interface DevicesTableProps {
 export const DevicesTable = ({
   items,
   loading,
+  pageSize,
   saving,
   selectedIds,
   onToggleRow,
@@ -65,7 +68,15 @@ export const DevicesTable = ({
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <LoadingRow colSpan={colSpan} label="Cargando equipos..." />
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell variant="checkbox" />
+              <SkeletonCell lines={2} />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="actions" count={4} />
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <EmptyRow colSpan={colSpan} label="Habilita un equipo para que tus trabajadores marquen ahí" />
           ) : (

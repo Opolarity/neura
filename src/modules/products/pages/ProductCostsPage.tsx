@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Edit, Save, Loader2, Search, ListFilter } from "lucide-react";
@@ -134,14 +134,12 @@ const ProductCosts = () => {
               </TableHeader>
               <TableBody>
                 {loading && products.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Cargando costos...
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={pagination.p_size}>
+                    <SkeletonCell />
+                    <SkeletonCell className="w-40" />
+                    <SkeletonCell />
+                    <SkeletonCell className="w-16" />
+                  </TableSkeletonRows>
                 ) : products.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center text-muted-foreground py-8">

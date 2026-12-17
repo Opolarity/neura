@@ -82,6 +82,7 @@ const PriceRulesPage = () => {
           <PriceRulesTable
             rules={rules}
             loading={loading}
+            pageSize={pagination.p_size}
             onDelete={openDeleteDialog}
             selectedIds={selectedIds}
             onToggleAll={toggleSelectAll}

@@ -42,6 +42,7 @@ const MovementClassesPage = () => {
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
           <MovementClassesTable
             loading={loading}
+            pageSize={pagination.p_size}
             classes={classes}
             onEditItem={handleEditItemChange}
             onOpenChange={handleOpenChange}

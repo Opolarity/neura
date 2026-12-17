@@ -6,11 +6,11 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Eye, Loader2, TrendingUp, TrendingDown } from "lucide-react";
+import { Eye, TrendingUp, TrendingDown } from "lucide-react";
 import MovementDetailDialog from "./MovementDetailDialog";
 import { useState } from "react";
 import { Movement } from "../../types/Movements.types";
@@ -18,8 +18,7 @@ import { ComponentPermission } from "@/shared/components/component-permission";
 
 // Checkbox, Fecha, Tipo, Motivo, Metodo de Pago, Cuenta, Sucursal, Usuario,
 // Monto, Acciones. Si el rol no puede ver el detalle, la columna de Acciones no
-// se pinta y este número queda uno largo: solo afecta a las filas de "cargando"
-// y "no hay movimientos", y la columna sobrante colapsa a 0px porque ninguna
+// se pinta y este número queda uno largo: solo afecta a la fila de "no hay movimientos", y la columna sobrante colapsa a 0px porque ninguna
 // otra fila la ocupa.
 const COL_SPAN = 10;
 
@@ -30,6 +29,8 @@ const ACTION_CODES = ["movements.view"];
 interface MovementsTableProps {
   movements: Movement[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   search: string;
   selectedMovements: number[];
   onToggleMovementSelection: (movementId: number) => void;
@@ -40,6 +41,7 @@ interface MovementsTableProps {
 const MovementsTable = ({
   movements,
   loading,
+  pageSize,
   search,
   selectedMovements,
   onToggleAllMovementsSelection,
@@ -82,14 +84,20 @@ const MovementsTable = ({
           </TableHeader>
           <TableBody>
             {loading && movements.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                  <div className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Cargando movimientos...
-                  </div>
-                </TableCell>
-              </TableRow>
+              <TableSkeletonRows rows={pageSize}>
+                <SkeletonCell variant="checkbox" />
+                <SkeletonCell />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell className="w-40" />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell align="right" className="w-16" />
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <SkeletonCell variant="actions" count={1} />
+                </ComponentPermission>
+              </TableSkeletonRows>
             ) : movements.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={COL_SPAN} className="text-center py-8 text-gray-500">

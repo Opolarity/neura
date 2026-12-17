@@ -13,10 +13,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, SquarePen, Trash } from "lucide-react";
+import { SquarePen, Trash } from "lucide-react";
 import { usePriceList } from "../hooks/usePriceList";
 import { PriceListEditDialog } from "../components/PriceListEditDialog";
 import type { PriceListItem } from "../types/PriceList.types";
@@ -49,14 +49,14 @@ const PriceListPage = () => {
               </TableHeader>
               <TableBody>
                 {loading && priceLists.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center py-8">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Cargando listas de precios...
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={10}>
+                    <SkeletonCell className="w-10" />
+                    <SkeletonCell className="w-40" />
+                    <SkeletonCell />
+                    <SkeletonCell align="center" />
+                    <SkeletonCell variant="badge" align="center" />
+                    <SkeletonCell variant="actions" count={2} align="center" />
+                  </TableSkeletonRows>
                 ) : priceLists.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">

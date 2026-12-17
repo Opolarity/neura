@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Edit, Loader2, Trash } from "lucide-react"
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
+import { Edit, Trash } from "lucide-react"
 import productPlaceholder from "@/assets/product-placeholder.png";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import { Category } from "../../types/Categories.types";
@@ -9,6 +9,8 @@ import { Category } from "../../types/Categories.types";
 interface CategoriesTableProps {
     categories: Category[]
     loading: boolean
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number
     onEdit: (category: Category) => void
     onDelete: (category: Category) => void
 }
@@ -17,7 +19,7 @@ interface CategoriesTableProps {
 // celdas no puedan quedar con listas distintas y aparezca un th sin td.
 const ACTION_CODES = ["product_categories.edit", "product_categories.delete"];
 
-const CategoriesTable = ({ categories, loading, onEdit, onDelete }: CategoriesTableProps) => {
+const CategoriesTable = ({ categories, loading, pageSize, onEdit, onDelete }: CategoriesTableProps) => {
     return (
         <TableLoadingArea loading={loading} rowCount={categories.length} className="h-full">
           <Table>
@@ -39,14 +41,17 @@ const CategoriesTable = ({ categories, loading, onEdit, onDelete }: CategoriesTa
               </TableHeader>
               <TableBody>
                   {loading && categories.length === 0 ? (
-                      <TableRow>
-                          <TableCell colSpan={7} className="text-center py-8">
-                              <div className="flex justify-center items-center gap-2">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  Cargando categorias...
-                              </div>
-                          </TableCell>
-                      </TableRow>
+                      <TableSkeletonRows rows={pageSize}>
+                        <SkeletonCell className="w-10" />
+                        <SkeletonCell variant="image" className="w-16 h-16" />
+                        <SkeletonCell className="w-40" />
+                        <SkeletonCell className="w-40" />
+                        <SkeletonCell />
+                        <SkeletonCell className="w-40" />
+                        <ComponentPermission codeIn={ACTION_CODES}>
+                          <SkeletonCell variant="actions" count={2} />
+                        </ComponentPermission>
+                      </TableSkeletonRows>
                   ) : categories.length === 0 ? (
                       <TableRow>
                           <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">

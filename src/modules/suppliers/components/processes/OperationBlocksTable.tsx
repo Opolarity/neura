@@ -1,9 +1,9 @@
 import { Fragment, useState } from "react";
-import { ChevronDown, ChevronRight, Loader2, SquarePen, Trash } from "lucide-react";
+import { ChevronDown, ChevronRight, SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { ProcessCatalogItem } from "../../types/processes.types";
@@ -11,6 +11,8 @@ import { ProcessCatalogItem } from "../../types/processes.types";
 interface OperationBlocksTableProps {
   items: ProcessCatalogItem[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** Con búsqueda se despliegan todos: que se vea lo encontrado. */
   expandAll: boolean;
   selection: RowSelection;
@@ -34,7 +36,7 @@ const fecha = (value: string) => (value ? formatDateDisplay(value) : "—");
  * producto: una fila por bloque, plegada al cargar, y al desplegarla sus
  * operaciones sangradas. Un bloque sin operaciones va completo en la ruta.
  */
-export const OperationBlocksTable = ({ items, loading, expandAll, selection, onEdit, onDelete }: OperationBlocksTableProps) => {
+export const OperationBlocksTable = ({ items, loading, pageSize, expandAll, selection, onEdit, onDelete }: OperationBlocksTableProps) => {
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
 
   // La página trae los bloques y sus operaciones en orden; una operación cuyo
@@ -113,14 +115,15 @@ export const OperationBlocksTable = ({ items, loading, expandAll, selection, onE
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLUMNAS} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando operaciones...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell variant="checkbox" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : grupos.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COLUMNAS} className="text-center text-muted-foreground p-10">

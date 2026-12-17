@@ -2,13 +2,15 @@ import { SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Schedule, WEEKDAY_LABELS } from "../../types/attendance.types";
-import { EmptyRow, LoadingRow } from "../TableStates";
+import { EmptyRow } from "../TableStates";
 
 interface SchedulesTableProps {
   items: Schedule[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (schedule: Schedule) => void;
   onDelete: (schedule: Schedule) => void;
 }
@@ -25,7 +27,7 @@ const resumen = (s: Schedule) => {
     .join(" · ");
 };
 
-export const SchedulesTable = ({ items, loading, onEdit, onDelete }: SchedulesTableProps) => {
+export const SchedulesTable = ({ items, loading, pageSize, onEdit, onDelete }: SchedulesTableProps) => {
   const colSpan = 5;
 
   return (
@@ -42,7 +44,13 @@ export const SchedulesTable = ({ items, loading, onEdit, onDelete }: SchedulesTa
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <LoadingRow colSpan={colSpan} label="Cargando horarios..." />
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-40" />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell align="right" className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="actions" count={2} />
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <EmptyRow colSpan={colSpan} label="Sin horarios: sin horario se cuentan las horas reales" />
           ) : (

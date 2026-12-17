@@ -36,7 +36,9 @@ export const emptyForm: InvoiceSerieForm = {
 
 export const useInvoiceSeries = () => {
   const [series, setSeries] = useState<InvoiceSerie[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
   const fetchSeries = useCallback(async () => {

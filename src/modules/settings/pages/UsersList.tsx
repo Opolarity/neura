@@ -81,6 +81,7 @@ const UsersList = () => {
           <UsersTable
             users={users}
             loading={loading}
+            pageSize={pagination.p_size}
             onEdit={(user) => navigate(`/settings/users/edit/${user.profiles_id}`)}
             onDeleteClick={setUserToDelete}
           />

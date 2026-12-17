@@ -12,11 +12,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, Edit, Trash, Loader2 } from "lucide-react";
 import placeholderImage from "@/assets/product-placeholder.png";
 import { ComponentPermission } from "@/shared/components/component-permission";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Product } from "../../types/Products.types";
 
 interface ProductsTableProps {
   products: Product[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   search: string;
   selectedProducts: number[];
   onToggleProductSelection: (productId: number) => void;
@@ -39,6 +42,7 @@ const ACTION_CODES = ["products.view", "products.edit", "products.delete"];
 const ProductsTable = ({
   products,
   loading,
+  pageSize,
   search,
   selectedProducts,
   onToggleAllProductsSelection,
@@ -53,7 +57,7 @@ const ProductsTable = ({
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
       )}
-      <Table>
+      <Table aria-busy={loading}>
         <TableHeader>
           <TableRow>
             {/* Se envuelve la celda entera y no solo el Checkbox: un th/td
@@ -89,14 +93,21 @@ const ProductsTable = ({
         </TableHeader>
         <TableBody>
           {loading && products.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando productos...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <ComponentPermission codeIn={["products.delete"]}>
+                <SkeletonCell variant="checkbox" />
+              </ComponentPermission>
+              <SkeletonCell className="w-9" />
+              <SkeletonCell variant="image" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell className="w-28" />
+              <SkeletonCell className="w-16" />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell variant="badge" />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : products.length === 0 ? (
             <TableRow>
               <TableCell

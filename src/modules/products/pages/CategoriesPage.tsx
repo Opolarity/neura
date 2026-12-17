@@ -241,6 +241,7 @@ const Categories = ({ leading }: { leading?: ReactNode }) => {
           <CategoriesTable
             categories={categories}
             loading={loading}
+            pageSize={pagination.p_size}
             onEdit={openEditDialog}
             onDelete={openDeleteDialog}
           />

@@ -1,5 +1,5 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { Badge } from '@/components/ui/badge';
 import { ReportCard, ReportSelect } from '../shared/ReportScaffold';
 import type { TopProductItem, TopMetric, TopLimit } from '../../types/reports.types';
@@ -59,7 +59,16 @@ export function TopProductsTable({ data, loading, metric, limit, onMetricChange,
               loading={loading}
               rowCount={data.length}
               colSpan={5}
-              loadingMessage="Cargando..."
+              skeletonRows={limit}
+              skeleton={
+                <>
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                </>
+              }
               empty="Sin ventas en el periodo"
             />
             {data.map((item, i) => (

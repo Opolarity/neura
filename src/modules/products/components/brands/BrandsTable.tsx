@@ -7,8 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
+import { Edit, Trash } from "lucide-react";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import type { Brand, EditBrandPayload } from "@/modules/products/types/Brands.types";
 
@@ -19,23 +19,26 @@ const ACTION_CODES = ["product_brands.edit", "product_brands.delete"];
 interface BrandsTableProps {
   brands: Brand[];
   isLoading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   error: boolean;
   onEdit: (payload: EditBrandPayload) => void;
   onDelete: (brand: Brand) => void;
 }
 
-export default function BrandsTable({ brands, isLoading, error, onEdit, onDelete }: BrandsTableProps) {
+export default function BrandsTable({ brands, isLoading, pageSize, error, onEdit, onDelete }: BrandsTableProps) {
   const renderBody = () => {
     if (isLoading && brands.length === 0) {
       return (
-        <TableRow>
-          <TableCell colSpan={5} className="text-center py-8">
-            <div className="flex justify-center items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Cargando marcas...
-            </div>
-          </TableCell>
-        </TableRow>
+        <TableSkeletonRows rows={pageSize}>
+          <SkeletonCell className="w-10" />
+          <SkeletonCell className="w-40" />
+          <SkeletonCell />
+          <SkeletonCell className="w-40" />
+          <ComponentPermission codeIn={ACTION_CODES}>
+            <SkeletonCell variant="actions" count={2} />
+          </ComponentPermission>
+        </TableSkeletonRows>
       );
     }
 

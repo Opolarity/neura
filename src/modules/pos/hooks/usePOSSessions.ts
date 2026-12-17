@@ -27,7 +27,9 @@ const defaultFilters: POSSessionsFilters = {
 
 export const usePOSSessions = () => {
   const [sessions, setSessions] = useState<POSSessionListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<POSSessionsFilters>(defaultFilters);
   const [pagination, setPagination] = useState<PaginationState>({

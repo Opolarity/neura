@@ -82,6 +82,7 @@ const MaterialAttributesList = () => {
             expanded={expanded}
             onToggle={toggle}
             loading={loading}
+            pageSize={pagination.p_size}
             onEditGroup={openEditGroup}
             onDeleteGroup={(item) => setDeleteTarget({ kind: "group", item })}
             onCreateTerm={openCreateTerm}

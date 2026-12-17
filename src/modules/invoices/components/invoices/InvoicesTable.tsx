@@ -11,6 +11,7 @@ import {
   TableBody,
   TableCell,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Code, Edit, Eye, FileText, Loader2, Printer } from "lucide-react";
 import type { InvoiceItem, InvoiceType } from "../../types/Invoices.types";
 import { ComponentPermission } from "@/shared/components/component-permission";
@@ -35,6 +36,8 @@ const COLUMN_COUNT = 11;
 interface TableInvoicesProps {
   invoices: InvoiceItem[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   invoiceTypes?: InvoiceType[];
   /** Solo se consulta si el id está marcado: acumula comprobantes de otras páginas. */
   selected: { has: (id: number) => boolean };
@@ -55,6 +58,7 @@ const downloadXml = (item: InvoiceItem) => {
 export default function InvoicesTable({
   invoices = [],
   loading,
+  pageSize,
   invoiceTypes = [],
   selected,
   onToggleSelection,
@@ -114,14 +118,21 @@ export default function InvoicesTable({
 
         <TableBody>
           {loading && invoices.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLUMN_COUNT} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando comprobantes...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell variant="checkbox" />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell className="w-16" />
+              <SkeletonCell />
+              <SkeletonCell variant="badge" />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={4} />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : invoices.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COLUMN_COUNT} className="text-center py-8 text-muted-foreground">

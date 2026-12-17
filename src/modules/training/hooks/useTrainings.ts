@@ -19,7 +19,9 @@ interface TrainingErrorState {
 
 export function useTrainings() {
   const [bookings, setBookings] = useState<TrainingBooking[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState<TrainingErrorState | null>(null);
   const [filters, setFilters] = useState<TrainingFilters>(DEFAULT_FILTERS);
   const [pagination, setPagination] = useState<PaginationState>({

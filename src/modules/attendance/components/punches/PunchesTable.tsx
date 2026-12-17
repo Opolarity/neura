@@ -2,17 +2,19 @@ import { SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateTime } from "@/shared/utils/date";
 import { METHOD_LABELS, Punch } from "../../types/attendance.types";
 import { LocationLink } from "../LocationLink";
 import { PhotoThumb } from "../PhotoThumb";
-import { Dash, EmptyRow, LoadingRow } from "../TableStates";
+import { Dash, EmptyRow } from "../TableStates";
 
 interface PunchesTableProps {
   items: Punch[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   canManage: boolean;
   /** Marcas seleccionadas: para exportar y, con canManage, para eliminar en bloque. */
   selection: RowSelection;
@@ -39,6 +41,7 @@ const Lugar = ({ m }: { m: Punch }) => {
 export const PunchesTable = ({
   items,
   loading,
+  pageSize,
   canManage,
   selection,
   onEdit,
@@ -66,7 +69,17 @@ export const PunchesTable = ({
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <LoadingRow colSpan={colSpan} label="Cargando marcas..." />
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell variant="checkbox" />
+              <SkeletonCell variant="image" />
+              <SkeletonCell />
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell />
+              <SkeletonCell lines={2} />
+              <SkeletonCell />
+              {canManage && <SkeletonCell variant="actions" count={2} />}
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <EmptyRow colSpan={colSpan} label="No hay marcas en este rango" />
           ) : (

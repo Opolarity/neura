@@ -1,4 +1,4 @@
-import { Eye, Loader2 } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateDisplay } from "@/shared/utils/date";
 import {
@@ -169,6 +169,8 @@ const StageCells = ({ stageKey, stage, cols }: { stageKey: MasterPlanStageKey; s
 interface MasterPlanLinesTableProps {
   plan: MasterPlanLinesResponse;
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   selection: RowSelection;
   onOpen: (line: MasterPlanLine) => void;
 }
@@ -180,7 +182,7 @@ interface MasterPlanLinesTableProps {
  * cliente, OS/O/P del cliente ni entrega al cliente.
  * Solo lectura: el ojo abre la OP.
  */
-export const MasterPlanLinesTable = ({ plan, loading, selection, onOpen }: MasterPlanLinesTableProps) => {
+export const MasterPlanLinesTable = ({ plan, loading, pageSize, selection, onOpen }: MasterPlanLinesTableProps) => {
   const tallas = plan.sizes;
   const procesos = plan.processes;
   // Por bloques, en el orden de la cabecera: casilla (1), documento (5), el cuadro de
@@ -249,14 +251,26 @@ export const MasterPlanLinesTable = ({ plan, loading, selection, onOpen }: Maste
         </TableHeader>
         <TableBody>
           {loading && plan.data.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="py-8 text-center">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Cargando el plan...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell variant="checkbox" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              {tallas.map((t) => (
+                <SkeletonCell key={sizeKey(t.size)} align="right" className="w-8" />
+              ))}
+              <SkeletonCell align="right" className="w-10" />
+              {BLOQUES.flatMap((bloque) =>
+                bloque.cols.map((c) => (
+                  <SkeletonCell key={`${bloque.key}-${c.col}`} variant={c.col === "estado" ? "badge" : "text"} className="w-16" />
+                ))
+              )}
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : plan.data.length === 0 ? (
             <TableRow>
               <TableCell colSpan={colSpan} className="text-muted-foreground p-10 text-center">

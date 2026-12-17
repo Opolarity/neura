@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ChevronDown, Eye, Loader2 } from "lucide-react";
+import { ChevronDown, Eye } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -240,7 +240,18 @@ export const FranchisePaymentInvoicesModal = ({
                   loading={loading}
                   rowCount={invoices.length}
                   colSpan={7}
-                  loadingMessage="Cargando comprobantes..."
+                  skeletonRows={5}
+                  skeleton={
+                    <>
+                      <SkeletonCell className="w-10" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell className="w-16" />
+                      <SkeletonCell />
+                      <SkeletonCell variant="actions" count={1} />
+                    </>
+                  }
                   empty="No hay comprobantes vinculados a los pedidos de este pago."
                 />
                 {invoices.map((inv, index) => (

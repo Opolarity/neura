@@ -90,6 +90,7 @@ const MovementsPage = () => {
             <MovementsTable
               movements={movements}
               loading={loading}
+              pageSize={pagination.p_size}
               search={search}
               selectedMovements={selectedMovements}
               onToggleMovementSelection={toggleMovementSelection}

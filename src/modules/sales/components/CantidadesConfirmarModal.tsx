@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -223,7 +223,20 @@ export const CantidadesConfirmarModal = ({
                       loading={loading}
                       rowCount={adjustments.length}
                       colSpan={9}
-                      loadingMessage="Cargando diferencias..."
+                      skeletonRows={size}
+                      skeleton={
+                        <>
+                          <SkeletonCell />
+                          <SkeletonCell className="w-40" />
+                          <SkeletonCell />
+                          <SkeletonCell />
+                          <SkeletonCell align="right" className="w-16" />
+                          <SkeletonCell align="right" className="w-16" />
+                          <SkeletonCell align="right" className="w-16" />
+                          <SkeletonCell lines={2} />
+                          <SkeletonCell variant="actions" count={2} align="center" />
+                        </>
+                      }
                       empty={EMPTY_MESSAGE[filter]}
                     />
                     {adjustments.map((adjustment) => {

@@ -56,6 +56,7 @@ const OrderChannelTypesList = () => {
                     <OrderChannelTypesTable
                         orderChannelTypes={orderChannelTypes}
                         loading={loading}
+                        pageSize={pagination.p_size}
                         onDelete={handleDelete}
                     />
                 </CardContent>

@@ -6,15 +6,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2 } from "lucide-react";
+import { Edit, } from "lucide-react";
 import { StockType } from "../../types/StockType.types";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
 // ID, Nombre, Acciones. Si el rol no puede editar, la columna de Acciones no se
-// pinta y este número queda uno largo: solo afecta a las filas de "cargando" y
-// "no se encontraron tipos de stock", y la columna sobrante colapsa a 0px
+// pinta y este número queda uno largo: solo afecta a la fila de "no se encontraron tipos de stock", y la columna sobrante colapsa a 0px
 // porque ninguna otra fila la ocupa.
 const COL_SPAN = 3;
 
@@ -24,6 +23,8 @@ const ACTION_CODES = ["stock_types.edit"];
 
 interface StockTypeTableProps {
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   stockTypes: StockType[];
   onEditItem: (item: StockType) => void;
   onOpenChange: (open: boolean) => void;
@@ -31,6 +32,7 @@ interface StockTypeTableProps {
 
 const StockTypeTable = ({
   loading,
+  pageSize,
   stockTypes,
   onEditItem,
   onOpenChange,
@@ -51,14 +53,13 @@ const StockTypeTable = ({
         </TableHeader>
         <TableBody>
           {loading && stockTypes.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando tipos de stock...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={1} align="center" />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : stockTypes.length === 0 ? (
             <TableRow>
               <TableCell

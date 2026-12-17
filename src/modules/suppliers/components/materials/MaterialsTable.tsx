@@ -1,4 +1,4 @@
-import { Loader2, SquarePen, Trash } from "lucide-react";
+import { SquarePen, Trash } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Material } from "../../types/materials.types";
 import placeholderImage from "@/assets/product-placeholder.png";
 
 interface MaterialsTableProps {
   materials: Material[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (material: Material) => void;
   onDelete: (material: Material) => void;
 }
@@ -30,6 +32,7 @@ const formatDate = (value: string) =>
 export const MaterialsTable = ({
   materials,
   loading,
+  pageSize,
   onEdit,
   onDelete,
 }: MaterialsTableProps) => {
@@ -56,14 +59,19 @@ export const MaterialsTable = ({
         </TableHeader>
         <TableBody>
           {loading && materials.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={11} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando materiales...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell variant="image" />
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={2} />
+            </TableSkeletonRows>
           ) : materials.length === 0 ? (
             <TableRow>
               <TableCell colSpan={11} className="text-center text-muted-foreground p-10">

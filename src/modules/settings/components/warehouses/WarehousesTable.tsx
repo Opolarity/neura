@@ -1,15 +1,15 @@
-import { Edit, Trash, Loader2 } from 'lucide-react';
+import { Edit, Trash } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { WarehouseView } from '../../types/Warehouses.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
 // ID, Nombre, Locales, Pais, Ciudad, Provincia, Distrito, Web, Acciones. Si el
 // rol no puede editar ni eliminar, la columna de Acciones no se pinta y este
-// número queda uno largo: solo afecta a las filas de "cargando" y "no se
+// número queda uno largo: solo afecta a la fila de "no se
 // encontraron almacenes", y la columna sobrante colapsa a 0px porque ninguna
 // otra fila la ocupa.
 //
@@ -25,10 +25,12 @@ const ACTION_CODES = ["warehouses.edit", "warehouses.delete"];
 interface WarehousesTableProps {
     warehouses: WarehouseView[];
     loading: boolean;
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number;
     onDeleteClick: (warehouse: WarehouseView) => void;
 }
 
-const WarehousesTable = ({ warehouses, loading, onDeleteClick }: WarehousesTableProps) => {
+const WarehousesTable = ({ warehouses, loading, pageSize, onDeleteClick }: WarehousesTableProps) => {
     return (
         <TableLoadingArea loading={loading} rowCount={warehouses.length} className="h-full">
           <Table>
@@ -52,14 +54,19 @@ const WarehousesTable = ({ warehouses, loading, onDeleteClick }: WarehousesTable
               <TableBody>
                   {
                       loading && warehouses.length === 0 ? (
-                          <TableRow>
-                              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                  <div className="flex items-center justify-center gap-2">
-                                      <Loader2 className="w-4 h-4 animate-spin" />
-                                      Cargando almacenes...
-                                  </div>
-                              </TableCell>
-                          </TableRow>
+                          <TableSkeletonRows rows={pageSize}>
+                            <SkeletonCell className="w-10" />
+                            <SkeletonCell className="w-40" />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell variant="badge" />
+                            <ComponentPermission codeIn={ACTION_CODES}>
+                              <SkeletonCell variant="actions" count={2} />
+                            </ComponentPermission>
+                          </TableSkeletonRows>
                       ) : warehouses.length === 0 ? (
                           <TableRow>
                               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">

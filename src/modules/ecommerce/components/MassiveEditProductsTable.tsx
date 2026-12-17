@@ -6,6 +6,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import { Loader2 } from "lucide-react";
@@ -27,6 +28,8 @@ import { Product } from "@/modules/products/types/Products.types";
 interface MassiveEditProductsTableProps {
   products: Product[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   search: string;
   selectedProducts: number[];
   onToggleProductSelection: (productId: number) => void;
@@ -35,7 +38,7 @@ interface MassiveEditProductsTableProps {
 
 // Checkbox, ID, Imagen, Producto, Categoría, Precio, Imagen promocional. Si el
 // rol no puede editar productos, la columna de selección no se pinta y este
-// número queda uno largo: solo afecta a las filas de "cargando" y "no hay
+// número queda uno largo: solo afecta a la fila de "no hay
 // productos", y la columna sobrante colapsa a 0px porque ninguna otra fila la
 // ocupa.
 const COL_SPAN = 7;
@@ -47,6 +50,7 @@ const SELECTION_CODES = ["products.edit"];
 const MassiveEditProductsTable = ({
   products,
   loading,
+  pageSize,
   search,
   selectedProducts,
   onToggleAllProductsSelection,
@@ -89,14 +93,17 @@ const MassiveEditProductsTable = ({
         </TableHeader>
         <TableBody>
           {loading && products.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando productos...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <ComponentPermission codeIn={SELECTION_CODES}>
+                <SkeletonCell variant="checkbox" />
+              </ComponentPermission>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell variant="image" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell className="w-16" />
+              <SkeletonCell />
+            </TableSkeletonRows>
           ) : products.length === 0 ? (
             <TableRow>
               <TableCell

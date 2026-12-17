@@ -1,14 +1,14 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { PaymentMethod } from '../../types/PaymentMethods.types';
-import { Edit, Loader2, Trash } from 'lucide-react';
+import { Edit, Trash } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
 // ID, Nombre, Cuenta de Negocio, Estado, Acciones. Si el rol no puede editar ni
 // eliminar, la columna de Acciones no se pinta y este número queda uno largo:
-// solo afecta a las filas de "cargando" y "no se encontraron", y la columna
+// solo afecta a la fila de "no se encontraron", y la columna
 // sobrante colapsa a 0px porque ninguna otra fila la ocupa.
 const COL_SPAN = 5;
 
@@ -20,6 +20,8 @@ const ACTION_CODES = ["payment_methods.edit", "payment_methods.delete"];
 interface PaymentMethodsTableProps {
     paymentMethods: PaymentMethod[];
     loading: boolean;
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number;
     onEditItem: (item: PaymentMethod) => void;
     onOpenChange: (open: boolean) => void;
     onDeleteClick: (item: PaymentMethod) => void;
@@ -28,6 +30,7 @@ interface PaymentMethodsTableProps {
 const PaymentMethodsTable = ({
     paymentMethods,
     loading,
+    pageSize,
     onEditItem,
     onOpenChange,
     onDeleteClick,
@@ -51,14 +54,15 @@ const PaymentMethodsTable = ({
               <TableBody>
                   {
                       loading && paymentMethods.length === 0 ? (
-                          <TableRow>
-                              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                  <div className="flex items-center justify-center gap-2">
-                                      <Loader2 className="w-4 h-4 animate-spin" />
-                                      Cargando métodos de pago...
-                                  </div>
-                              </TableCell>
-                          </TableRow>
+                          <TableSkeletonRows rows={pageSize}>
+                            <SkeletonCell className="w-10" />
+                            <SkeletonCell className="w-40" />
+                            <SkeletonCell />
+                            <SkeletonCell variant="badge" />
+                            <ComponentPermission codeIn={ACTION_CODES}>
+                              <SkeletonCell variant="actions" count={2} align="center" />
+                            </ComponentPermission>
+                          </TableSkeletonRows>
                       ) : paymentMethods.length === 0 ? (
                           <TableRow>
                               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">

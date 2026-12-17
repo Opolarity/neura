@@ -31,7 +31,7 @@ const PointsPage = () => {
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <PointsTable items={page.pageItems} loading={p.loading} onEdit={abrir} />
+          <PointsTable items={page.pageItems} loading={p.loading} pageSize={page.pagination.p_size} onEdit={abrir} />
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar

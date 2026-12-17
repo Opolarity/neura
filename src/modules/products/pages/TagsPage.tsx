@@ -15,7 +15,9 @@ export default function TagsPage({ leading }: { leading?: ReactNode }) {
   const [isOpenForm, setIsOpenForm] = useState(false);
   const [isOpenDelete, setIsOpenDelete] = useState(false);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [editTag, setEditTag] = useState<EditTagPayload | undefined>(undefined);
   const [deleteTagData, setDeleteTagData] = useState<Tag | undefined>(undefined);
@@ -80,7 +82,7 @@ export default function TagsPage({ leading }: { leading?: ReactNode }) {
         <CardContent className="p-0 flex flex-col flex-1 min-h-0 overflow-hidden">
           <TagsFilterBar search={search} onSearchChange={handleSearchChange} />
           <div className="flex-1 min-h-0 overflow-hidden">
-            <TagsTable tags={tags} isLoading={isLoading} error={error} onEdit={handleOpenEdit} onDelete={handleOpenDelete} />
+            <TagsTable tags={tags} isLoading={isLoading} pageSize={pagination.size} error={error} onEdit={handleOpenEdit} onDelete={handleOpenDelete} />
           </div>
         </CardContent>
         <CardFooter className="!p-0">

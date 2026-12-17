@@ -1,4 +1,4 @@
-import { Loader2, SquarePen } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { ProductionOrder } from "../../types/productionOrders.types";
 import { productionOrderStatusBadge } from "../../utils/productionOrderStatus";
@@ -18,6 +18,8 @@ import { productionOrderTypeBadge } from "../../utils/productionOrderType";
 interface ProductionOrdersTableProps {
   orders: ProductionOrder[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (order: ProductionOrder) => void;
 }
 
@@ -26,6 +28,7 @@ const formatDate = (value: string) => (value ? formatDateDisplay(value) : "—")
 export const ProductionOrdersTable = ({
   orders,
   loading,
+  pageSize,
   onEdit,
 }: ProductionOrdersTableProps) => {
   return (
@@ -50,14 +53,18 @@ export const ProductionOrdersTable = ({
         </TableHeader>
         <TableBody>
           {loading && orders.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={10} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando órdenes...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell />
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell align="right" className="w-10" />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : orders.length === 0 ? (
             <TableRow>
               <TableCell colSpan={10} className="text-center text-muted-foreground p-10">

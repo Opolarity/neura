@@ -82,6 +82,7 @@ const WarehousesList = ({ embedded = false }: { embedded?: boolean }) => {
                     <WarehousesTable
                         warehouses={warehouses}
                         loading={loading}
+                        pageSize={pagination.p_size}
                         onDeleteClick={setWarehouseToDelete}
                     />
                 </CardContent>

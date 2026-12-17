@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,8 +49,7 @@ const getStatusClassName = (statusCode: string): string => {
 
 // Checkbox, ID, Fecha, Documento, Cliente, Canal, Estado, Estado de pago,
 // Total, Acciones. Si el rol no puede editar, la columna de Acciones no se
-// pinta y este número queda uno largo: solo afecta a las filas de "cargando" y
-// "no hay ventas", y la columna sobrante colapsa a 0px porque ninguna otra
+// pinta y este número queda uno largo: solo afecta a la fila de "no hay ventas", y la columna sobrante colapsa a 0px porque ninguna otra
 // fila la ocupa.
 const COL_SPAN = 10;
 
@@ -150,14 +150,20 @@ const Sales = () => {
             </TableHeader>
             <TableBody>
               {loading && sales.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando ventas...
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows rows={pagination.p_size}>
+                  <SkeletonCell variant="checkbox" />
+                  <SkeletonCell className="w-10" />
+                  <SkeletonCell />
+                  <SkeletonCell />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell />
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell variant="badge" align="center" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <ComponentPermission codeIn={ACTION_CODES}>
+                    <SkeletonCell variant="actions" count={2} align="center" />
+                  </ComponentPermission>
+                </TableSkeletonRows>
               ) : sales.length === 0 ? (
                 <TableRow>
                   <TableCell

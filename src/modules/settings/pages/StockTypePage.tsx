@@ -53,6 +53,7 @@ const StockTypePage = ({ embedded = false }: { embedded?: boolean }) => {
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
           <StockTypeTable
             loading={loading}
+            pageSize={pagination.p_size}
             stockTypes={stockTypes}
             onEditItem={handleEditItemChange}
             onOpenChange={handleOpenChange}

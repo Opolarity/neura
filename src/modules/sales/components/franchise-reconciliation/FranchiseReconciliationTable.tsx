@@ -6,9 +6,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge, BadgeProps } from "@/components/ui/badge";
-import { Loader2 } from "lucide-react";
 import { formatCurrency } from "@/shared/utils/currency";
 import {
   FranchiseReconciliationRow,
@@ -19,6 +18,8 @@ import {
 interface Props {
   rows: FranchiseReconciliationRow[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   hasFranchisee: boolean;
 }
 
@@ -71,22 +72,16 @@ const formatDifference = (value: number) => (value > 0 ? `+${value}` : `${value}
 export default function FranchiseReconciliationTable({
   rows,
   loading,
+  pageSize,
   hasFranchisee,
 }: Props) {
-  const renderMessage = (message: string, withSpinner = false) => (
+  const renderMessage = (message: string) => (
     <TableRow>
       <TableCell
         colSpan={COL_SPAN}
         className="text-center text-muted-foreground py-8"
       >
-        {withSpinner ? (
-          <div className="flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            {message}
-          </div>
-        ) : (
-          message
-        )}
+        {message}
       </TableCell>
     </TableRow>
   );
@@ -110,7 +105,16 @@ export default function FranchiseReconciliationTable({
           {!hasFranchisee
             ? renderMessage("Selecciona un franquiciado para ver su conciliación")
             : loading && rows.length === 0
-              ? renderMessage("Cargando conciliación...", true)
+              ? (
+                <TableSkeletonRows rows={pageSize}>
+                  <SkeletonCell />
+                  <SkeletonCell lines={2} className="w-40" />
+                  {NUMERIC_COLUMNS.map((column) => (
+                    <SkeletonCell key={column} align="right" className="w-12" />
+                  ))}
+                  <SkeletonCell variant="badge" />
+                </TableSkeletonRows>
+              )
               : rows.length === 0
                 ? renderMessage("No hay productos para mostrar")
                 : rows.map((row) => (

@@ -52,6 +52,7 @@ const AuditLogPage = () => {
             <AuditLogTable
               entries={entries}
               loading={loading}
+              pageSize={pagination.p_size}
               hasFilters={hasActiveFilters || !!filters.search}
               onView={onSelect}
             />

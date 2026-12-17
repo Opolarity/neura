@@ -18,14 +18,14 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { toast } from '@/shared/hooks/use-toast';
-import { ChartLoading, EmptyReportState, ReportCard } from '../shared/ReportScaffold';
+import { EmptyReportState, ReportCard } from '../shared/ReportScaffold';
 import { formatNumber } from '../shared/reportChartUtils';
 import { inventoryService } from '../../services/reports.service';
 import { generateLowStockReportExcel } from '../../utils/generateLowStockReportExcel';
 import type { LowStockProductItem } from '../../types/reports.types';
 import type { InventoryDashboardState } from '../../hooks/useInventoryDashboard';
 import { toastError } from "@/shared/utils/toastError";
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { isQueryReloading } from '../../utils/queryLoading';
 
 /** Tope de filas del export: la bandeja es para reponer, no para volcar el catálogo. */
@@ -140,9 +140,7 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
         <EmptyReportState>
           Umbral de stock bajo no configurado. Definilo en Configuración → Negocio → Operación.
         </EmptyReportState>
-      ) : loading && rows.length === 0 ? (
-        <ChartLoading className="h-40" />
-      ) : rows.length === 0 ? (
+      ) : !loading && rows.length === 0 ? (
         <EmptyReportState>Ningún producto está por debajo del umbral.</EmptyReportState>
       ) : (
         <>
@@ -159,6 +157,14 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {loading && rows.length === 0 && (
+                  <TableSkeletonRows rows={dash.lowStockPageSize}>
+                    <SkeletonCell variant="checkbox" />
+                    <SkeletonCell className="w-40" />
+                    <SkeletonCell />
+                    <SkeletonCell variant="badge" align="right" className="w-10" />
+                  </TableSkeletonRows>
+                )}
                 {rows.map((item) => (
                   <TableRow key={item.product_variation_id}>
                     <TableCell>

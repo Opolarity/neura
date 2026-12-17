@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateTime } from "@/shared/utils/date";
 import { useClockDetail } from "../../hooks/useAttendanceConfig";
@@ -14,7 +15,7 @@ import {
   ClockFoundUser,
   EmployeeOption,
 } from "../../types/attendance.types";
-import { Dash, EmptyRow, LoadingRow } from "../TableStates";
+import { Dash, EmptyRow } from "../TableStates";
 import { EmployeePicker } from "../punches/EmployeePicker";
 
 interface ClockDetailDialogProps {
@@ -73,7 +74,13 @@ export const ClockDetailDialog = ({ deviceId, onOpenChange }: ClockDetailDialogP
                 </TableHeader>
                 <TableBody>
                   {c.loading && !detail ? (
-                    <LoadingRow colSpan={5} label="Cargando trabajadores..." />
+                    <TableSkeletonRows rows={5}>
+                      <SkeletonCell lines={2} className="w-40" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell variant="badge" />
+                    </TableSkeletonRows>
                   ) : !detail || detail.employees.length === 0 ? (
                     <EmptyRow colSpan={5} label="Nadie cargado en este reloj todavía" />
                   ) : (
@@ -119,7 +126,11 @@ export const ClockDetailDialog = ({ deviceId, onOpenChange }: ClockDetailDialogP
                 </TableHeader>
                 <TableBody>
                   {c.loading && !detail ? (
-                    <LoadingRow colSpan={3} label="Cargando usuarios..." />
+                    <TableSkeletonRows rows={5}>
+                      <SkeletonCell />
+                      <SkeletonCell className="w-40" />
+                      <SkeletonCell className="w-40" />
+                    </TableSkeletonRows>
                   ) : !detail || detail.found.length === 0 ? (
                     <EmptyRow
                       colSpan={3}

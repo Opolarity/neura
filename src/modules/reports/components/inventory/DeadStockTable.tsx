@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { ReportCard, ReportSelect } from '../shared/ReportScaffold';
 import { chartBadgeStyle, formatNumber, reportChartColors } from '../shared/reportChartUtils';
@@ -73,7 +73,17 @@ export function DeadStockTable({ report, loading, days, onDaysChange, page, page
               loading={loading}
               rowCount={data.length}
               colSpan={6}
-              loadingMessage="Cargando..."
+              skeletonRows={pageSize}
+              skeleton={
+                <>
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell />
+                  <SkeletonCell variant="badge" align="right" />
+                </>
+              }
               empty="No hay productos sin movimiento"
             />
             {data.map((item) => (

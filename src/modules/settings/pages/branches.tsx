@@ -91,6 +91,7 @@ const BranchesList = ({ embedded = false }: { embedded?: boolean }) => {
                     <BranchesTable
                         branches={branches}
                         loading={loading}
+                        pageSize={pagination.p_size}
                         onDeleteClick={setBranchToDelete}
                     />
                 </CardContent>

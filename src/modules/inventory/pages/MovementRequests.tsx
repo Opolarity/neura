@@ -73,7 +73,7 @@ const MovementRequests = () => {
           />
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <MovementRequestsTable requests={requests} loading={loading} />
+          <MovementRequestsTable requests={requests} loading={loading} pageSize={pagination.p_size} />
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar

@@ -8,20 +8,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
-import { Eye, Loader2, LockOpen } from "lucide-react";
+import { Eye, LockOpen } from "lucide-react";
 import { MaterialMovement } from "../../types/materialMovements.types";
 
 interface MaterialMovementsTableProps {
   movements: MaterialMovement[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onViewDetail: (id: number) => void;
 }
 
 const MaterialMovementsTable = ({
   movements,
   loading,
+  pageSize,
   onViewDetail,
 }: MaterialMovementsTableProps) => {
   return (
@@ -45,14 +48,17 @@ const MaterialMovementsTable = ({
         </TableHeader>
         <TableBody>
           {loading && movements.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={9} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando movimientos...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="badge" align="right" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : movements.length === 0 ? (
             <TableRow>
               <TableCell

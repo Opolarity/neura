@@ -79,6 +79,7 @@ const ExplosionsList = () => {
           <ProductRecipesTable
             products={products}
             loading={loading}
+            pageSize={pagination.p_size}
             onOpenRecipe={openRecipe}
             onCreateRecipe={createRecipe}
           />

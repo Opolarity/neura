@@ -65,6 +65,7 @@ const Movements = () => {
           <MovementsTable
             movements={movements}
             loading={loading}
+            pageSize={pagination.p_size}
             onViewDetail={(id) => setSelectedMovementId(id)}
           />
         </CardContent>

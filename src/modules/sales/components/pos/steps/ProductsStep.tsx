@@ -16,8 +16,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Search, Plus, Minus, Trash2, ShoppingCart, Loader2, Percent, ChevronDown, ChevronUp, User, X } from "lucide-react";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
+import { Search, Plus, Minus, Trash2, ShoppingCart, Percent, ChevronDown, ChevronUp, User, X } from "lucide-react";
 import type { POSCartItem } from "../../../types/POS.types";
 import type { PaginatedProductVariation, PaginationMeta, OrderDiscount } from "../../../types";
 import type { OrderDiscountRule, RuleApplication } from "../../../rules/applyPriceRules";
@@ -206,14 +206,12 @@ export default function ProductsStep({
                   </TableHeader>
                   <TableBody>
                     {productsLoading && products.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center py-8">
-                          <div className="flex items-center justify-center gap-2 text-muted-foreground">
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                            Buscando productos...
-                          </div>
-                        </TableCell>
-                      </TableRow>
+                      <TableSkeletonRows rows={pagination.size}>
+                        <SkeletonCell lines={2} className="w-40" />
+                        <SkeletonCell align="center" className="w-16" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell variant="actions" count={1} />
+                      </TableSkeletonRows>
                     ) : products.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">

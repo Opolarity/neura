@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import type {
   PendingReceptionItem,
@@ -75,7 +75,16 @@ const FranchisePendingItemsModal = ({
                   loading={loading}
                   rowCount={items.length}
                   colSpan={5}
-                  loadingMessage="Cargando productos..."
+                  skeletonRows={5}
+                  skeleton={
+                    <>
+                      <SkeletonCell />
+                      <SkeletonCell className="w-40" />
+                      <SkeletonCell align="center" />
+                      <SkeletonCell align="center" />
+                      <SkeletonCell variant="badge" />
+                    </>
+                  }
                   empty="El pedido no tiene productos"
                 />
                 {items.map((item) => (

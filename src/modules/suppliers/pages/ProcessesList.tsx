@@ -99,6 +99,7 @@ const ProcessesList = () => {
           <OperationBlocksTable
             items={items}
             loading={loading}
+            pageSize={pagination.p_size}
             selection={selection}
             expandAll={search.trim() !== ""}
             onEdit={openEdit}

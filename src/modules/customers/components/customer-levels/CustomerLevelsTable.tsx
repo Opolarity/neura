@@ -7,8 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
+import { Edit, Trash } from "lucide-react";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import type { CustomerLevel } from "@/modules/customers/types/customerLevels.types";
 import { formatCustomerLevelRange } from "@/modules/customers/adapters/customerLevels.adapter";
@@ -29,14 +29,15 @@ export default function CustomerLevelsTable({ levels, isLoading, error, onEdit, 
   const renderBody = () => {
     if (isLoading && levels.length === 0) {
       return (
-        <TableRow>
-          <TableCell colSpan={5} className="text-center py-8">
-            <div className="flex justify-center items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Cargando niveles...
-            </div>
-          </TableCell>
-        </TableRow>
+        <TableSkeletonRows rows={5}>
+          <SkeletonCell className="w-10" />
+          <SkeletonCell className="w-40" />
+          <SkeletonCell className="w-16" />
+          <SkeletonCell />
+          <ComponentPermission codeIn={ACTION_CODES}>
+            <SkeletonCell variant="actions" count={2} />
+          </ComponentPermission>
+        </TableSkeletonRows>
       );
     }
 

@@ -15,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencySelect } from "@/shared/components/CurrencySelect";
@@ -1655,14 +1655,21 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                   </TableHeader>
                   <TableBody>
                     {loadingServices && services.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={viewOnly ? 11 : 12}
-                          className="text-center py-8"
-                        >
-                          <Loader2 className="w-5 h-5 animate-spin text-muted-foreground mx-auto" />
-                        </TableCell>
-                      </TableRow>
+                      <TableSkeletonRows rows={pagination.p_size}>
+                        {!viewOnly && <SkeletonCell variant="checkbox" />}
+                        <SkeletonCell className="w-10" />
+                        <SkeletonCell className="w-40" />
+                        <SkeletonCell align="right" className="w-10" />
+                        <SkeletonCell align="right" className="w-10" />
+                        <SkeletonCell />
+                        <SkeletonCell variant="badge" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell variant="badge" />
+                        <SkeletonCell variant="actions" count={2} align="center" />
+                      </TableSkeletonRows>
                     ) : services.length === 0 ? (
                       <TableRow>
                         <TableCell
@@ -2265,11 +2272,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           <DialogHeader>
             <DialogTitle>Historial de situaciones</DialogTitle>
           </DialogHeader>
-          {loadingHistory ? (
-            <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : historyItems.length === 0 ? (
+          {!loadingHistory && historyItems.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               Sin historial registrado
             </p>
@@ -2289,7 +2292,18 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {historyItems.map((item, idx) => (
+                  {loadingHistory ? (
+                    <TableSkeletonRows rows={5}>
+                      <SkeletonCell className="w-10" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell align="right" className="w-10" />
+                      <SkeletonCell align="right" className="w-16" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                    </TableSkeletonRows>
+                  ) : historyItems.map((item, idx) => (
                     <TableRow key={idx}>
                       <TableCell className="text-muted-foreground">
                         {idx + 1}
@@ -2332,11 +2346,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           <DialogHeader>
             <DialogTitle>Pagos de la cotización</DialogTitle>
           </DialogHeader>
-          {loadingQuotationPayments ? (
-            <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : quotationPayments.length === 0 ? (
+          {!loadingQuotationPayments && quotationPayments.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               Sin pagos registrados
             </p>
@@ -2357,7 +2367,19 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {quotationPayments.map((p) => (
+                  {loadingQuotationPayments ? (
+                    <TableSkeletonRows rows={5}>
+                      <SkeletonCell className="w-10" />
+                      <SkeletonCell align="right" className="w-10" />
+                      <SkeletonCell align="right" className="w-16" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                    </TableSkeletonRows>
+                  ) : quotationPayments.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="text-muted-foreground">
                         {p.id}
@@ -2416,11 +2438,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           <DialogHeader>
             <DialogTitle>Pagos del servicio</DialogTitle>
           </DialogHeader>
-          {loadingServicePayments ? (
-            <div className="flex items-center justify-center py-10">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : servicePayments.length === 0 ? (
+          {!loadingServicePayments && servicePayments.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               Sin pagos registrados para este servicio
             </p>
@@ -2441,7 +2459,19 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {servicePayments.map((p) => (
+                  {loadingServicePayments ? (
+                    <TableSkeletonRows rows={5}>
+                      <SkeletonCell className="w-10" />
+                      <SkeletonCell align="right" className="w-10" />
+                      <SkeletonCell align="right" className="w-16" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                    </TableSkeletonRows>
+                  ) : servicePayments.map((p) => (
                     <TableRow key={p.id}>
                       <TableCell className="text-muted-foreground">
                         {p.id}

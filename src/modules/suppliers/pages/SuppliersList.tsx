@@ -37,6 +37,7 @@ const SuppliersList = () => {
             <SuppliersTable
               suppliers={suppliers}
               loading={loading}
+              pageSize={pagination.p_size}
               onEdit={setEditing}
             />
           </div>

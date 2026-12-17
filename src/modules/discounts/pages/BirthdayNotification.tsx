@@ -22,7 +22,7 @@ const BirthdayNotification = () => {
       <Card>
         <CardContent className="p-0">
           <BirthdayNotificationFilterBar search={search} onSearchChange={onSearchChange} />
-          <BirthdayNotificationTable profiles={profiles} loading={loading} />
+          <BirthdayNotificationTable profiles={profiles} loading={loading} pageSize={pagination.size} />
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar

@@ -55,6 +55,7 @@ const MaterialClassesList = () => {
             expanded={expanded}
             onToggle={toggle}
             loading={loading}
+            pageSize={pagination.p_size}
             onEdit={openEdit}
             onDelete={setDeleteTarget}
           />

@@ -8,10 +8,10 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Loader2, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
 import type { POSSessionListItem } from "../types/POSList.types";
 import {
   formatCurrency,
@@ -24,13 +24,15 @@ import { ComponentPermission } from "@/shared/components/component-permission";
 interface POSListTableProps {
   sessions: POSSessionListItem[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   search: string;
 }
 
 // ID, Usuario, Fecha de Apertura, Monto de Apertura, Monto de Cierre, Fecha
 // de Cierre, Sucursal, Acciones. Si el rol no puede ver el detalle, la columna
-// de Acciones no se pinta y este número queda uno largo: solo afecta a las
-// filas de "cargando" y "no hay sesiones", y la columna sobrante colapsa a 0px
+// de Acciones no se pinta y este número queda uno largo: solo afecta a la
+// fila de "no hay sesiones", y la columna sobrante colapsa a 0px
 // porque ninguna otra fila la ocupa.
 //
 // Antes ponía 7, uno MENOS que las columnas reales, así que la fila de vacío
@@ -42,7 +44,7 @@ const COL_SPAN = 8;
 // revés.
 const ACTION_CODES = ["pos.view"];
 
-const POSListTable = ({ sessions, loading, search }: POSListTableProps) => {
+const POSListTable = ({ sessions, loading, pageSize, search }: POSListTableProps) => {
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(
     null,
   );
@@ -77,14 +79,18 @@ const POSListTable = ({ sessions, loading, search }: POSListTableProps) => {
           </TableHeader>
           <TableBody>
             {loading && sessions.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                  <div className="flex items-center justify-center gap-2">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Cargando sesiones...
-                  </div>
-                </TableCell>
-              </TableRow>
+              <TableSkeletonRows rows={pageSize}>
+                <SkeletonCell className="w-10" />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell className="w-16" />
+                <SkeletonCell className="w-16" />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell />
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <SkeletonCell variant="actions" count={1} />
+                </ComponentPermission>
+              </TableSkeletonRows>
             ) : sessions.length === 0 ? (
               <TableRow>
                 <TableCell

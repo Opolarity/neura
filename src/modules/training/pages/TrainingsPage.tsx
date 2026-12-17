@@ -70,6 +70,7 @@ const TrainingsPage = () => {
             <TrainingsTable
               bookings={bookings}
               loading={loading}
+              pageSize={pagination.p_size}
               scope={filters.scope}
               onSchedule={openSchedule}
               onViewDetail={setDetail}

@@ -1,4 +1,4 @@
-import { Loader2, SquarePen, Trash } from "lucide-react";
+import { SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,13 +9,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { ProcessCatalogItem } from "../../types/processes.types";
 
 interface ProcessCatalogTableProps {
   items: ProcessCatalogItem[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** "proceso" / "operación", para los aria-labels de las acciones. */
   entityLabel: string;
   /**
@@ -39,6 +41,7 @@ const formatDate = (value: string) => (value ? formatDateDisplay(value) : "—")
 export const ProcessCatalogTable = ({
   items,
   loading,
+  pageSize,
   entityLabel,
   showOperationFields = false,
   showEssentialBadge = false,
@@ -65,14 +68,15 @@ export const ProcessCatalogTable = ({
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell variant="badge" />
+              {showCode && <SkeletonCell />}
+              {showOperationFields && <SkeletonCell variant="badge" />}
+              <SkeletonCell variant="badge" />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={2} />
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <TableRow>
               <TableCell colSpan={colSpan} className="text-center text-muted-foreground p-10">

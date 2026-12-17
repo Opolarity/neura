@@ -6,8 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Loader2 } from "lucide-react";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import {
   FranchiseStockRow,
   FranchiseWarehouse,
@@ -17,6 +16,8 @@ interface FranchiseStockTableProps {
   rows: FranchiseStockRow[];
   warehouses: FranchiseWarehouse[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** Sin franquiciado elegido la tabla no pide datos: muestra la invitación. */
   hasFranchisee: boolean;
 }
@@ -25,25 +26,19 @@ const FranchiseStockTable = ({
   rows,
   warehouses,
   loading,
+  pageSize,
   hasFranchisee,
 }: FranchiseStockTableProps) => {
   // SKU + Producto + Variación + Total
   const colSpan = warehouses.length + 4;
 
-  const renderMessage = (message: string, withSpinner = false) => (
+  const renderMessage = (message: string) => (
     <TableRow>
       <TableCell
         colSpan={colSpan}
         className="text-center text-muted-foreground py-8"
       >
-        {withSpinner ? (
-          <div className="flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            {message}
-          </div>
-        ) : (
-          message
-        )}
+        {message}
       </TableCell>
     </TableRow>
   );
@@ -71,7 +66,17 @@ const FranchiseStockTable = ({
           {!hasFranchisee
             ? renderMessage("Selecciona un franquiciado para ver su stock")
             : loading && rows.length === 0
-              ? renderMessage("Cargando stock...", true)
+              ? (
+                <TableSkeletonRows rows={pageSize}>
+                  <SkeletonCell />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell />
+                  {warehouses.map((warehouse) => (
+                    <SkeletonCell key={warehouse.id} align="center" className="w-10" />
+                  ))}
+                  <SkeletonCell align="center" className="w-10" />
+                </TableSkeletonRows>
+              )
               : rows.length === 0
                 ? renderMessage(
                     "Este franquiciado no tiene productos de Overtake registrados",

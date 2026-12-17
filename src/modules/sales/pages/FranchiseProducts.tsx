@@ -67,7 +67,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import { toastError } from "@/shared/utils/toastError";
@@ -638,14 +638,21 @@ const FranchiseProducts = () => {
               </TableHeader>
               <TableBody>
                 {loading && products.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={11} className="py-8 text-center">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Cargando productos...
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={pagination.p_size}>
+                    <SkeletonCell variant="checkbox" />
+                    <SkeletonCell className="w-40" />
+                    <SkeletonCell className="w-10" />
+                    <SkeletonCell align="right" className="w-10" />
+                    <SkeletonCell align="right" className="w-10" />
+                    <SkeletonCell align="right" className="w-16" />
+                    <SkeletonCell align="right" className="w-16" />
+                    <SkeletonCell align="right" className="w-16" />
+                    <SkeletonCell align="right" className="w-16" />
+                    <SkeletonCell variant="badge" />
+                    <ComponentPermission codeIn={ADJUST_PRICE_CODES}>
+                      <SkeletonCell variant="actions" count={1} />
+                    </ComponentPermission>
+                  </TableSkeletonRows>
                 ) : error ? (
                   <TableRow>
                     <TableCell

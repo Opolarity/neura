@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import {
   ChevronDown,
   ChevronRight,
-  Loader2,
   Plus,
   SquarePen,
   Trash,
@@ -17,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import {
   MaterialTermGroup,
   MaterialTerm,
@@ -28,6 +27,8 @@ interface MaterialTermsTableProps {
   expanded: Set<number>;
   onToggle: (id: number) => void;
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEditGroup: (group: MaterialTermGroup) => void;
   onDeleteGroup: (group: MaterialTermGroup) => void;
   onCreateTerm: (groupId: number) => void;
@@ -47,6 +48,7 @@ export const MaterialTermsTable = ({
   expanded,
   onToggle,
   loading,
+  pageSize,
   onEditGroup,
   onDeleteGroup,
   onCreateTerm,
@@ -66,14 +68,13 @@ export const MaterialTermsTable = ({
       </TableHeader>
       <TableBody>
         {loading && groups.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={5} className="py-8 text-center">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando atributos...
-              </div>
-            </TableCell>
-          </TableRow>
+          <TableSkeletonRows rows={pageSize}>
+            <SkeletonCell />
+            <SkeletonCell variant="badge" />
+            <SkeletonCell />
+            <SkeletonCell />
+            <SkeletonCell variant="actions" />
+          </TableSkeletonRows>
         ) : groups.length === 0 ? (
           <TableRow>
             <TableCell colSpan={5} className="text-muted-foreground py-8 text-center">

@@ -1,4 +1,4 @@
-import { Loader2, SquarePen } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,18 +9,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Supplier } from "../../types/suppliers.types";
 
 interface SuppliersTableProps {
   suppliers: Supplier[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (supplier: Supplier) => void;
 }
 
 export const SuppliersTable = ({
   suppliers,
   loading,
+  pageSize,
   onEdit,
 }: SuppliersTableProps) => {
   return (
@@ -40,14 +43,16 @@ export const SuppliersTable = ({
         </TableHeader>
         <TableBody>
           {loading && suppliers.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando proveedores...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="actions" count={1} align="right" />
+            </TableSkeletonRows>
           ) : suppliers.length === 0 ? (
             <TableRow>
               <TableCell colSpan={8} className="text-center text-muted-foreground p-10">

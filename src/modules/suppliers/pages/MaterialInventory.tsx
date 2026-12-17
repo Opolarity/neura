@@ -78,6 +78,7 @@ const MaterialInventory = () => {
             rows={rows}
             columns={columns}
             loading={loading}
+            pageSize={pagination.p_size}
             isEditing={isEditing}
             getStockValue={getStockValue}
             handleStockChange={handleStockChange}

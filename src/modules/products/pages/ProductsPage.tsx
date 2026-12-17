@@ -106,6 +106,7 @@ const Products = () => {
             search={search}
             products={products}
             loading={loading}
+            pageSize={filters.size ?? pagination.p_size}
             selectedProducts={selectedProducts}
             onDeleteClick={handleDeleteClick}
             onViewProduct={goToViewProduct}

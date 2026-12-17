@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Printer, Loader2 } from "lucide-react";
 import { BarcodeListItem } from "../types/Barcodes.types";
@@ -20,8 +21,7 @@ interface BarcodeListTableProps {
 
 // ID, Producto, Variación, SKU, Lista de Precio, Lote, Cantidad, Mov. Stock,
 // Fecha, Acciones. Si el rol no puede reimprimir, la columna de Acciones no se
-// pinta y este número queda uno largo: solo afecta a las filas de "cargando" y
-// "no hay códigos", y la columna sobrante colapsa a 0px porque ninguna otra
+// pinta y este número queda uno largo: solo afecta a la fila de "no hay códigos", y la columna sobrante colapsa a 0px porque ninguna otra
 // fila la ocupa.
 const COL_SPAN = 10;
 
@@ -59,14 +59,20 @@ const BarcodeListTable = ({ items, loading, onReprint }: BarcodeListTableProps) 
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando códigos de barra...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={20}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell className="w-16" />
+              <SkeletonCell />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-16" />
+              <SkeletonCell />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={1} />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">

@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { DateRangeFilter, type DateRangeValue } from "@/shared/components/date-range";
 import { formatDateTime, getTodayDate } from "@/shared/utils/date";
 import { useCourierPayments } from "../../../hooks/useCourierPayments";
@@ -131,11 +132,17 @@ export function CourierPaymentsDialog({ courier, onOpenChange }: CourierPayments
             </TableHeader>
             <TableBody>
               {isLoading && !data ? (
-                <TableRow>
-                  <TableCell colSpan={9} className="py-8 text-center text-muted-foreground">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows rows={5}>
+                  <SkeletonCell variant="checkbox" />
+                  <SkeletonCell />
+                  <SkeletonCell />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell />
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell lines={2} />
+                  <SkeletonCell variant="actions" count={2} />
+                </TableSkeletonRows>
               ) : error ? (
                 <TableRow>
                   <TableCell colSpan={9} className="py-8 text-center text-destructive">

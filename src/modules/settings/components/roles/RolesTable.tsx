@@ -1,14 +1,14 @@
-import { Edit, Shield, Trash, UserCheck, Loader2 } from 'lucide-react';
+import { Edit, Shield, Trash, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { Role } from '../../types/Roles.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
 // Rol, Tipo, Usuarios, Permisos, Acciones. Si el rol no puede editar ni
 // eliminar, la columna de Acciones no se pinta y este número queda uno largo:
-// solo afecta a las filas de "cargando" y "no se encontraron roles", y la
+// solo afecta a la fila de "no se encontraron roles", y la
 // columna sobrante colapsa a 0px porque ninguna otra fila la ocupa.
 const COL_SPAN = 5;
 
@@ -20,11 +20,13 @@ const ACTION_CODES = ["roles.edit", "roles.delete"];
 interface RolesTableProps {
     roles: Role[];
     loading: boolean;
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number;
     onDeleteClick: (role: Role) => void;
     handleEditRole: (roleId: number) => void;
 }
 
-const RolesTable = ({ roles, loading, onDeleteClick, handleEditRole }: RolesTableProps) => {
+const RolesTable = ({ roles, loading, pageSize, onDeleteClick, handleEditRole }: RolesTableProps) => {
     return (
         <TableLoadingArea loading={loading} rowCount={roles.length} className="h-full">
           <Table>
@@ -44,14 +46,15 @@ const RolesTable = ({ roles, loading, onDeleteClick, handleEditRole }: RolesTabl
               <TableBody>
                   {
                       loading && roles.length === 0 ? (
-                          <TableRow>
-                              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                  <div className="flex items-center justify-center gap-2">
-                                      <Loader2 className="w-4 h-4 animate-spin" />
-                                      Cargando roles...
-                                  </div>
-                              </TableCell>
-                          </TableRow>
+                          <TableSkeletonRows rows={pageSize}>
+                            <SkeletonCell />
+                            <SkeletonCell variant="badge" />
+                            <SkeletonCell variant="badge" />
+                            <SkeletonCell variant="badge" />
+                            <ComponentPermission codeIn={ACTION_CODES}>
+                              <SkeletonCell variant="actions" count={2} />
+                            </ComponentPermission>
+                          </TableSkeletonRows>
                       ) : roles.length === 0 ? (
                           <TableRow>
                               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">

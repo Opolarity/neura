@@ -14,10 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ChevronRight, ChevronDown, Edit, Loader2, Trash } from "lucide-react";
+import { ChevronRight, ChevronDown, Edit, Trash } from "lucide-react";
 import AttributesHeader from "../components/attributes/AttributesHeader";
 import AttributesFilterBar from "../components/attributes/AttributesFilterBar";
 import AttributesFilterModal from "../components/attributes/AttributesFilterModal";
@@ -36,7 +36,7 @@ interface DeleteConfirmation {
 
 // Nombre, Términos, Cantidad de Productos, Acciones. Si el rol no tiene
 // ninguna acción, la columna de Acciones no se pinta y este número queda uno
-// largo: solo afecta a las filas de "cargando" y "no se encontraron", y la
+// largo: solo afecta a la fila de "no se encontraron", y la
 // columna sobrante colapsa a 0px porque ninguna otra fila la ocupa.
 const COL_SPAN = 4;
 
@@ -168,14 +168,14 @@ const AttributesPage = ({ leading }: { leading?: ReactNode }) => {
               </TableHeader>
               <TableBody>
                 {loading && attributes.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Cargando atributos...
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={pagination.p_size}>
+                    <SkeletonCell lines={2} className="w-40" />
+                    <SkeletonCell />
+                    <SkeletonCell className="w-10" />
+                    <ComponentPermission codeIn={ACTION_CODES}>
+                      <SkeletonCell variant="actions" count={2} />
+                    </ComponentPermission>
+                  </TableSkeletonRows>
                 ) : attributes.length === 0 ? (
                   <TableRow>
                     <TableCell

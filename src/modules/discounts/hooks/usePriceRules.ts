@@ -26,7 +26,9 @@ const DEFAULT_FILTERS: PriceRuleFilters = {
 
 export function usePriceRules() {
   const [rules, setRules] = useState<PriceRule[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState<PriceRuleFilters>(DEFAULT_FILTERS);
   const [pagination, setPagination] = useState<PaginationState>({
     p_page: 1,

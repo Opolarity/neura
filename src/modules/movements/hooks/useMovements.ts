@@ -43,7 +43,9 @@ const DEFAULT_FILTERS: MovementFilters = {
 
 export const useMovements = () => {
   const [movements, setMovements] = useState<Movement[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [pagination, setPagination] = useState<PaginationState>({

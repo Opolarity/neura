@@ -55,6 +55,7 @@ const PaymentMethodsList = () => {
                     <PaymentMethodsTable
                         paymentMethods={paymentMethods}
                         loading={loading}
+                        pageSize={pagination.p_size}
                         onEditItem={handleEditItemChange}
                         onOpenChange={handleOpenChange}
                         onDeleteClick={setItemToDelete}

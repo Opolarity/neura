@@ -64,6 +64,7 @@ const ProcessGroupsList = () => {
           <ProcessCatalogTable
             items={items}
             loading={loading}
+            pageSize={pagination.p_size}
             entityLabel="proceso"
             showEssentialBadge
             showCode={false}

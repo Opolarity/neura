@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { Edit, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -28,6 +28,8 @@ import { OrderChannelType } from "../../types/OrderChannelTypes.types";
 interface OrderChannelTypesTableProps {
   orderChannelTypes: OrderChannelType[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onDelete?: (id: number) => void;
 }
 
@@ -45,6 +47,7 @@ const COL_SPAN = 5;
 const OrderChannelTypesTable = ({
   orderChannelTypes,
   loading,
+  pageSize,
   onDelete,
 }: OrderChannelTypesTableProps) => {
   const navigate = useNavigate();
@@ -72,14 +75,15 @@ const OrderChannelTypesTable = ({
         </TableHeader>
         <TableBody>
           {loading && orderChannelTypes.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando canales de venta...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="badge" />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={2} />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : orderChannelTypes.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">

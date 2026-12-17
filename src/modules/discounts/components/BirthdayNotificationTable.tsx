@@ -1,4 +1,4 @@
-import { Loader2, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,20 +9,22 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { BirthdayProfile } from '../types/birthdayNotification.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
 interface BirthdayNotificationTableProps {
   profiles: BirthdayProfile[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
 }
 
 const STORE_NAME = 'Overtake';
 
 // Nombre, Teléfono, Cumpleaños, Estado, Acción. Si el rol no puede enviar el
 // saludo, la columna de Acción no se pinta y este número queda uno largo: solo
-// afecta a las filas de "cargando" y "no hay clientes", y la columna sobrante
+// afecta a la fila de "no hay clientes", y la columna sobrante
 // colapsa a 0px porque ninguna otra fila la ocupa.
 const COL_SPAN = 5;
 
@@ -58,6 +60,7 @@ function openWhatsApp(phone: string) {
 export const BirthdayNotificationTable = ({
   profiles,
   loading,
+  pageSize,
 }: BirthdayNotificationTableProps) => {
   return (
     <TableLoadingArea loading={loading} rowCount={profiles.length} className="h-full">
@@ -77,14 +80,15 @@ export const BirthdayNotificationTable = ({
         </TableHeader>
         <TableBody>
           {loading && profiles.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando cumpleaños...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={1} align="right" />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : profiles.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground p-10">

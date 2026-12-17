@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { ReportCard } from '../shared/ReportScaffold';
 import { formatCurrency } from '@/shared/utils/currency';
 import { returnTypeColor } from './returnTypeColors';
@@ -56,7 +56,16 @@ export function ReturnsByTypeTable({ data, loading }: Props) {
               loading={loading}
               rowCount={data.length}
               colSpan={5}
-              loadingMessage="Cargando..."
+              skeletonRows={5}
+              skeleton={
+                <>
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                </>
+              }
               empty="Sin retornos en el periodo"
             />
             {data.map((item, i) => (

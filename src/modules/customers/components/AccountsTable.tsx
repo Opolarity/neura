@@ -1,4 +1,4 @@
-import { Check, KeyRound, Loader2, Minus } from 'lucide-react';
+import { Check, KeyRound, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -9,18 +9,20 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { Account } from '../types/accounts.types';
 import { formatCurrency } from '@/shared/utils/currency';
 
 interface AccountsTableProps {
     accounts: Account[];
     loading: boolean;
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number;
     /** Si llega, se muestra la columna Acciones con "Acceso a la cuenta". */
     onAccountAccess?: (account: Account) => void;
 }
 
-export const AccountsTable = ({ accounts, loading, onAccountAccess }: AccountsTableProps) => {
+export const AccountsTable = ({ accounts, loading, pageSize, onAccountAccess }: AccountsTableProps) => {
     const showActions = Boolean(onAccountAccess);
     const colSpan = showActions ? 9 : 8;
     return (
@@ -41,14 +43,17 @@ export const AccountsTable = ({ accounts, loading, onAccountAccess }: AccountsTa
               </TableHeader>
               <TableBody>
                   {loading && accounts.length === 0 ? (
-                      <TableRow>
-                          <TableCell colSpan={colSpan} className="text-center py-8">
-                              <div className="flex items-center justify-center gap-2">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  Cargando clientes...
-                              </div>
-                          </TableCell>
-                      </TableRow>
+                      <TableSkeletonRows rows={pageSize}>
+                        <SkeletonCell className="w-10" />
+                        <SkeletonCell variant="badge" />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <SkeletonCell variant="badge" align="center" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell variant="badge" />
+                        {showActions && <SkeletonCell variant="actions" count={1} />}
+                      </TableSkeletonRows>
                   ) : accounts.length === 0 ? (
                       <TableRow>
                           <TableCell colSpan={colSpan} className="text-center text-muted-foreground p-10">

@@ -1,4 +1,4 @@
-import { Loader2, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -8,13 +8,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { CustomerPoint } from "../hooks/useCustomerPoints";
 import { formatDateDisplay } from "@/shared/utils/date";
 
 interface CustomerPointsTableProps {
   data: CustomerPoint[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
 }
 
 const formatDate = (iso: string) => {
@@ -31,7 +33,7 @@ const getLevel = (points: number | null) => {
   return           { label: "Nivel 4",   className: "bg-purple-100 text-purple-700 hover:bg-purple-100" };
 };
 
-export const CustomerPointsTable = ({ data, loading }: CustomerPointsTableProps) => {
+export const CustomerPointsTable = ({ data, loading, pageSize }: CustomerPointsTableProps) => {
   return (
     <TableLoadingArea loading={loading} rowCount={data.length} className="h-full">
       <Table>
@@ -49,14 +51,16 @@ export const CustomerPointsTable = ({ data, loading }: CustomerPointsTableProps)
         </TableHeader>
         <TableBody>
           {loading && data.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="text-center py-10">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando puntos...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell variant="badge" align="center" />
+              <SkeletonCell variant="badge" align="center" />
+              <SkeletonCell variant="badge" align="center" />
+            </TableSkeletonRows>
           ) : data.length === 0 ? (
             <TableRow>
               <TableCell colSpan={8} className="text-center text-muted-foreground py-10">

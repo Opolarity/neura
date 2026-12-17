@@ -1,4 +1,4 @@
-import { Eye, Loader2, Wallet } from "lucide-react";
+import { Eye, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { SupplierPayableRow } from "../../types/supplierPayments.types";
@@ -18,6 +18,8 @@ import { ESTADO_PAGO } from "../../utils/supplierPaymentStatus";
 interface SupplierPayablesTableProps {
   rows: SupplierPayableRow[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onPay: (row: SupplierPayableRow) => void;
   onView: (row: SupplierPayableRow) => void;
 }
@@ -29,7 +31,7 @@ const COLUMNAS = 5;
  * OP con el total por pagar. «Pagar» salda esa OP; el ojo abre el detalle de
  * los servicios que se le deben.
  */
-const SupplierPayablesTable = ({ rows, loading, onPay, onView }: SupplierPayablesTableProps) => (
+const SupplierPayablesTable = ({ rows, loading, pageSize, onPay, onView }: SupplierPayablesTableProps) => (
   <TableLoadingArea loading={loading} rowCount={rows.length} className="h-full">
     <Table>
       <TableHeader>
@@ -43,11 +45,13 @@ const SupplierPayablesTable = ({ rows, loading, onPay, onView }: SupplierPayable
       </TableHeader>
       <TableBody>
         {loading && rows.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={COLUMNAS} className="py-8 text-center">
-              <Loader2 className="mx-auto h-5 w-5 animate-spin" />
-            </TableCell>
-          </TableRow>
+          <TableSkeletonRows rows={pageSize}>
+            <SkeletonCell lines={2} className="w-40" />
+            <SkeletonCell lines={2} />
+            <SkeletonCell align="right" className="w-16" />
+            <SkeletonCell variant="badge" />
+            <SkeletonCell variant="actions" count={2} />
+          </TableSkeletonRows>
         ) : rows.length === 0 ? (
           <TableRow>
             <TableCell colSpan={COLUMNAS} className="py-8 text-center text-muted-foreground">

@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -19,11 +19,13 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { Edit, Trash } from "lucide-react";
 import { MovementClass } from "../../types/MovementClasses.types";
 
 interface MovementClassesTableProps {
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   classes: MovementClass[];
   onEditItem: (item: MovementClass) => void;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +37,7 @@ const isEditable = (item: MovementClass) =>
 
 const MovementClassesTable = ({
   loading,
+  pageSize,
   classes,
   onEditItem,
   onOpenChange,
@@ -53,14 +56,12 @@ const MovementClassesTable = ({
         </TableHeader>
         <TableBody>
           {loading && classes.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={4} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando clases...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={2} align="center" />
+            </TableSkeletonRows>
           ) : classes.length === 0 ? (
             <TableRow>
               <TableCell colSpan={4} className="text-center py-10 text-muted-foreground">
