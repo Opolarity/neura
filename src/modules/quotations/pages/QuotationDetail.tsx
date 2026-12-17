@@ -1640,10 +1640,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                     <TableHead>#</TableHead>
                     <TableHead>Descripción</TableHead>
                     <TableHead className="text-right">Cantidad</TableHead>
-                    <TableHead className="text-right">Cantidad Mala</TableHead>
+                    <TableHead className="text-right">Cantidad mala</TableHead>
                     <TableHead>Unidad</TableHead>
                     <TableHead>Situación</TableHead>
-                    <TableHead className="text-right">Precio Uni.</TableHead>
+                    <TableHead className="text-right">Precio uni.</TableHead>
                     <TableHead className="text-right">Total</TableHead>
                     <TableHead className="text-right">Pagado</TableHead>
                     <TableHead className="text-right">Pendiente</TableHead>

@@ -46,9 +46,9 @@ const BusinessAccountTable = ({
           <TableHead className="w-16">ID</TableHead>
           <TableHead>Nombre</TableHead>
           <TableHead>Banco</TableHead>
-          <TableHead>N° Cuenta</TableHead>
+          <TableHead>N° cuenta</TableHead>
           <TableHead>Sucursal</TableHead>
-          <TableHead className="text-right">Monto Total</TableHead>
+          <TableHead className="text-right">Monto total</TableHead>
           <TableHead className="text-center">Estado</TableHead>
           {/* Se envuelve el th entero y no su texto: una celda vacía sigue
               ocupando su ancho y deja un hueco muerto. */}

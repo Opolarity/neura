@@ -52,8 +52,8 @@ export default function MovementRequestsTable({ requests, loading }: Props) {
       <TableHeader>
         <TableRow>
           <TableHead>ID</TableHead>
-          <TableHead>Almacén Origen</TableHead>
-          <TableHead>Almacén Destino</TableHead>
+          <TableHead>Almacén origen</TableHead>
+          <TableHead>Almacén destino</TableHead>
           <TableHead>Situación</TableHead>
           <TableHead>Fecha</TableHead>
           {/* Se envuelve el th entero y no su texto: una celda vacía sigue

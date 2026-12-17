@@ -26,7 +26,7 @@ export const CustomerPointsMovementsTable = ({
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>N° Documento</TableHead>
+          <TableHead>N° documento</TableHead>
           <TableHead>Cliente</TableHead>
           <TableHead className="text-center">Movimiento</TableHead>
           <TableHead>Fecha</TableHead>

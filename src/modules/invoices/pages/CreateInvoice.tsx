@@ -354,7 +354,7 @@ const CreateInvoice = ({ viewOnly = false }: { viewOnly?: boolean }) => {
                   <TableHead className="min-w-[200px]">Descripción</TableHead>
                   <TableHead className="w-[90px]">Cantidad</TableHead>
                   <TableHead className="w-[100px]">Unidad</TableHead>
-                  <TableHead className="w-[120px]">P. Unitario</TableHead>
+                  <TableHead className="w-[120px]">P. unitario</TableHead>
                   <TableHead className="w-[100px]">Descuento</TableHead>
                   <TableHead className="w-[100px]">IGV</TableHead>
                   <TableHead className="w-[110px]">Total</TableHead>

@@ -86,7 +86,7 @@ export default function ReclamacionesPage() {
                     <SelectionCheckbox selection={selection} label="Seleccionar las reclamaciones de esta página" />
                   </TableHead>
                 </ComponentPermission>
-                <TableHead>N° Reclamo</TableHead>
+                <TableHead>N° reclamo</TableHead>
                 <TableHead># Orden</TableHead>
                 <TableHead>Correo</TableHead>
                 <TableHead>Fecha de registro</TableHead>
