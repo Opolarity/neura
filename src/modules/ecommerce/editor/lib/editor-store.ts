@@ -610,6 +610,7 @@ export async function loadEditorPageResult(
 
 /**
  * Duplicar: crea una fila nueva con el contenido de otra, siempre en borrador.
+ * Solo paginas y modales: los bloques los agrega y los quita el sistema.
  *
  * Solo viaja el contenido. El estado, la fecha programada y lo publicado son de
  * la original: la copia no se ve en el sitio hasta que alguien la publique.
@@ -638,6 +639,8 @@ export async function duplicatePageResult(
   if (original.ok === false) return original
 
   const { draft_json, content_json, type } = original.data
+  if (type === "block") return { ok: false, reason: "error", status: 400 }
+
   return saveDraftResult(
     newSlug,
     newTitle,
