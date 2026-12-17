@@ -5,17 +5,21 @@
 // (PAI-VIR): son derivables del historial de pagos, no estados propios del
 // ciclo del pedido.
 
-export type SalePaymentStatus = "paid" | "pending";
+// "refunded": se devolvió dinero al cliente con un pago de retorno, total o parcial.
+// Va por encima de las otras dos y lo decide el backend (fn_refunded_order_ids).
+export type SalePaymentStatus = "paid" | "pending" | "refunded";
 
 export const SALE_PAYMENT_STATUS_LABEL: Record<SalePaymentStatus, string> = {
   paid: "Pagado",
   pending: "Pendiente de pago",
+  refunded: "Reembolsado",
 };
 
 // Versión corta para espacios reducidos, como la columna del listado.
 export const SALE_PAYMENT_STATUS_SHORT_LABEL: Record<SalePaymentStatus, string> = {
   paid: "Pagado",
   pending: "Pendiente",
+  refunded: "Reembolsado",
 };
 
 // Forma mínima de un pago para calcular el estado. La cumplen tanto

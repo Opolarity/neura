@@ -24,8 +24,12 @@ export const salesListAdapter = (
         statusCode: item.status_code || "",
         total,
         totalPaid,
-        // El estado de pago se calcula aquí, no se toma del backend.
-        paymentStatus: getSalePaymentStatusFromAmounts(totalPaid, total),
+        // "Reembolsado" lo decide el backend: los pagos de retorno no vienen en el
+        // listado. Pagado o pendiente se calcula aquí.
+        paymentStatus:
+          item.payment_status === "refunded"
+            ? "refunded"
+            : getSalePaymentStatusFromAmounts(totalPaid, total),
       };
     }),
     pagination: {
