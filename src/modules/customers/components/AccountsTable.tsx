@@ -32,7 +32,7 @@ export const AccountsTable = ({ accounts, loading, onAccountAccess }: AccountsTa
                     <TableHead>Documento</TableHead>
                     <TableHead>Tiene cuenta</TableHead>
                     <TableHead className="text-center">Compras</TableHead>
-                    <TableHead className="text-right">Monto Gastado</TableHead>
+                    <TableHead className="text-right">Monto gastado</TableHead>
                     <TableHead>Estado</TableHead>
                     {showActions && <TableHead>Acciones</TableHead>}
                 </TableRow>

@@ -45,7 +45,7 @@ const CRequestProductTable = ({
           <TableHead>Producto</TableHead>
           <TableHead className="text-center">Variación</TableHead>
           <TableHead className="text-center">Inventario {sourceWarehouseName}</TableHead>
-          <TableHead className="text-center">Cantidad Solicitar</TableHead>
+          <TableHead className="text-center">Cantidad solicitar</TableHead>
           <TableHead className="text-center">Inventario {myWarehouseName}</TableHead>
           <TableHead className="text-center w-[60px]">Acción</TableHead>
         </TableRow>

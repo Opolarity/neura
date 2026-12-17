@@ -35,8 +35,8 @@ export const CustomerPointsTable = ({ data, loading }: CustomerPointsTableProps)
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Tipo Doc.</TableHead>
-          <TableHead>N° Documento</TableHead>
+          <TableHead>Tipo doc.</TableHead>
+          <TableHead>N° documento</TableHead>
           <TableHead>Cliente</TableHead>
           <TableHead>Correo</TableHead>
           <TableHead>Cliente desde</TableHead>

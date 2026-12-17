@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Loader2, Search, AlertCircle } from "lucide-react";
 import { getOrderInvoices, getListOrdersApi } from "@/modules/invoices/services/Invoices.services";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -168,16 +169,12 @@ const OrderSelectionModal = ({ isOpen, onClose, mode = "create", currentInvoiceI
             </div>
 
             <div className="border rounded-md overflow-hidden min-h-[300px]">
-              {loading ? (
-                <div className="flex items-center justify-center h-64">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
+              <TableLoadingArea loading={loading} rowCount={items.length}>
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>ID Venta</TableHead>
-                      <TableHead>N° Documento</TableHead>
+                      <TableHead>ID venta</TableHead>
+                      <TableHead>N° documento</TableHead>
                       <TableHead>Cliente</TableHead>
                       <TableHead className="text-right">Total</TableHead>
                       <TableHead>Fecha</TableHead>
@@ -185,40 +182,39 @@ const OrderSelectionModal = ({ isOpen, onClose, mode = "create", currentInvoiceI
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {items.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No se encontraron resultados
+                    <TableStatusRow
+                      loading={loading}
+                      rowCount={items.length}
+                      colSpan={6}
+                      loadingMessage="Buscando..."
+                      empty="No se encontraron resultados"
+                    />
+                    {items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="text-muted-foreground text-sm">#{item.id}</TableCell>
+                        <TableCell className="font-medium">{item.document_number || `Pedido #${item.id}`}</TableCell>
+                        <TableCell>{item.customer_name || item.customer_document_number || "-"}</TableCell>
+                        <TableCell className="text-right font-medium">{formatCurrency(item.total || 0)}</TableCell>
+                        <TableCell>{item.date ? formatDateDisplay(item.date) : "-"}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => checkOrderInvoices(item)}
+                            disabled={checkingInvoices && selectedOrder?.id === item.id}
+                          >
+                            {checkingInvoices && selectedOrder?.id === item.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              "Seleccionar"
+                            )}
+                          </Button>
                         </TableCell>
                       </TableRow>
-                    ) : (
-                      items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="text-muted-foreground text-sm">#{item.id}</TableCell>
-                          <TableCell className="font-medium">{item.document_number || `Pedido #${item.id}`}</TableCell>
-                          <TableCell>{item.customer_name || item.customer_document_number || "-"}</TableCell>
-                          <TableCell className="text-right font-medium">{formatCurrency(item.total || 0)}</TableCell>
-                          <TableCell>{item.date ? formatDateDisplay(item.date) : "-"}</TableCell>
-                          <TableCell className="text-right">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => checkOrderInvoices(item)}
-                              disabled={checkingInvoices && selectedOrder?.id === item.id}
-                            >
-                              {checkingInvoices && selectedOrder?.id === item.id ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                "Seleccionar"
-                              )}
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
+                    ))}
                   </TableBody>
                 </Table>
-              )}
+              </TableLoadingArea>
             </div>
 
             <div className="flex justify-center py-2">

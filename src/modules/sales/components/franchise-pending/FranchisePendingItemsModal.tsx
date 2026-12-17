@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { LoaderContent } from "@/shared/components/loader";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import type {
   PendingReceptionItem,
@@ -59,11 +59,7 @@ const FranchisePendingItemsModal = ({
         </DialogHeader>
 
         <div className="flex-1 min-h-0 overflow-hidden rounded-md border">
-          {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <LoaderContent message="Cargando productos..." />
-            </div>
-          ) : (
+          <TableLoadingArea loading={loading} rowCount={items.length}>
             <Table containerClassName="max-h-[55vh]">
               <TableHeader>
                 <TableRow>
@@ -75,38 +71,37 @@ const FranchisePendingItemsModal = ({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {items.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
-                      El pedido no tiene productos
+                <TableStatusRow
+                  loading={loading}
+                  rowCount={items.length}
+                  colSpan={5}
+                  loadingMessage="Cargando productos..."
+                  empty="El pedido no tiene productos"
+                />
+                {items.map((item) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-mono text-sm">{item.sku ?? "-"}</TableCell>
+                    <TableCell className="font-medium">{item.productName}</TableCell>
+                    <TableCell className="text-center tabular-nums">{item.quantity}</TableCell>
+                    <TableCell className="text-center tabular-nums">
+                      {item.received ?? "-"}
+                    </TableCell>
+                    <TableCell>
+                      {item.pending ? (
+                        <Badge variant="warning">Pendiente</Badge>
+                      ) : (item.received ?? 0) < item.quantity ? (
+                        // Aceptada con menos unidades: la diferencia se
+                        // confirma en la bandeja de cantidades, no aquí.
+                        <Badge variant="info">Con diferencia</Badge>
+                      ) : (
+                        <Badge variant="success">Aceptado</Badge>
+                      )}
                     </TableCell>
                   </TableRow>
-                ) : (
-                  items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-mono text-sm">{item.sku ?? "-"}</TableCell>
-                      <TableCell className="font-medium">{item.productName}</TableCell>
-                      <TableCell className="text-center tabular-nums">{item.quantity}</TableCell>
-                      <TableCell className="text-center tabular-nums">
-                        {item.received ?? "-"}
-                      </TableCell>
-                      <TableCell>
-                        {item.pending ? (
-                          <Badge variant="warning">Pendiente</Badge>
-                        ) : (item.received ?? 0) < item.quantity ? (
-                          // Aceptada con menos unidades: la diferencia se
-                          // confirma en la bandeja de cantidades, no aquí.
-                          <Badge variant="info">Con diferencia</Badge>
-                        ) : (
-                          <Badge variant="success">Aceptado</Badge>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
+                ))}
               </TableBody>
             </Table>
-          )}
+          </TableLoadingArea>
         </div>
 
         <div className="flex justify-end">

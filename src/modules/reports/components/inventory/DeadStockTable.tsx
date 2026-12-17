@@ -8,8 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { ChartLoading, ReportCard, ReportSelect } from '../shared/ReportScaffold';
+import { ReportCard, ReportSelect } from '../shared/ReportScaffold';
 import { chartBadgeStyle, formatNumber, reportChartColors } from '../shared/reportChartUtils';
 import type { DeadStockReport } from '../../types/reports.types';
 
@@ -55,59 +56,62 @@ export function DeadStockTable({ report, loading, days, onDaysChange, page, page
         </div>
       }
     >
-      {loading ? (
-        <ChartLoading className="h-40" />
-      ) : (
-        <>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Producto</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead className="text-right">Stock</TableHead>
-                <TableHead className="text-right">Valor a costo</TableHead>
-                <TableHead>Última salida</TableHead>
-                <TableHead className="text-right">Días sin salida</TableHead>
+      <TableLoadingArea loading={loading} rowCount={data.length}>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Producto</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead className="text-right">Stock</TableHead>
+              <TableHead className="text-right">Valor a costo</TableHead>
+              <TableHead>Última salida</TableHead>
+              <TableHead className="text-right">Días sin salida</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            <TableStatusRow
+              loading={loading}
+              rowCount={data.length}
+              colSpan={6}
+              loadingMessage="Cargando..."
+              empty="No hay productos sin movimiento"
+            />
+            {data.map((item) => (
+              <TableRow key={item.product_variation_id}>
+                <TableCell className="font-medium text-sm">{item.product_title}</TableCell>
+                <TableCell className="text-xs text-muted-foreground">{item.sku}</TableCell>
+                <TableCell className="text-right text-sm tabular-nums">{formatNumber(item.stock)}</TableCell>
+                <TableCell className="text-right text-sm tabular-nums">
+                  S/ {formatNumber(item.cost_value)}
+                </TableCell>
+                <TableCell className="text-sm">{item.last_out_date ?? '—'}</TableCell>
+                <TableCell className="text-right">
+                  {item.days_without_movement === null ? (
+                    <Badge variant="pending">Sin salidas</Badge>
+                  ) : (
+                    <Badge variant="outline" style={chartBadgeStyle(ageBadgeColor(item.days_without_movement))}>
+                      {formatNumber(item.days_without_movement)}
+                    </Badge>
+                  )}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.map((item) => (
-                <TableRow key={item.product_variation_id}>
-                  <TableCell className="font-medium text-sm">{item.product_title}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{item.sku}</TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">{formatNumber(item.stock)}</TableCell>
-                  <TableCell className="text-right text-sm tabular-nums">
-                    S/ {formatNumber(item.cost_value)}
-                  </TableCell>
-                  <TableCell className="text-sm">{item.last_out_date ?? '—'}</TableCell>
-                  <TableCell className="text-right">
-                    {item.days_without_movement === null ? (
-                      <Badge variant="pending">Sin salidas</Badge>
-                    ) : (
-                      <Badge variant="outline" style={chartBadgeStyle(ageBadgeColor(item.days_without_movement))}>
-                        {formatNumber(item.days_without_movement)}
-                      </Badge>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between mt-3">
-              <span className="text-xs text-muted-foreground">Pág {page} de {totalPages}</span>
-              <div className="flex gap-2">
-                <Button variant="outline" size="icon" disabled={page === 1} onClick={() => onPageChange(page - 1)}>
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" size="icon" disabled={page === totalPages} onClick={() => onPageChange(page + 1)}>
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
+            ))}
+          </TableBody>
+        </Table>
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between mt-3">
+            <span className="text-xs text-muted-foreground">Pág {page} de {totalPages}</span>
+            <div className="flex gap-2">
+              <Button variant="outline" size="icon" disabled={page === 1} onClick={() => onPageChange(page - 1)}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="icon" disabled={page === totalPages} onClick={() => onPageChange(page + 1)}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
             </div>
-          )}
-        </>
-      )}
+          </div>
+        )}
+      </TableLoadingArea>
     </ReportCard>
   );
 }

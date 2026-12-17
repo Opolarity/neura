@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -245,17 +246,12 @@ export const PagosConfirmarModal = ({
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col">
-          {loading ? (
-            <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              Cargando pagos...
-            </div>
-          ) : payments.length === 0 ? (
-            <p className="py-10 text-center text-muted-foreground">
-              {hasActiveFilters ? FILTERED_EMPTY_MESSAGE : EMPTY_MESSAGE[filter]}
-            </p>
-          ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
+            <TableLoadingArea
+              loading={loading}
+              rowCount={payments.length}
+              className="flex min-h-0 flex-1 flex-col"
+            >
               <Table containerClassName="flex-1 min-h-0">
                 <TableHeader>
                   <TableRow>
@@ -269,6 +265,13 @@ export const PagosConfirmarModal = ({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
+                  <TableStatusRow
+                    loading={loading}
+                    rowCount={payments.length}
+                    colSpan={7}
+                    loadingMessage="Cargando pagos..."
+                    empty={hasActiveFilters ? FILTERED_EMPTY_MESSAGE : EMPTY_MESSAGE[filter]}
+                  />
                   {payments.map((payment) => (
                     <TableRow key={payment.id}>
                       <TableCell className="whitespace-nowrap text-sm">
@@ -374,19 +377,19 @@ export const PagosConfirmarModal = ({
                   ))}
                 </TableBody>
               </Table>
+            </TableLoadingArea>
 
-              <div className="border-t">
-                <PaginationBar
-                  pagination={{ p_page: page, p_size: size, total }}
-                  onPageChange={setPage}
-                  onPageSizeChange={(newSize) => {
-                    setPage(1);
-                    setSize(newSize);
-                  }}
-                />
-              </div>
+            <div className="border-t">
+              <PaginationBar
+                pagination={{ p_page: page, p_size: size, total }}
+                onPageChange={setPage}
+                onPageSizeChange={(newSize) => {
+                  setPage(1);
+                  setSize(newSize);
+                }}
+              />
             </div>
-          )}
+          </div>
         </div>
 
         {invoicesPayment && (

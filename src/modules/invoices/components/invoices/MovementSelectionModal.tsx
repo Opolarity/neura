@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Loader2, Search, AlertCircle, ShoppingCart } from "lucide-react";
 import { getListMovementsApi, getMovementInvoices, getMovementOrderLink } from "@/modules/invoices/services/Invoices.services";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
@@ -179,11 +180,7 @@ const MovementSelectionModal = ({ isOpen, onClose, onSelect, currentInvoiceId }:
             </div>
 
             <div className="border rounded-md overflow-hidden min-h-[300px]">
-              {loading ? (
-                <div className="flex items-center justify-center h-64">
-                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-                </div>
-              ) : (
+              <TableLoadingArea loading={loading} rowCount={items.length}>
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -196,47 +193,46 @@ const MovementSelectionModal = ({ isOpen, onClose, onSelect, currentInvoiceId }:
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {items.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
-                          No se encontraron resultados
+                    <TableStatusRow
+                      loading={loading}
+                      rowCount={items.length}
+                      colSpan={6}
+                      loadingMessage="Buscando..."
+                      empty="No se encontraron resultados"
+                    />
+                    {items.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="text-muted-foreground text-sm">#{item.id}</TableCell>
+                        <TableCell>{item.movement_date ? formatDateDisplay(item.movement_date) : "-"}</TableCell>
+                        <TableCell className="max-w-[200px] truncate" title={item.description}>
+                          {item.description || "-"}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-col text-xs">
+                            <span className="font-medium">{item.type}</span>
+                            <span className="text-muted-foreground">{item.class}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-right font-medium">{formatCurrency(item.amount || 0)}</TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => checkMovementInvoices(item)}
+                            disabled={checkingInvoices && selectedMovement?.id === item.id}
+                          >
+                            {checkingInvoices && selectedMovement?.id === item.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              "Seleccionar"
+                            )}
+                          </Button>
                         </TableCell>
                       </TableRow>
-                    ) : (
-                      items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="text-muted-foreground text-sm">#{item.id}</TableCell>
-                          <TableCell>{item.movement_date ? formatDateDisplay(item.movement_date) : "-"}</TableCell>
-                          <TableCell className="max-w-[200px] truncate" title={item.description}>
-                            {item.description || "-"}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col text-xs">
-                              <span className="font-medium">{item.type}</span>
-                              <span className="text-muted-foreground">{item.class}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right font-medium">{formatCurrency(item.amount || 0)}</TableCell>
-                          <TableCell className="text-right">
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() => checkMovementInvoices(item)}
-                              disabled={checkingInvoices && selectedMovement?.id === item.id}
-                            >
-                              {checkingInvoices && selectedMovement?.id === item.id ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                "Seleccionar"
-                              )}
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
+                    ))}
                   </TableBody>
                 </Table>
-              )}
+              </TableLoadingArea>
             </div>
 
             <div className="flex justify-center py-2">

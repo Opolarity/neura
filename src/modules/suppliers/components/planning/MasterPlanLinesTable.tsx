@@ -75,9 +75,9 @@ const BLOQUES: Array<{ key: MasterPlanStageKey; title: string; cols: Array<{ col
     title: "Corte",
     cols: [
       { col: "taller", label: "Taller" },
-      { col: "prog", label: "Fch. Prog." },
-      { col: "real", label: "Fch. Real" },
-      { col: "cantidad", label: "Cant. Real" },
+      { col: "prog", label: "Fch. prog." },
+      { col: "real", label: "Fch. real" },
+      { col: "cantidad", label: "Cant. real" },
       { col: "porcentaje", label: "% Corte" },
       { col: "estado", label: "Estado" },
     ],
@@ -87,8 +87,8 @@ const BLOQUES: Array<{ key: MasterPlanStageKey; title: string; cols: Array<{ col
     title: "Costura",
     cols: [
       { col: "taller", label: "Taller" },
-      { col: "inicio", label: "Fch. Prog. Inicio" },
-      { col: "real", label: "Fch. Real Fin" },
+      { col: "inicio", label: "Fch. prog. inicio" },
+      { col: "real", label: "Fch. real fin" },
       { col: "avance", label: "Avance" },
       { col: "estado", label: "Estado" },
     ],
@@ -98,8 +98,8 @@ const BLOQUES: Array<{ key: MasterPlanStageKey; title: string; cols: Array<{ col
     title: "Acabado",
     cols: [
       { col: "taller", label: "Taller" },
-      { col: "inicio", label: "Fch. Prog. Inicio" },
-      { col: "prog", label: "Fch. Prog. Fin" },
+      { col: "inicio", label: "Fch. prog. inicio" },
+      { col: "prog", label: "Fch. prog. fin" },
       { col: "avance", label: "Avance" },
       { col: "estado", label: "Estado" },
     ],
@@ -203,7 +203,7 @@ export const MasterPlanLinesTable = ({ plan, loading, selection, onOpen }: Maste
           <TableHead rowSpan={2} className="w-12">
             <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
           </TableHead>
-          <TableHead rowSpan={2} className="whitespace-nowrap">Fch. Doc.</TableHead>
+          <TableHead rowSpan={2} className="whitespace-nowrap">Fch. doc.</TableHead>
           {/* El encabezado fijo conserva su fondo: va sobre las filas al desplazar. */}
           <TableHead rowSpan={2} className="sticky left-0 z-20 bg-background">OP</TableHead>
           <TableHead rowSpan={2}>O/C</TableHead>
@@ -214,13 +214,13 @@ export const MasterPlanLinesTable = ({ plan, loading, selection, onOpen }: Maste
               {sizeKey(t.size)}
             </TableHead>
           ))}
-          <TableHead rowSpan={2} className="whitespace-nowrap text-right">Cant. Prog.</TableHead>
+          <TableHead rowSpan={2} className="whitespace-nowrap text-right">Cant. prog.</TableHead>
           {/* Corte, Costura y Acabado, como en la planilla. */}
           {BLOQUES.map((bloque) => (
             <TableHead
               key={bloque.key}
               colSpan={bloque.cols.length}
-              className="h-10 border-l text-center uppercase tracking-wide"
+              className="h-10 border-l text-center"
             >
               {bloque.title}
             </TableHead>

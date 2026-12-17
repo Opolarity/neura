@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Loader2, Search } from "lucide-react";
 import { getListOrdersApi } from "@/modules/invoices/services/Invoices.services";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
@@ -139,56 +140,51 @@ export function LinkOrdersModal({ open, onOpenChange, selectedOrders, onConfirm 
           )}
 
           <div className="border rounded-md overflow-hidden min-h-[300px]">
-            {loading ? (
-              <div className="flex items-center justify-center h-64">
-                <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-              </div>
-            ) : (
+            <TableLoadingArea loading={loading} rowCount={items.length}>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-10" />
-                    <TableHead>ID Venta</TableHead>
+                    <TableHead>ID venta</TableHead>
                     <TableHead>Cliente</TableHead>
                     <TableHead className="text-right">Total</TableHead>
                     <TableHead>Fecha</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {items.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                        No se encontraron resultados
+                  <TableStatusRow
+                    loading={loading}
+                    rowCount={items.length}
+                    colSpan={5}
+                    loadingMessage="Buscando..."
+                    empty="No se encontraron resultados"
+                  />
+                  {items.map((item) => (
+                    <TableRow
+                      key={item.id}
+                      className="cursor-pointer"
+                      onClick={() => toggleOrder(item)}
+                    >
+                      <TableCell>
+                        <Checkbox
+                          checked={isChecked(item.id)}
+                          onCheckedChange={() => toggleOrder(item)}
+                          onClick={(e) => e.stopPropagation()}
+                        />
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">#{item.id}</TableCell>
+                      <TableCell>{item.customer_name || item.customer_document_number || "-"}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(item.total || 0)}
+                      </TableCell>
+                      <TableCell>
+                        {item.date ? formatDateDisplay(item.date) : "-"}
                       </TableCell>
                     </TableRow>
-                  ) : (
-                    items.map((item) => (
-                      <TableRow
-                        key={item.id}
-                        className="cursor-pointer"
-                        onClick={() => toggleOrder(item)}
-                      >
-                        <TableCell>
-                          <Checkbox
-                            checked={isChecked(item.id)}
-                            onCheckedChange={() => toggleOrder(item)}
-                            onClick={(e) => e.stopPropagation()}
-                          />
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">#{item.id}</TableCell>
-                        <TableCell>{item.customer_name || item.customer_document_number || "-"}</TableCell>
-                        <TableCell className="text-right font-medium">
-                          {formatCurrency(item.total || 0)}
-                        </TableCell>
-                        <TableCell>
-                          {item.date ? formatDateDisplay(item.date) : "-"}
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
+                  ))}
                 </TableBody>
               </Table>
-            )}
+            </TableLoadingArea>
           </div>
 
           <div className="flex justify-center py-2">

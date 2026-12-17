@@ -9,8 +9,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { cn } from '@/shared/utils/utils';
-import { ChartLoading, ReportCard } from '../shared/ReportScaffold';
+import { ReportCard } from '../shared/ReportScaffold';
 import type { StockRotationItem } from '../../types/reports.types';
 
 interface Props {
@@ -70,9 +71,7 @@ export function StockRotationTable({ data, loading }: Props) {
 
   return (
     <ReportCard info="Por SKU, unidades vendidas en el período contra el stock actual. La rotación es vendidas ÷ stock: Alta desde 3, Media desde 1, Baja por debajo. Sin stock significa que no hay unidades hoy contra qué comparar." title="Análisis de rotación de inventario">
-      {loading ? (
-        <ChartLoading className="h-40" />
-      ) : (
+      <TableLoadingArea loading={loading} rowCount={sorted.length}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -106,6 +105,13 @@ export function StockRotationTable({ data, loading }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
+            <TableStatusRow
+              loading={loading}
+              rowCount={sorted.length}
+              colSpan={COLUMNS.length}
+              loadingMessage="Cargando..."
+              empty="Sin datos en el periodo"
+            />
             {sorted.map((item) => (
               <TableRow key={item.variation_id}>
                 <TableCell className="font-medium text-sm">{item.product_title}</TableCell>
@@ -119,7 +125,7 @@ export function StockRotationTable({ data, loading }: Props) {
             ))}
           </TableBody>
         </Table>
-      )}
+      </TableLoadingArea>
     </ReportCard>
   );
 }
