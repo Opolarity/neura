@@ -1,6 +1,7 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { Badge } from '@/components/ui/badge';
-import { ReportCard, ReportSelect, ChartLoading } from '../shared/ReportScaffold';
+import { ReportCard, ReportSelect } from '../shared/ReportScaffold';
 import type { TopProductItem, TopMetric, TopLimit } from '../../types/reports.types';
 import { formatCurrency } from '@/shared/utils/currency';
 import { chartBadgeStyle, reportChartColors } from '../shared/reportChartUtils';
@@ -42,9 +43,7 @@ export function TopProductsTable({ data, loading, metric, limit, onMetricChange,
         </div>
       }
     >
-      {loading ? (
-        <ChartLoading className="h-40" />
-      ) : (
+      <TableLoadingArea loading={loading} rowCount={data.length}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -56,6 +55,13 @@ export function TopProductsTable({ data, loading, metric, limit, onMetricChange,
             </TableRow>
           </TableHeader>
           <TableBody>
+            <TableStatusRow
+              loading={loading}
+              rowCount={data.length}
+              colSpan={5}
+              loadingMessage="Cargando..."
+              empty="Sin ventas en el periodo"
+            />
             {data.map((item, i) => (
               <TableRow key={item.product_id}>
                 <TableCell>
@@ -71,7 +77,7 @@ export function TopProductsTable({ data, loading, metric, limit, onMetricChange,
             ))}
           </TableBody>
         </Table>
-      )}
+      </TableLoadingArea>
     </ReportCard>
   );
 }

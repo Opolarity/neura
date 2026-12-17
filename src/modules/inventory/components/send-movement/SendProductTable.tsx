@@ -32,8 +32,8 @@ const SendProductTable = ({
         <TableRow>
           <TableHead>Producto</TableHead>
           <TableHead className="text-center">Variación</TableHead>
-          <TableHead className="text-center">Mi Inventario ({myWarehouseName})</TableHead>
-          <TableHead className="text-center">Cantidad a Enviar</TableHead>
+          <TableHead className="text-center">Mi inventario ({myWarehouseName})</TableHead>
+          <TableHead className="text-center">Cantidad a enviar</TableHead>
           <TableHead className="text-center">Inventario {destWarehouseName}</TableHead>
           <TableHead className="text-center w-[60px]">Acción</TableHead>
         </TableRow>

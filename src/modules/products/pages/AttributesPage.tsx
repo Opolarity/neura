@@ -156,7 +156,7 @@ const AttributesPage = ({ leading }: { leading?: ReactNode }) => {
               <TableRow>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Términos</TableHead>
-                <TableHead>Cantidad de Productos</TableHead>
+                <TableHead>Cantidad de productos</TableHead>
                 {/* Se envuelve el th entero y no su texto: una celda vacía
                     sigue ocupando su ancho y deja un hueco muerto. */}
                 <ComponentPermission codeIn={ACTION_CODES}>

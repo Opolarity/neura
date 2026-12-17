@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -197,17 +198,12 @@ export const CantidadesConfirmarModal = ({
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col">
-            {loading ? (
-              <div className="flex items-center justify-center gap-2 py-10 text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando diferencias...
-              </div>
-            ) : adjustments.length === 0 ? (
-              <p className="py-10 text-center text-muted-foreground">
-                {EMPTY_MESSAGE[filter]}
-              </p>
-            ) : (
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
+              <TableLoadingArea
+                loading={loading}
+                rowCount={adjustments.length}
+                className="flex min-h-0 flex-1 flex-col"
+              >
                 <Table containerClassName="flex-1 min-h-0">
                   <TableHeader>
                     <TableRow>
@@ -223,6 +219,13 @@ export const CantidadesConfirmarModal = ({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
+                    <TableStatusRow
+                      loading={loading}
+                      rowCount={adjustments.length}
+                      colSpan={9}
+                      loadingMessage="Cargando diferencias..."
+                      empty={EMPTY_MESSAGE[filter]}
+                    />
                     {adjustments.map((adjustment) => {
                       const difference =
                         adjustment.receivedQuantity - adjustment.sentQuantity;
@@ -310,19 +313,19 @@ export const CantidadesConfirmarModal = ({
                     })}
                   </TableBody>
                 </Table>
+              </TableLoadingArea>
 
-                <div className="border-t">
-                  <PaginationBar
-                    pagination={{ p_page: page, p_size: size, total }}
-                    onPageChange={setPage}
-                    onPageSizeChange={(newSize) => {
-                      setPage(1);
-                      setSize(newSize);
-                    }}
-                  />
-                </div>
+              <div className="border-t">
+                <PaginationBar
+                  pagination={{ p_page: page, p_size: size, total }}
+                  onPageChange={setPage}
+                  onPageSizeChange={(newSize) => {
+                    setPage(1);
+                    setSize(newSize);
+                  }}
+                />
               </div>
-            )}
+            </div>
           </div>
         </DialogContent>
       </Dialog>

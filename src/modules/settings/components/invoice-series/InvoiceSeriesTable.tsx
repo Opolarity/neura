@@ -6,9 +6,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { SquarePen, Loader2 } from "lucide-react";
+import { SquarePen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { InvoiceSerie } from "../../hooks/useInvoiceSeries";
 import { ComponentPermission } from "@/shared/components/component-permission";
@@ -32,40 +33,33 @@ interface InvoiceSeriesTableProps {
 const InvoiceSeriesTable = ({ loading, series }: InvoiceSeriesTableProps) => {
   const navigate = useNavigate();
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>ID</TableHead>
-          <TableHead>Cuenta</TableHead>
-          <TableHead>Tipo de Comprobante</TableHead>
-          <TableHead>Serie</TableHead>
-          <TableHead>Siguiente #</TableHead>
-          <TableHead>Estado</TableHead>
-          {/* Se envuelve el th entero: aunque no lleve texto, la celda sigue
-              ocupando sus 60px y dejaría un hueco muerto al final. */}
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead className="w-[60px]"></TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {series.length === 0 ? (
+    <TableLoadingArea loading={loading} rowCount={series.length} className="h-full">
+      <Table>
+        <TableHeader>
           <TableRow>
-            <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
-              No hay series registradas
-            </TableCell>
+            <TableHead>ID</TableHead>
+            <TableHead>Cuenta</TableHead>
+            <TableHead>Tipo de comprobante</TableHead>
+            <TableHead>Serie</TableHead>
+            <TableHead>Siguiente #</TableHead>
+            <TableHead>Estado</TableHead>
+            {/* Se envuelve el th entero: aunque no lleve texto, la celda sigue
+                ocupando sus 60px y dejaría un hueco muerto al final. */}
+            <ComponentPermission codeIn={ACTION_CODES}>
+              <TableHead className="w-[60px]"></TableHead>
+            </ComponentPermission>
           </TableRow>
-        ) : (
-          series.map((item) => (
+        </TableHeader>
+        <TableBody>
+          <TableStatusRow
+            loading={loading}
+            rowCount={series.length}
+            colSpan={COL_SPAN}
+            loadingMessage="Cargando series..."
+            empty="No hay series registradas"
+          />
+          {series.map((item) => (
             <TableRow key={item.id}>
               <TableCell>{item.id}</TableCell>
               <TableCell>{item.account_name}</TableCell>
@@ -92,10 +86,10 @@ const InvoiceSeriesTable = ({ loading, series }: InvoiceSeriesTableProps) => {
                 </TableCell>
               </ComponentPermission>
             </TableRow>
-          ))
-        )}
-      </TableBody>
-    </Table>
+          ))}
+        </TableBody>
+      </Table>
+    </TableLoadingArea>
   );
 };
 

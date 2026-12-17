@@ -7,7 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ChartLoading, ReportCard, ReportSelect } from '../shared/ReportScaffold';
+import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { ReportCard, ReportSelect } from '../shared/ReportScaffold';
 import { chartBadgeStyle, loyaltyBadgeColors, reportChartColors } from '../shared/reportChartUtils';
 import type { TopCustomer } from '../../types/reports.types';
 import { formatCurrency } from '@/shared/utils/currency';
@@ -36,9 +37,7 @@ export function TopCustomersTable({ data, loading, limit, onLimitChange }: Props
         />
       }
     >
-      {loading ? (
-        <ChartLoading className="h-40" />
-      ) : (
+      <TableLoadingArea loading={loading} rowCount={data.length}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -51,6 +50,13 @@ export function TopCustomersTable({ data, loading, limit, onLimitChange }: Props
             </TableRow>
           </TableHeader>
           <TableBody>
+            <TableStatusRow
+              loading={loading}
+              rowCount={data.length}
+              colSpan={6}
+              loadingMessage="Cargando..."
+              empty="Sin ventas en el periodo"
+            />
             {data.map((c, i) => (
               <TableRow key={`${c.document_number}-${i}`}>
                 <TableCell>
@@ -78,7 +84,7 @@ export function TopCustomersTable({ data, loading, limit, onLimitChange }: Props
             ))}
           </TableBody>
         </Table>
-      )}
+      </TableLoadingArea>
     </ReportCard>
   );
 }
