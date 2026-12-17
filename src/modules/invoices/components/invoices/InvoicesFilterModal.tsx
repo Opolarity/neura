@@ -30,6 +30,7 @@ interface InvoicesFilterModalProps {
   onApply?: (filters: ActiveInvoiceFilters) => void;
   onClear?: () => void;
   invoiceTypes?: InvoiceType[];
+  hasActiveFilters?: boolean;
 }
 
 interface ModalFilters {
@@ -69,7 +70,7 @@ const toActiveFilters = (modal: ModalFilters): ActiveInvoiceFilters => ({
   end_date: modal.end_date || null,
 });
 
-const InvoicesFilterModal = ({ activeFilters, onApply, onClear, invoiceTypes = [] }: InvoicesFilterModalProps) => {
+const InvoicesFilterModal = ({ activeFilters, onApply, onClear, invoiceTypes = [], hasActiveFilters }: InvoicesFilterModalProps) => {
   const [open, setOpen] = useState(false);
   const [localFilters, setLocalFilters] = useState<ModalFilters>(defaultModalFilters);
 
@@ -103,7 +104,11 @@ const InvoicesFilterModal = ({ activeFilters, onApply, onClear, invoiceTypes = [
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <TooltipIconButton variant={"default"} icon={<ListFilter className="w-4 h-4" />} label="Filtrar" />
+        <TooltipIconButton
+          variant={hasActiveFilters ? "default" : "outline"}
+          icon={<ListFilter className="w-4 h-4" />}
+          label="Filtrar"
+        />
       </DialogTrigger>
       <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
