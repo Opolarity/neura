@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Loader2, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TooltipIconButton } from '@/shared/components/tooltip-icon-button/TooltipIconButton';
+import {
+  DeselectConfirmDialog,
+  SelectionCheckbox,
+  SelectionExport,
+  useRowSelection,
+} from '@/shared/components/selection-guard';
 import { Input } from '@/components/ui/input';
 import {
   Table,
@@ -17,6 +22,7 @@ import { ChartLoading, EmptyReportState, ReportCard } from '../shared/ReportScaf
 import { formatNumber } from '../shared/reportChartUtils';
 import { inventoryService } from '../../services/reports.service';
 import { generateLowStockReportExcel } from '../../utils/generateLowStockReportExcel';
+import type { LowStockProductItem } from '../../types/reports.types';
 import type { InventoryDashboardState } from '../../hooks/useInventoryDashboard';
 import { toastError } from "@/shared/utils/toastError";
 
@@ -41,25 +47,51 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
   const warehouseName =
     dash.warehouses.data?.find((w) => w.id === dash.warehouseId)?.name ?? null;
 
+  // La lista completa (hasta EXPORT_MAX), no solo la página visible.
+  const fetchAllFiltered = () =>
+    inventoryService.getLowStockProducts(
+      dash.warehouseId,
+      dash.threshold ?? undefined,
+      1,
+      EXPORT_MAX,
+      dash.lowStockSearch || undefined,
+    );
+
+  const selection = useRowSelection<LowStockProductItem>({
+    pageKeys: rows.map((item) => item.product_variation_id),
+    total: Math.min(total, EXPORT_MAX),
+    getKey: (item) => item.product_variation_id,
+    fetchAll: async () => (await fetchAllFiltered()).data,
+  });
+
+  // El almacén y el umbral se aplican desde la barra del reporte: cambian las
+  // filas, así que lo marcado se suelta.
+  const { clear } = selection;
+  useEffect(() => {
+    clear();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dash.warehouseId, dash.threshold]);
+
+  // El buscador se aplica con la lupa o Enter.
+  const [searchText, setSearchText] = useState(dash.lowStockSearch);
+  const handleSearch = () => {
+    if (searchText !== dash.lowStockSearch) {
+      selection.guard(() => dash.setLowStockSearch(searchText));
+    }
+  };
+
   async function handleExport() {
     if (dash.threshold === null) return;
     setExporting(true);
     try {
-      // Se pide la lista completa (hasta EXPORT_MAX) para no exportar solo la
-      // página visible.
-      const full = await inventoryService.getLowStockProducts(
-        dash.warehouseId,
-        dash.threshold ?? undefined,
-        1,
-        EXPORT_MAX,
-        dash.lowStockSearch || undefined,
-      );
-      if (!full.data.length) {
+      const full = await fetchAllFiltered();
+      const exported = selection.pick(full.data);
+      if (!exported.length) {
         toast({ title: 'No hay productos bajo el umbral para exportar', variant: 'info' });
         return;
       }
-      generateLowStockReportExcel(full.data, dash.threshold, warehouseName);
-      if (full.page.total > EXPORT_MAX) {
+      generateLowStockReportExcel(exported, dash.threshold, warehouseName);
+      if (selection.count === 0 && full.page.total > EXPORT_MAX) {
         toast({
           title: `Se exportaron los primeros ${EXPORT_MAX} de ${full.page.total} SKUs`,
           variant: 'info',
@@ -78,30 +110,25 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
       info="Lista para reponer: los SKUs cuyo stock efectivo está en o por debajo del umbral configurado en Configuración → Negocio → Operación. Usa la misma definición que la alerta de la campana, así que sin filtro de almacén el total coincide con el KPI de stock bajo. La descarga trae hasta 1.000 filas."
       title="Productos bajo el umbral (reposición)"
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Badge variant="warning">{formatNumber(total)} SKUs</Badge>
-          <div className="relative">
-            <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <div className="flex gap-2">
             <Input
-              value={dash.lowStockSearch}
-              onChange={(e) => dash.setLowStockSearch(e.target.value)}
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
               placeholder="Producto o SKU"
-              className="h-9 w-[220px] pl-8"
+              className="w-[220px]"
             />
+            <Button variant="outline" onClick={handleSearch} aria-label="Buscar">
+              <Search className="h-4 w-4" />
+            </Button>
           </div>
-          <TooltipIconButton
-            variant="outline"
-            className="h-9 w-9"
-            onClick={handleExport}
-            disabled={exporting || dash.threshold === null || total === 0}
-            icon={
-              exporting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Download className="h-4 w-4" />
-              )
-            }
-            label="Exportar"
+          <SelectionExport
+            selection={selection}
+            onExport={handleExport}
+            exporting={exporting}
+            disabled={dash.threshold === null || total === 0}
           />
         </div>
       }
@@ -119,6 +146,9 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-12">
+                  <SelectionCheckbox selection={selection} label="Seleccionar los productos de esta página" />
+                </TableHead>
                 <TableHead>Producto</TableHead>
                 <TableHead>SKU</TableHead>
                 <TableHead className="text-right">Stock</TableHead>
@@ -127,6 +157,13 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
             <TableBody>
               {rows.map((item) => (
                 <TableRow key={item.product_variation_id}>
+                  <TableCell>
+                    <SelectionCheckbox
+                      selection={selection}
+                      rowKeys={[item.product_variation_id]}
+                      label={`Seleccionar ${item.product_title}`}
+                    />
+                  </TableCell>
                   <TableCell className="text-sm font-medium">{item.product_title}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">{item.sku ?? '—'}</TableCell>
                   <TableCell className="text-right">
@@ -163,6 +200,7 @@ export function LowStockProductsTable({ dash }: { dash: InventoryDashboardState 
           )}
         </>
       )}
+      <DeselectConfirmDialog {...selection.dialogProps} />
     </ReportCard>
   );
 }

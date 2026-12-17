@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { useRowSelection } from "@/shared/components/selection-guard";
 import { toast } from "@/shared/hooks/use-toast";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import { masterPlanLinesApi } from "../services/planning.service";
-import { MasterPlanLinesFilters, MasterPlanLinesResponse } from "../types/planning.types";
+import { MasterPlanLine, MasterPlanLinesFilters, MasterPlanLinesResponse } from "../types/planning.types";
+import { generateMasterPlanExcel } from "../utils/generateMasterPlanExcel";
+import { masterPlanLineKey, withMasterPlanLines } from "../utils/masterPlanSelection";
 
 const EMPTY: MasterPlanLinesResponse = {
   data: [],
@@ -47,14 +50,24 @@ export const useMasterPlanLines = () => {
     load();
   }, [load]);
 
-  /** Todo lo filtrado, sin paginar: para el Excel. */
-  const fetchAll = async (): Promise<MasterPlanLinesResponse | null> => {
+  /** Todo lo filtrado, sin paginar. */
+  const fetchAll = () => masterPlanLinesApi({ ...filters, page: 1, size: 5000 });
+
+  const selection = useRowSelection<MasterPlanLine>({
+    pageKeys: response.data.map(masterPlanLineKey),
+    total: pagination.total,
+    getKey: masterPlanLineKey,
+    fetchAll: async () => (await fetchAll()).data,
+  });
+
+  /** El Excel de las líneas marcadas o, sin ninguna, de todo lo filtrado. */
+  const exportToExcel = async () => {
     try {
       setExporting(true);
-      return await masterPlanLinesApi({ ...filters, page: 1, size: 5000 });
+      const plan = await fetchAll();
+      generateMasterPlanExcel(selection.count > 0 ? withMasterPlanLines(plan, selection.pick(plan.data)) : plan);
     } catch (error) {
       toast({ title: "No se pudo exportar: " + (error as Error).message, variant: "destructive" });
-      return null;
     } finally {
       setExporting(false);
     }
@@ -66,7 +79,8 @@ export const useMasterPlanLines = () => {
     filters,
     loading,
     exporting,
-    fetchAll,
+    exportToExcel,
+    selection,
     setFilters: (next: MasterPlanLinesFilters) => {
       setFiltersState(next);
       setPagination((prev) => ({ ...prev, p_page: 1 }));

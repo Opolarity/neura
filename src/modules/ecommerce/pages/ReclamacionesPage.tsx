@@ -9,26 +9,28 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { DeselectConfirmDialog, SelectionCheckbox } from "@/shared/components/selection-guard";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
-import { Loader2, Search, Eye } from "lucide-react";
+import { Loader2, Eye } from "lucide-react";
 import { useReclamaciones } from "../hooks/useReclamaciones";
 import { formatDateDisplay, formatDateTime } from "@/shared/utils/date";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import ReclamacionesHeader from "../components/reclamaciones/ReclamacionesHeader";
+import ReclamacionesFilterBar from "../components/reclamaciones/ReclamacionesFilterBar";
 import ReclamacionesFilterModal from "../components/reclamaciones/ReclamacionesFilterModal";
 import {
   ComplaintStatusBadge,
   ComplaintTypeBadge,
 } from "../components/reclamaciones/ComplaintBadges";
+import { COMPLAINTS_EXPORT_CODES } from "../utils/complaintsExport";
 
-// # Reclamo, Orden, Correo, Fecha de registro, Fecha de incidente, Monto, Tipo,
-// Estado, Acción. Si el rol no puede ver el detalle, la columna de Acción no se
-// pinta y este número queda uno largo: solo afecta a las filas de "cargando" y
+// Casilla, # Reclamo, Orden, Correo, Fecha de registro, Fecha de incidente,
+// Monto, Tipo, Estado, Acción. Si el rol no puede exportar o ver el detalle, la
+// casilla o la Acción no se pintan y este número queda largo: solo afecta a las filas de "cargando" y
 // "no se encontraron reclamaciones", y la columna sobrante colapsa a 0px porque
 // ninguna otra fila la ocupa.
-const COL_SPAN = 9;
+const COL_SPAN = 10;
 
 // Code de la columna Acción, en una constante para que la cabecera y la celda no
 // puedan quedar con listas distintas y aparezca un th sin td o al revés.
@@ -52,38 +54,38 @@ export default function ReclamacionesPage() {
     onPageChange,
     onPageSizeChange,
     onExport,
+    selection,
   } = useReclamaciones();
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-4">
-      <ReclamacionesHeader
-        onOpenFilters={() => setFiltersOpen(true)}
-        onExport={onExport}
-        exporting={exporting}
-        filtersActive={status !== ""}
-      />
+      <ReclamacionesHeader />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">
-          <div className="relative w-full max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            {/* El buscador antiguo prometía "orden, correo o detalle" y no
-                encontraba nada: filtraba por orden_id, que siempre está vacío.
-                Ahora busca por número de reclamo o correo, que es lo que el SP
-                sabe resolver. */}
-            <Input
-              placeholder="Buscar por N° de reclamo o correo..."
-              value={search}
-              onChange={(e) => onSearchChange(e.target.value)}
-              className="pl-9"
-            />
-          </div>
+          <ReclamacionesFilterBar
+            search={search}
+            onSearchChange={(value) =>
+              value === search ? onSearchChange(value) : selection.guard(() => onSearchChange(value))
+            }
+            onOpenFilters={() => setFiltersOpen(true)}
+            hasActiveFilters={status !== ""}
+            selection={selection}
+            onExport={onExport}
+            exporting={exporting}
+            exportDisabled={pagination.total === 0}
+          />
         </CardHeader>
 
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
           <Table>
             <TableHeader>
               <TableRow>
+                <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
+                  <TableHead className="w-12">
+                    <SelectionCheckbox selection={selection} label="Seleccionar las reclamaciones de esta página" />
+                  </TableHead>
+                </ComponentPermission>
                 <TableHead>N° Reclamo</TableHead>
                 <TableHead># Orden</TableHead>
                 <TableHead>Correo</TableHead>
@@ -118,6 +120,15 @@ export default function ReclamacionesPage() {
               ) : (
                 reclamaciones.map((r) => (
                   <TableRow key={r.id}>
+                    <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
+                      <TableCell>
+                        <SelectionCheckbox
+                          selection={selection}
+                          rowKeys={[r.id]}
+                          label={`Seleccionar la reclamación ${r.id}`}
+                        />
+                      </TableCell>
+                    </ComponentPermission>
                     <TableCell className="font-medium">#{r.id}</TableCell>
                     <TableCell>{r.orderId ? `#${r.orderId}` : "-"}</TableCell>
                     <TableCell>{r.email || "-"}</TableCell>
@@ -167,8 +178,12 @@ export default function ReclamacionesPage() {
         open={filtersOpen}
         onOpenChange={setFiltersOpen}
         status={status}
-        onApply={onStatusChange}
+        onApply={(next) =>
+          next === status ? onStatusChange(next) : selection.guard(() => onStatusChange(next))
+        }
       />
+
+      <DeselectConfirmDialog {...selection.dialogProps} />
     </div>
   );
 }

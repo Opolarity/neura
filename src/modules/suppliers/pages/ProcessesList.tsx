@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { DeselectConfirmDialog, SelectionExport } from "@/shared/components/selection-guard";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { useProcesses } from "../hooks/useProcesses";
 import { useOperationsMasterExport } from "../hooks/useOperationsMasterExport";
@@ -49,10 +50,11 @@ const ProcessesList = () => {
     parentOptions,
   } = useProcesses();
   // El maestro de operaciones a Excel, con los filtros de la pantalla.
-  const { exporting, exportToExcel } = useOperationsMasterExport({
+  const { exporting, exportToExcel, selection } = useOperationsMasterExport({
     search,
     isActive,
     total: pagination.total,
+    items,
   });
   /** Qué se crea al abrir el formulario sin registro: un bloque o una operación. */
   const [createMode, setCreateMode] = useState<"block" | "operation">("operation");
@@ -70,18 +72,26 @@ const ProcessesList = () => {
           setCreateMode("operation");
           openCreate();
         }}
-        onExport={() => void exportToExcel()}
-        exporting={exporting}
       />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">
           <CatalogFilterBar
             search={search}
-            onSearchChange={handleSearchChange}
+            onSearchChange={(value) =>
+              value === search ? handleSearchChange(value) : selection.guard(() => handleSearchChange(value))
+            }
             onOpen={() => setIsOpenFilterModal(true)}
             hasActiveFilters={hasActiveFilters}
             placeholder="Buscar operación por nombre o código..."
+            actions={
+              <SelectionExport
+                selection={selection}
+                onExport={() => void exportToExcel()}
+                exporting={exporting}
+                disabled={pagination.total === 0}
+              />
+            }
           />
         </CardHeader>
 
@@ -89,6 +99,7 @@ const ProcessesList = () => {
           <OperationBlocksTable
             items={items}
             loading={loading}
+            selection={selection}
             expandAll={search.trim() !== ""}
             onEdit={openEdit}
             onDelete={setDeletingItem}
@@ -107,10 +118,12 @@ const ProcessesList = () => {
       <CatalogFilterModal
         isOpen={isOpenFilterModal}
         onClose={() => setIsOpenFilterModal(false)}
-        onApply={handleApplyFilters}
+        onApply={(next) => selection.guard(() => handleApplyFilters(next))}
         isActive={isActive}
         title="Filtrar Operaciones"
       />
+
+      <DeselectConfirmDialog {...selection.dialogProps} />
 
       {/* Se monta al abrir para partir siempre del formulario correcto */}
       {isOpenFormModal && (

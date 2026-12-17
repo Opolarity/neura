@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatDateDisplay } from "@/shared/utils/date";
 import {
   MasterPlanLine,
@@ -23,6 +24,7 @@ import {
   processBadge,
   stageWorkshop,
 } from "../../utils/planningStatus";
+import { masterPlanLineKey } from "../../utils/masterPlanSelection";
 import { tallerCorto } from "../../utils/routeServiceSchedule";
 
 const fmt = (value: number) => value.toLocaleString("es-PE");
@@ -166,6 +168,7 @@ const StageCells = ({ stageKey, stage, cols }: { stageKey: MasterPlanStageKey; s
 interface MasterPlanLinesTableProps {
   plan: MasterPlanLinesResponse;
   loading: boolean;
+  selection: RowSelection;
   onOpen: (line: MasterPlanLine) => void;
 }
 
@@ -176,12 +179,12 @@ interface MasterPlanLinesTableProps {
  * cliente, OS/O/P del cliente ni entrega al cliente.
  * Solo lectura: el ojo abre la OP.
  */
-export const MasterPlanLinesTable = ({ plan, loading, onOpen }: MasterPlanLinesTableProps) => {
+export const MasterPlanLinesTable = ({ plan, loading, selection, onOpen }: MasterPlanLinesTableProps) => {
   const tallas = plan.sizes;
   const procesos = plan.processes;
-  // Por bloques, en el orden de la cabecera: documento (5), el cuadro de
+  // Por bloques, en el orden de la cabecera: casilla (1), documento (5), el cuadro de
   // tallas, la cantidad (1), Corte / Costura / Acabado, y el cierre (3).
-  const colSpan = 5 + tallas.length + 1 + COLUMNAS_BLOQUES + 3;
+  const colSpan = 1 + 5 + tallas.length + 1 + COLUMNAS_BLOQUES + 3;
   // La celda fija necesita un fondo OPACO: con bg-inherit toma el de la fila,
   // que en las impares no existe y en las pares es plomo al 50 %, y lo que
   // pasa por debajo al desplazar se veía a través. Aquí: blanco, con el mismo
@@ -197,6 +200,9 @@ export const MasterPlanLinesTable = ({ plan, loading, onOpen }: MasterPlanLinesT
     <Table className="min-w-max" containerClassName="max-h-[60vh]">
       <TableHeader>
         <TableRow>
+          <TableHead rowSpan={2} className="w-12">
+            <SelectionCheckbox selection={selection} label="Seleccionar las líneas de esta página" />
+          </TableHead>
           <TableHead rowSpan={2} className="whitespace-nowrap">Fch. Doc.</TableHead>
           {/* El encabezado fijo conserva su fondo: va sobre las filas al desplazar. */}
           <TableHead rowSpan={2} className="sticky left-0 z-20 bg-background">OP</TableHead>
@@ -260,9 +266,14 @@ export const MasterPlanLinesTable = ({ plan, loading, onOpen }: MasterPlanLinesT
             const estado = MASTER_PLAN_STATES[line.state];
             const otros = line.processes.filter((p) => !procesos.some((e) => e.processGroupId === p.processGroupId));
             return (
-              <TableRow
-                key={`${line.productionOrderId}-${line.cutOrderId ?? "x"}-${line.productId}-${line.color}`}
-              >
+              <TableRow key={masterPlanLineKey(line)}>
+                <TableCell>
+                  <SelectionCheckbox
+                    selection={selection}
+                    rowKeys={[masterPlanLineKey(line)]}
+                    label={`Seleccionar ${[line.productionOrderCode, line.cutCode, line.model, line.color].filter(Boolean).join(" ")}`}
+                  />
+                </TableCell>
                 <TableCell className="whitespace-nowrap tabular-nums">{fecha(line.issueDate)}</TableCell>
                 <TableCell className={`${sticky} whitespace-nowrap font-medium tabular-nums`}>
                   {line.productionOrderCode ?? "—"}

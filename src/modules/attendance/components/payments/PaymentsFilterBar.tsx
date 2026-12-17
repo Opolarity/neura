@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { Download, ListFilter, Search } from "lucide-react";
+import { ListFilter, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SelectionExport, type RowSelection } from "@/shared/components/selection-guard";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 
 interface PaymentsFilterBarProps {
@@ -10,6 +11,7 @@ interface PaymentsFilterBarProps {
   /** Abre el modal «Filtrar pagos». */
   onOpenFilters: () => void;
   hasActiveFilters: boolean;
+  selection: RowSelection;
   onExport: () => void;
   exportDisabled: boolean;
 }
@@ -24,6 +26,7 @@ export const PaymentsFilterBar = ({
   onSearchChange,
   onOpenFilters,
   hasActiveFilters,
+  selection,
   onExport,
   exportDisabled,
 }: PaymentsFilterBarProps) => {
@@ -56,15 +59,7 @@ export const PaymentsFilterBar = ({
         label="Filtrar"
       />
 
-      <div className="ml-auto flex items-center gap-2">
-        <TooltipIconButton
-          variant="outline"
-          onClick={onExport}
-          disabled={exportDisabled}
-          icon={<Download className="w-4 h-4" />}
-          label="Exportar"
-        />
-      </div>
+      <SelectionExport selection={selection} onExport={onExport} disabled={exportDisabled} />
     </div>
   );
 };

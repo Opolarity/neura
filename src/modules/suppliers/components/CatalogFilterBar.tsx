@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Search, ListFilter } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ interface CatalogFilterBarProps {
   onOpen: () => void;
   hasActiveFilters?: boolean;
   placeholder?: string;
+  /** Lo que va en la esquina derecha de la barra (Exportar). */
+  actions?: ReactNode;
 }
 
 export const CatalogFilterBar = ({
@@ -18,6 +20,7 @@ export const CatalogFilterBar = ({
   onOpen,
   hasActiveFilters,
   placeholder = "Buscar por nombre o código...",
+  actions,
 }: CatalogFilterBarProps) => {
   const [inputValue, setInputValue] = useState(search);
 
@@ -51,6 +54,8 @@ export const CatalogFilterBar = ({
         icon={<ListFilter className="w-4 h-4" />}
         label="Filtrar"
       />
+
+      {actions}
     </div>
   );
 };

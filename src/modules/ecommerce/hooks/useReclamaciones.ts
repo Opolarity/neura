@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
-import { useDebounce } from "@/shared/hooks/useDebounce";
+import { useRowSelection } from "@/shared/components/selection-guard";
 import { toast } from "@/shared/hooks/use-toast";
 import { toastError } from "@/shared/utils/toastError";
 import {
@@ -11,6 +11,7 @@ import { reclamacionesAdapter } from "../adapters/Reclamaciones.adapter";
 import { generateComplaintsBookExcel } from "../utils/generateComplaintsBookExcel";
 import type {
   Complaint,
+  ComplaintExportRow,
   ComplaintStatus,
 } from "../types/reclamaciones.types";
 
@@ -27,7 +28,6 @@ export const useReclamaciones = () => {
   const [exporting, setExporting] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<ComplaintStatus | "">("");
-  const debouncedSearch = useDebounce(search, 500);
   const [pagination, setPagination] = useState<PaginationState>({
     p_page: 1,
     p_size: 20,
@@ -60,19 +60,31 @@ export const useReclamaciones = () => {
   // Al cambiar la búsqueda o el filtro se vuelve a la primera página: quedarse
   // en la página 7 de un resultado que ahora tiene 2 mostraría una tabla vacía.
   useEffect(() => {
-    loadReclamaciones(1, pagination.p_size, debouncedSearch, status);
+    loadReclamaciones(1, pagination.p_size, search, status);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearch, status]);
+  }, [search, status]);
 
+  /** El libro completo con los filtros vigentes, no solo la página visible. */
+  const fetchAllFiltered = async (): Promise<ComplaintExportRow[]> => {
+    const response = await getComplaintsExportApi({
+      search: search || undefined,
+      status: status || undefined,
+    });
+    return response?.data ?? [];
+  };
+
+  const selection = useRowSelection<ComplaintExportRow>({
+    pageKeys: reclamaciones.map((r) => r.id),
+    total: pagination.total,
+    getKey: (row) => Number(row.id),
+    fetchAll: fetchAllFiltered,
+  });
+
+  // Las reclamaciones marcadas (de cualquier página) o, sin ninguna, todas las filtradas.
   const handleExport = async () => {
     setExporting(true);
     try {
-      const response = await getComplaintsExportApi({
-        search: debouncedSearch || undefined,
-        status: status || undefined,
-      });
-
-      const rows = response?.data ?? [];
+      const rows = selection.pick(await fetchAllFiltered());
       if (rows.length === 0) {
         toast({
           title: "No hay reclamaciones para exportar",
@@ -99,9 +111,10 @@ export const useReclamaciones = () => {
     onSearchChange: (value: string) => setSearch(value),
     onStatusChange: (value: ComplaintStatus | "") => setStatus(value),
     onPageChange: (page: number) =>
-      loadReclamaciones(page, pagination.p_size, debouncedSearch, status),
+      loadReclamaciones(page, pagination.p_size, search, status),
     onPageSizeChange: (size: number) =>
-      loadReclamaciones(1, size, debouncedSearch, status),
+      loadReclamaciones(1, size, search, status),
     onExport: handleExport,
+    selection,
   };
 };
