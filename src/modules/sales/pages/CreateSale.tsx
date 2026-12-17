@@ -797,7 +797,7 @@ const CreateSale = () => {
                         const index = originalIndex;
                         // T-1158: lo que las reglas le descontaron a la línea (ya está en el precio).
                         const lineRuleSaving =
-                          product.fromOrder || product.isGift
+                          product.fromOrder || product.manualPrice || product.isGift
                             ? undefined
                             : variationRuleSavings.get(product.variationId);
                         return (

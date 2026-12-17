@@ -15,6 +15,7 @@ import {
 import { applyShippingRule, sameShippingRule, type ShippingRule } from "../rules/shippingRule";
 import { groupRuleApplications, ruleSavingKey, ruleSavingsByVariation, sumApplications } from "../rules/ruleSavings";
 import {
+  COUPON_NOT_APPLIED_MESSAGE,
   COUPON_PENDING_MESSAGE,
   couponErrorFromSave,
   couponRejectionReason,
@@ -500,12 +501,16 @@ export const useCreateSale = () => {
     }
 
     const run = async () => {
-      // Products loaded from order_products keep their exact prices — skip rules engine
-      const orderItems = regularItems.filter(item => item.fromOrder);
-      const newItems = regularItems.filter(item => !item.fromOrder);
+      // Products loaded from order_products keep their exact prices — skip rules engine.
+      // Lo mismo una línea con el precio escrito a mano: el motor parte del precio de
+      // catálogo y lo pisaba al salir del campo.
+      const keepsPrice = (item: SaleProduct) => !!item.fromOrder || !!item.manualPrice;
+      const newItems = regularItems.filter(item => !keepsPrice(item));
 
       let updatedNewItems = newItems;
       let gifts: any[] = [];
+      // El cupón solo se ofrece en ventas nuevas: en una venta creada no viaja.
+      const activeCoupon = orderId ? null : couponCode;
 
       if (newItems.length > 0) {
         console.log('[useCreateSale] Calling applyPriceRules with:', {
@@ -514,8 +519,6 @@ export const useCreateSale = () => {
           customerUserId,
           customerAccountId,
         });
-        // El cupón solo se ofrece en ventas nuevas: en una venta creada no viaja.
-        const activeCoupon = orderId ? null : couponCode;
         const result = await applyPriceRules(
           newItems,
           formData.priceListId,
@@ -604,6 +607,13 @@ export const useCreateSale = () => {
         setShippingRule(null);
         setSessionRuleItems([]);
         setSessionRuleApplications([]);
+        setAppliedRules([]);
+        // Sin prendas que evaluar el cupón no aplica a nada: se suelta con su motivo.
+        if (activeCoupon) {
+          setCouponCode(null);
+          setCouponError(COUPON_NOT_APPLIED_MESSAGE);
+        }
+        setCouponDiscountId(null);
         // Ningún producto nuevo que evaluar: se sueltan las reglas no persistidas de la sesión.
         setSavedPriceRules((prev) => (prev.some((r) => r.id == null) ? prev.filter((r) => r.id != null) : prev));
       }
@@ -628,14 +638,14 @@ export const useCreateSale = () => {
 
       setCartGifts(gifts);
 
-      // Rebuild in original order: fromOrder items keep their price, new items get ruled prices.
+      // Rebuild in original order: fromOrder and manual items keep their price, the rest get ruled prices.
       // Del motor solo se toma el precio: cantidad, descuento unitario y tipo de inventario son
       // de cada línea. Se empareja por posición (el motor devuelve los ítems en el mismo orden):
       // buscar por variación hacía que una segunda línea de la misma variación (otro tipo de
       // inventario) se volviera copia de la primera.
       let ruledIndex = 0;
       const updatedRegular = regularItems.map(item => {
-        if (item.fromOrder) return item;
+        if (keepsPrice(item)) return item;
         const ruled = updatedNewItems[ruledIndex++];
         // S-379: un descuento en % se recalcula con el precio nuevo de la línea.
         return ruled ? withPercentDiscount({ ...item, price: ruled.price }) : item;
@@ -1908,7 +1918,11 @@ export const useCreateSale = () => {
               : withPercentDiscount({ ...product, discountPercent: clampPercent(value) });
         } else {
           // Un precio editado a mano recalcula el descuento en %.
-          updated[index] = withPercentDiscount({ ...product, [field]: value });
+          updated[index] = withPercentDiscount({
+            ...product,
+            [field]: value,
+            ...(field === "price" ? { manualPrice: true } : {}),
+          });
         }
 
         return updated;
