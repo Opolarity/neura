@@ -121,10 +121,10 @@ const POSSessions = () => {
                 <TableHead>Sucursal</TableHead>
                 <TableHead>Apertura</TableHead>
                 <TableHead>Cierre</TableHead>
-                <TableHead className="text-right">Dif. Apertura</TableHead>
-                <TableHead className="text-right">Dif. Cierre</TableHead>
-                <TableHead className="text-right">Total Ventas</TableHead>
-                <TableHead className="text-right">Monto Cierre</TableHead>
+                <TableHead className="text-right">Dif. apertura</TableHead>
+                <TableHead className="text-right">Dif. cierre</TableHead>
+                <TableHead className="text-right">Total ventas</TableHead>
+                <TableHead className="text-right">Monto cierre</TableHead>
                 <TableHead>Usuario</TableHead>
                 <TableHead className="text-center">Acciones</TableHead>
               </TableRow>

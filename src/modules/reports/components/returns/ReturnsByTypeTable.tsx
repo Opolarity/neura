@@ -6,7 +6,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { ChartLoading, EmptyReportState, ReportCard } from '../shared/ReportScaffold';
+import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { ReportCard } from '../shared/ReportScaffold';
 import { formatCurrency } from '@/shared/utils/currency';
 import { returnTypeColor } from './returnTypeColors';
 import type { ReturnsByTypeItem } from '../../types/reports.types';
@@ -39,11 +40,7 @@ export function ReturnsByTypeTable({ data, loading }: Props) {
       info="Detalle por tipo de retorno del período: cuántos retornos hubo de cada tipo, cuántas unidades volvieron y cuánto se reembolsó. El monto es el neto de los movimientos de caja del retorno; los retornos sin movimiento registrado cuentan en la cantidad pero no en el monto."
       title="Detalle por tipo de devolución"
     >
-      {loading ? (
-        <ChartLoading className="h-40" />
-      ) : data.length === 0 ? (
-        <EmptyReportState>Sin retornos en el periodo</EmptyReportState>
-      ) : (
+      <TableLoadingArea loading={loading} rowCount={data.length}>
         <Table className="table-fixed" containerClassName="overflow-x-hidden">
           <TableHeader>
             <TableRow>
@@ -55,6 +52,13 @@ export function ReturnsByTypeTable({ data, loading }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
+            <TableStatusRow
+              loading={loading}
+              rowCount={data.length}
+              colSpan={5}
+              loadingMessage="Cargando..."
+              empty="Sin retornos en el periodo"
+            />
             {data.map((item, i) => (
               <TableRow key={item.return_type_id ?? item.return_type_name}>
                 <TableCell className="font-medium text-sm">
@@ -78,16 +82,18 @@ export function ReturnsByTypeTable({ data, loading }: Props) {
                 </TableCell>
               </TableRow>
             ))}
-            <TableRow className="border-t-2 font-medium">
-              <TableCell>Total</TableCell>
-              <TableCell className="text-right tabular-nums">{totals.count.toLocaleString('es-PE')}</TableCell>
-              <TableCell className="text-right tabular-nums text-muted-foreground">100%</TableCell>
-              <TableCell className="text-right tabular-nums">{totals.units.toLocaleString('es-PE')}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatCurrency(totals.refund)}</TableCell>
-            </TableRow>
+            {data.length > 0 && (
+              <TableRow className="border-t-2 font-medium">
+                <TableCell>Total</TableCell>
+                <TableCell className="text-right tabular-nums">{totals.count.toLocaleString('es-PE')}</TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">100%</TableCell>
+                <TableCell className="text-right tabular-nums">{totals.units.toLocaleString('es-PE')}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatCurrency(totals.refund)}</TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
-      )}
+      </TableLoadingArea>
     </ReportCard>
   );
 }

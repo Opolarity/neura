@@ -45,12 +45,12 @@ const CMovementTable = ({
       <TableHeader>
         <TableRow>
           <TableHead className=" text-center">Producto</TableHead>
-          <TableHead className=" text-center">Cantidad Actual</TableHead>
-          <TableHead className=" text-center">Cantidad Ingresar</TableHead>
+          <TableHead className=" text-center">Cantidad actual</TableHead>
+          <TableHead className=" text-center">Cantidad ingresar</TableHead>
           {movementType?.code === "TRS" && (
             <>
-              <TableHead>Tipo de Inventario</TableHead>
-              <TableHead>Nuevo Stock</TableHead>
+              <TableHead>Tipo de inventario</TableHead>
+              <TableHead>Nuevo stock</TableHead>
             </>
           )}
         </TableRow>

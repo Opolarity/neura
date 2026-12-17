@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -221,21 +222,13 @@ export const FranchisePaymentInvoicesModal = ({
           </DropdownMenu>
         </div>
         <div className="grid gap-4 pb-4">
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin" />
-            </div>
-          ) : invoices.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              No hay comprobantes vinculados a los pedidos de este pago.
-            </p>
-          ) : (
+          <TableLoadingArea loading={loading} rowCount={invoices.length}>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>#</TableHead>
                   <TableHead>Tipo</TableHead>
-                  <TableHead>N. Comprobante</TableHead>
+                  <TableHead>N. comprobante</TableHead>
                   <TableHead>Serie</TableHead>
                   <TableHead>Total</TableHead>
                   <TableHead>Fecha</TableHead>
@@ -243,6 +236,13 @@ export const FranchisePaymentInvoicesModal = ({
                 </TableRow>
               </TableHeader>
               <TableBody>
+                <TableStatusRow
+                  loading={loading}
+                  rowCount={invoices.length}
+                  colSpan={7}
+                  loadingMessage="Cargando comprobantes..."
+                  empty="No hay comprobantes vinculados a los pedidos de este pago."
+                />
                 {invoices.map((inv, index) => (
                   <TableRow key={inv.id}>
                     <TableCell>{index + 1}</TableCell>
@@ -267,7 +267,7 @@ export const FranchisePaymentInvoicesModal = ({
                 ))}
               </TableBody>
             </Table>
-          )}
+          </TableLoadingArea>
         </div>
       </DialogContent>
     </Dialog>

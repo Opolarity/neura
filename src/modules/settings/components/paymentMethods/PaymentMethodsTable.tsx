@@ -37,7 +37,7 @@ const PaymentMethodsTable = ({
                 <TableRow>
                     <TableHead>ID</TableHead>
                     <TableHead>Nombre</TableHead>
-                    <TableHead>Cuenta de Negocio </TableHead>
+                    <TableHead>Cuenta de negocio </TableHead>
                     <TableHead>Estado</TableHead>
                     {/* Se envuelve el th entero y no su texto: una celda vacía sigue
                         ocupando su ancho y deja un hueco muerto. */}

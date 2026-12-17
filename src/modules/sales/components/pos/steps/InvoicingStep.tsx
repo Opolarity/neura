@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -759,21 +760,13 @@ export default function InvoicingStep({
           </div>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : invoices.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-4">
-              No hay comprobantes vinculados a esta orden.
-            </p>
-          ) : (
+          <TableLoadingArea loading={loading} rowCount={invoices.length}>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>#</TableHead>
                   <TableHead>Tipo</TableHead>
-                  <TableHead>N. Comprobante</TableHead>
+                  <TableHead>N. comprobante</TableHead>
                   <TableHead>Serie</TableHead>
                   
                   <TableHead>Total</TableHead>
@@ -782,6 +775,13 @@ export default function InvoicingStep({
                 </TableRow>
               </TableHeader>
               <TableBody>
+                <TableStatusRow
+                  loading={loading}
+                  rowCount={invoices.length}
+                  colSpan={7}
+                  loadingMessage="Cargando comprobantes..."
+                  empty="No hay comprobantes vinculados a esta orden."
+                />
                 {invoices.map((inv, index) => {
                   const typeCode = getInvoiceTypeCode(inv);
                   const showEmitAction = typeCode !== "INV" && typeCode !== null && !inv.declared;
@@ -906,7 +906,7 @@ export default function InvoicingStep({
                 })}
               </TableBody>
             </Table>
-          )}
+          </TableLoadingArea>
         </CardContent>
       </Card>
 

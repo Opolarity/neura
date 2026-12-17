@@ -61,10 +61,10 @@ const POSListTable = ({ sessions, loading, search }: POSListTableProps) => {
           <TableRow>
             <TableHead>ID</TableHead>
             <TableHead>Usuario</TableHead>
-            <TableHead>Fecha de Apertura</TableHead>
-            <TableHead>Monto de Apertura</TableHead>
-            <TableHead>Monto de Cierre</TableHead>
-            <TableHead>Fecha de Cierre</TableHead>
+            <TableHead>Fecha de apertura</TableHead>
+            <TableHead>Monto de apertura</TableHead>
+            <TableHead>Monto de cierre</TableHead>
+            <TableHead>Fecha de cierre</TableHead>
             <TableHead>Sucursal</TableHead>
             {/* Se envuelve el th entero y no su texto: una celda vacía sigue
                 ocupando su ancho y deja un hueco muerto. */}

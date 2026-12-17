@@ -56,7 +56,7 @@ const MovementsTable = ({ movements, loading, onViewDetail }: MovementsTableProp
                         para que las filas culminadas no se descuadren. */}
                     <TableHead className="w-6 px-0" />
                     <TableHead>Origen</TableHead>
-                    <TableHead>Tipo Movimiento</TableHead>
+                    <TableHead>Tipo movimiento</TableHead>
                     <TableHead>Almacén</TableHead>
                     <TableHead>Fecha</TableHead>
                     <TableHead>Usuario</TableHead>

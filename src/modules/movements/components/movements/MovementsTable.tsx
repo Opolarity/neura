@@ -66,7 +66,7 @@ const MovementsTable = ({
             <TableHead>Fecha</TableHead>
             <TableHead>Tipo</TableHead>
             <TableHead>Motivo</TableHead>
-            <TableHead>Metodo de Pago</TableHead>
+            <TableHead>Método de pago</TableHead>
             <TableHead>Cuenta</TableHead>
             <TableHead>Sucursal</TableHead>
             <TableHead>Usuario</TableHead>

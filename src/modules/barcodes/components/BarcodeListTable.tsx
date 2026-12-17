@@ -45,10 +45,10 @@ const BarcodeListTable = ({ items, loading, onReprint }: BarcodeListTableProps) 
             <TableHead>Producto</TableHead>
             <TableHead>Variación</TableHead>
             <TableHead>SKU</TableHead>
-            <TableHead>Lista de Precio</TableHead>
+            <TableHead>Lista de precio</TableHead>
             <TableHead className="w-20">Lote</TableHead>
             <TableHead className="w-24">Cantidad</TableHead>
-            <TableHead>Mov. Stock</TableHead>
+            <TableHead>Mov. stock</TableHead>
             <TableHead>Fecha</TableHead>
             {/* Se envuelve el th entero y no su texto: una celda vacía sigue
                 ocupando su ancho y deja un hueco muerto. */}

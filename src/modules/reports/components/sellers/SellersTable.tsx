@@ -9,10 +9,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { cn } from '@/shared/utils/utils';
 import { formatCurrency } from '@/shared/utils/currency';
 import { formatDateDisplay } from '@/shared/utils/date';
-import { ChartLoading, EmptyReportState, ReportCard } from '../shared/ReportScaffold';
+import { ReportCard } from '../shared/ReportScaffold';
 import type { SellerSummaryItem } from '../../types/reports.types';
 
 interface Props {
@@ -76,11 +77,7 @@ export function SellersTable({ data, loading }: Props) {
       info="Una fila por vendedor con todo el período: pedidos, unidades netas de devoluciones, ventas (valor del pedido), ticket promedio, participación sobre la venta total y fecha de la última venta. La sucursal es la asignada al usuario en su perfil. Sin vendedor agrupa las ventas de web y chatbot. Hacé clic en un encabezado para ordenar."
       title="Detalle por vendedor"
     >
-      {loading ? (
-        <ChartLoading className="h-40" />
-      ) : data.length === 0 ? (
-        <EmptyReportState>Sin ventas en el periodo</EmptyReportState>
-      ) : (
+      <TableLoadingArea loading={loading} rowCount={data.length}>
         <Table>
           <TableHeader>
             <TableRow>
@@ -108,6 +105,13 @@ export function SellersTable({ data, loading }: Props) {
             </TableRow>
           </TableHeader>
           <TableBody>
+            <TableStatusRow
+              loading={loading}
+              rowCount={data.length}
+              colSpan={COLUMNS.length}
+              loadingMessage="Cargando..."
+              empty="Sin ventas en el periodo"
+            />
             {sorted.map((item) => (
               <TableRow key={item.seller_id ?? 'none'} className={cn(item.seller_id === null && 'text-muted-foreground')}>
                 <TableCell className="font-medium text-sm">
@@ -130,21 +134,23 @@ export function SellersTable({ data, loading }: Props) {
                 </TableCell>
               </TableRow>
             ))}
-            <TableRow className="border-t-2 font-medium">
-              <TableCell>Total</TableCell>
-              <TableCell />
-              <TableCell className="text-right tabular-nums">{totals.orders.toLocaleString('es-PE')}</TableCell>
-              <TableCell className="text-right tabular-nums">{totals.units.toLocaleString('es-PE')}</TableCell>
-              <TableCell className="text-right tabular-nums">{formatCurrency(totals.revenue)}</TableCell>
-              <TableCell className="text-right tabular-nums">
-                {totals.orders > 0 ? formatCurrency(totals.revenue / totals.orders) : '—'}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">100%</TableCell>
-              <TableCell />
-            </TableRow>
+            {data.length > 0 && (
+              <TableRow className="border-t-2 font-medium">
+                <TableCell>Total</TableCell>
+                <TableCell />
+                <TableCell className="text-right tabular-nums">{totals.orders.toLocaleString('es-PE')}</TableCell>
+                <TableCell className="text-right tabular-nums">{totals.units.toLocaleString('es-PE')}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatCurrency(totals.revenue)}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {totals.orders > 0 ? formatCurrency(totals.revenue / totals.orders) : '—'}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">100%</TableCell>
+                <TableCell />
+              </TableRow>
+            )}
           </TableBody>
         </Table>
-      )}
+      </TableLoadingArea>
     </ReportCard>
   );
 }

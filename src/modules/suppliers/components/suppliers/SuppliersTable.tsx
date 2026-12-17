@@ -28,8 +28,8 @@ export const SuppliersTable = ({
         <TableRow>
           <TableHead className="w-16">ID</TableHead>
           <TableHead>Nombre</TableHead>
-          <TableHead>Tipo Doc.</TableHead>
-          <TableHead>Nro. Documento</TableHead>
+          <TableHead>Tipo doc.</TableHead>
+          <TableHead>Nro. documento</TableHead>
           <TableHead>Teléfono</TableHead>
           <TableHead>Email</TableHead>
           <TableHead>Clases</TableHead>

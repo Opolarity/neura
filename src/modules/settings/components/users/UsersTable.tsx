@@ -42,7 +42,7 @@ const UsersTable = ({ users, loading, onEdit, onDeleteClick }: UsersTableProps) 
           <TableHead>Almacen</TableHead>
           <TableHead>Sucursales</TableHead>
           <TableHead>Roles</TableHead>
-          <TableHead>Fecha de Creación</TableHead>
+          <TableHead>Fecha de creación</TableHead>
           {/* Se envuelve el th entero y no su texto: una celda vacía sigue
               ocupando su ancho y deja un hueco muerto. */}
           <ComponentPermission codeIn={ACTION_CODES}>
