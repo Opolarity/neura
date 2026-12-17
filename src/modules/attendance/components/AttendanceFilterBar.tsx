@@ -1,7 +1,8 @@
 import { KeyboardEvent, ReactNode, useEffect, useState } from "react";
-import { Download, ListFilter, Loader2, Search, X } from "lucide-react";
+import { ListFilter, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SelectionExport, type RowSelection } from "@/shared/components/selection-guard";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 
 interface AttendanceFilterBarProps {
@@ -18,7 +19,8 @@ interface AttendanceFilterBarProps {
   onClearDates?: () => void;
   /** Controles propios de la pantalla, al inicio de la barra. */
   slot?: ReactNode;
-  /** «Exportar» (botón de icono al extremo derecho, neura-styles parte 7): se muestra solo si se pasa. */
+  /** Selección de la tabla y «Exportar» (al extremo derecho, neura-styles parte 7): se muestran solo si se pasan los dos. */
+  selection?: RowSelection;
   onExport?: () => void;
   exporting?: boolean;
   exportDisabled?: boolean;
@@ -37,6 +39,7 @@ export const AttendanceFilterBar = ({
   hasActiveFilters,
   onClearDates,
   slot,
+  selection,
   onExport,
   exporting = false,
   exportDisabled = false,
@@ -79,16 +82,8 @@ export const AttendanceFilterBar = ({
           Quitar fechas
         </Button>
       )}
-      {onExport && (
-        <div className="ml-auto flex items-center gap-2">
-          <TooltipIconButton
-            variant="outline"
-            onClick={onExport}
-            disabled={exporting || exportDisabled}
-            icon={exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            label={exporting ? "Generando..." : "Exportar"}
-          />
-        </div>
+      {selection && onExport && (
+        <SelectionExport selection={selection} onExport={onExport} exporting={exporting} disabled={exportDisabled} />
       )}
     </div>
   );
