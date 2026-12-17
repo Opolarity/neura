@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { formatDateTime } from "@/shared/utils/date";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
   TableHeader,
@@ -33,6 +34,11 @@ interface TableInvoicesProps {
   invoices: InvoiceItem[];
   loading: boolean;
   invoiceTypes?: InvoiceType[];
+  /** Solo se consulta si el id está marcado: acumula comprobantes de otras páginas. */
+  selected: { has: (id: number) => boolean };
+  onToggleSelection: (invoice: InvoiceItem, checked: boolean) => void;
+  /** Marca o desmarca los de esta página. */
+  onToggleSelectAll: (checked: boolean) => void;
 }
 
 const downloadXml = (item: InvoiceItem) => {
@@ -44,7 +50,14 @@ const downloadXml = (item: InvoiceItem) => {
   link.remove();
 };
 
-export default function InvoicesTable({ invoices = [], loading, invoiceTypes = [] }: TableInvoicesProps) {
+export default function InvoicesTable({
+  invoices = [],
+  loading,
+  invoiceTypes = [],
+  selected,
+  onToggleSelection,
+  onToggleSelectAll,
+}: TableInvoicesProps) {
   const navigate = useNavigate();
   const { printInvoice, printingId } = useInvoicePrint();
 
@@ -72,6 +85,8 @@ export default function InvoicesTable({ invoices = [], loading, invoiceTypes = [
     );
   }
 
+  const selectedInPage = invoices.filter((i) => selected.has(i.id)).length;
+
   return (
     <div className="relative h-full">
       {loading && (
@@ -80,6 +95,15 @@ export default function InvoicesTable({ invoices = [], loading, invoiceTypes = [
       <Table className={loading ? "opacity-50 pointer-events-none" : ""}>
       <TableHeader>
         <TableRow>
+          <TableHead className="w-12">
+            <Checkbox
+              aria-label="Seleccionar los comprobantes de esta página"
+              checked={
+                selectedInPage === invoices.length ? true : selectedInPage > 0 ? "indeterminate" : false
+              }
+              onCheckedChange={(checked) => onToggleSelectAll(checked === true)}
+            />
+          </TableHead>
           <TableHead>ID</TableHead>
           <TableHead>TIPO</TableHead>
           <TableHead>SERIE</TableHead>
@@ -100,6 +124,13 @@ export default function InvoicesTable({ invoices = [], loading, invoiceTypes = [
       <TableBody>
         {invoices.map((item) => (
           <TableRow key={item.id}>
+            <TableCell>
+              <Checkbox
+                aria-label={`Seleccionar el comprobante ${item.id}`}
+                checked={selected.has(item.id)}
+                onCheckedChange={(checked) => onToggleSelection(item, checked === true)}
+              />
+            </TableCell>
             <TableCell>{item.id}</TableCell>
             <TableCell>{item.invoiceTypeName}</TableCell>
             <TableCell>{item.taxSerie || "—"}</TableCell>
