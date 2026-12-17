@@ -5,7 +5,6 @@
 // editor).
 import { useEffect, useState, useCallback } from "react"
 import { useParams } from "react-router-dom"
-import { Toaster } from "@/components/ui/sonner"
 import { EditorLayout } from "@/modules/ecommerce/editor/components/editor-layout"
 import { LocalBackupDialog } from "@/modules/ecommerce/editor/components/session-modals"
 import { type SaveOutcome } from "@/modules/ecommerce/editor/components/session-controller"
@@ -365,8 +364,6 @@ export default function EditorPage() {
 
   return (
     <div className="editor-ecommerce">
-      {/* El editor usa toast de "sonner"; el ERP no lo monta globalmente. */}
-      <Toaster position="bottom-right" richColors />
       {/* El editor se monta en cuanto hidrata, sin esperar al contenido; el
           canvas entra despues y hasta entonces va tapado.
 

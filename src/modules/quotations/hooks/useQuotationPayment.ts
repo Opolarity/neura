@@ -92,7 +92,7 @@ export const useQuotationPayment = (quotation: QuotationRef | null, onPaid?: () 
         .map((service) => toPaymentRow(service, quotation))
         .filter((row) => row.balance > 0);
       if (pendientes.length === 0) {
-        toast({
+        toast({ variant: "info",
           title: "No hay nada pendiente de pago",
           description: "Un servicio se debe cuando se recibe.",
         });
