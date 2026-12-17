@@ -52,6 +52,7 @@ export interface SaleProduct {
   imageUrl?: string | null;
   isGift?: boolean;
   fromOrder?: boolean; // true si fue cargado desde order_products (edición)
+  manualPrice?: boolean; // precio escrito a mano: el motor de reglas no lo recalcula
 }
 
 export interface SalePayment {

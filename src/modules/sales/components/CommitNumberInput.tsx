@@ -39,10 +39,14 @@ export function CommitNumberInput({
   const [draft, setDraft] = useState<string | null>(null);
   // Al enfocar con un clic, el mouseup que sigue al foco pone el cursor y quita la selección.
   const justFocused = useRef(false);
+  // Sin teclear nada no se guarda: el valor pudo cambiar con el foco puesto (una regla de
+  // precio que responde tarde) y lo que muestra el campo ya sería el anterior.
+  const typed = useRef(false);
 
   const commit = () => {
     if (draft === null) return;
     setDraft(null);
+    if (!typed.current) return;
     const parsed = parseNumberInput(draft, { integer });
     if (parsed === null || parsed < minValue) return;
     const next = maxValue !== undefined ? Math.min(parsed, maxValue) : parsed;
@@ -64,6 +68,7 @@ export function CommitNumberInput({
       value={draft ?? String(value)}
       onFocus={(e) => {
         setDraft(String(value));
+        typed.current = false;
         e.currentTarget.select();
         justFocused.current = true;
         onFocus?.(e);
@@ -75,7 +80,10 @@ export function CommitNumberInput({
         }
         onMouseUp?.(e);
       }}
-      onChange={(e) => setDraft(e.target.value)}
+      onChange={(e) => {
+        typed.current = true;
+        setDraft(e.target.value);
+      }}
       onBlur={() => {
         justFocused.current = false;
         commit();
