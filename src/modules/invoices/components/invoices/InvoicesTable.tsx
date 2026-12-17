@@ -20,7 +20,7 @@ import { useInvoicePrint } from "../../hooks/useInvoicePrint";
 // su PDF se genera en el cliente con el mismo ticket que usa el POS.
 const INTERNAL_INVOICE_TYPE_CODE = "INV";
 
-// Codes de la columna ACCIONES, en una constante para que la cabecera y la
+// Codes de la columna Acciones, en una constante para que la cabecera y la
 // celda no puedan quedar con listas distintas y aparezca un th sin td o al
 // revés.
 const ACTION_CODES = [
@@ -29,6 +29,8 @@ const ACTION_CODES = [
   "invoices.print",
   "invoices.download",
 ];
+
+const COLUMN_COUNT = 11;
 
 interface TableInvoicesProps {
   invoices: InvoiceItem[];
@@ -69,156 +71,162 @@ export default function InvoicesTable({
       .map((type) => type.id)
   );
 
-  if (loading && invoices.length === 0) {
-    return (
-      <div className="flex justify-center items-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin" />
-      </div>
-    );
-  }
-
-  if (!loading && invoices.length === 0) {
-    return (
-      <div className="text-center py-12 text-muted-foreground">
-        No se encontraron comprobantes
-      </div>
-    );
-  }
-
   const selectedInPage = invoices.filter((i) => selected.has(i.id)).length;
 
   return (
     <div className="relative h-full">
-      {loading && (
-        <div className="absolute top-0 left-0 right-0 h-0.5 z-10 bg-primary animate-pulse rounded-full" />
+      {/* Al recargar, el velo cubre solo las filas: la cabecera es sticky z-10 y va
+          después en el DOM, así que queda por encima. */}
+      {loading && invoices.length > 0 && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
+          <Loader2 className="w-6 h-6 animate-spin" />
+        </div>
       )}
-      <Table className={loading ? "opacity-50 pointer-events-none" : ""}>
-      <TableHeader>
-        <TableRow>
-          <TableHead className="w-12">
-            <Checkbox
-              aria-label="Seleccionar los comprobantes de esta página"
-              checked={
-                selectedInPage === invoices.length ? true : selectedInPage > 0 ? "indeterminate" : false
-              }
-              onCheckedChange={(checked) => onToggleSelectAll(checked === true)}
-            />
-          </TableHead>
-          <TableHead>ID</TableHead>
-          <TableHead>TIPO</TableHead>
-          <TableHead>SERIE</TableHead>
-          <TableHead>ORDEN</TableHead>
-          <TableHead>CLIENTE</TableHead>
-          <TableHead>DOCUMENTO</TableHead>
-          <TableHead>TOTAL</TableHead>
-          <TableHead>FECHA</TableHead>
-          <TableHead>ESTADO</TableHead>
-          {/* Se envuelve el th entero y no su texto: una celda vacía sigue
-              ocupando su ancho y deja un hueco muerto. */}
-          <ComponentPermission codeIn={ACTION_CODES}>
-            <TableHead>ACCIONES</TableHead>
-          </ComponentPermission>
-        </TableRow>
-      </TableHeader>
-
-      <TableBody>
-        {invoices.map((item) => (
-          <TableRow key={item.id}>
-            <TableCell>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-12">
               <Checkbox
-                aria-label={`Seleccionar el comprobante ${item.id}`}
-                checked={selected.has(item.id)}
-                onCheckedChange={(checked) => onToggleSelection(item, checked === true)}
+                aria-label="Seleccionar los comprobantes de esta página"
+                disabled={invoices.length === 0}
+                checked={
+                  selectedInPage === 0 ? false : selectedInPage === invoices.length ? true : "indeterminate"
+                }
+                onCheckedChange={(checked) => onToggleSelectAll(checked === true)}
               />
-            </TableCell>
-            <TableCell>{item.id}</TableCell>
-            <TableCell>{item.invoiceTypeName}</TableCell>
-            <TableCell>{item.taxSerie || "—"}</TableCell>
-            <TableCell>{item.orderId || "—"}</TableCell>
-            <TableCell>{item.clientName || "—"}</TableCell>
-            <TableCell>{item.customerDocumentNumber || "—"}</TableCell>
-            <TableCell>S/ {item.totalAmount.toFixed(2)}</TableCell>
-            <TableCell>
-              {formatDateTime(item.createdAt)}
-            </TableCell>
-            <TableCell>
-              <Badge variant={item.declared ? "success" : "warning"}>
-                {item.declared ? "Declarado" : "Pendiente"}
-              </Badge>
-            </TableCell>
+            </TableHead>
+            <TableHead>ID</TableHead>
+            <TableHead>Tipo</TableHead>
+            <TableHead>Serie</TableHead>
+            <TableHead>Orden</TableHead>
+            <TableHead>Cliente</TableHead>
+            <TableHead>Documento</TableHead>
+            <TableHead>Total</TableHead>
+            <TableHead>Fecha</TableHead>
+            <TableHead>Estado</TableHead>
+            {/* Se envuelve el th entero y no su texto: una celda vacía sigue
+                ocupando su ancho y deja un hueco muerto. */}
             <ComponentPermission codeIn={ACTION_CODES}>
-              <TableCell>
-                <div className="flex items-center gap-2">
-                  <ComponentPermission codeIn={["invoices.view"]}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      title="Ver el comprobante"
-                      onClick={() => navigate(`/invoices/view/${item.id}`)}
-                    >
-                      <Eye className="w-4 h-4" />
-                    </Button>
-                  </ComponentPermission>
-                  {!item.declared && (
-                    <ComponentPermission codeIn={["invoices.edit"]}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        title="Editar el comprobante"
-                        onClick={() => navigate(`/invoices/edit/${item.id}`)}
-                      >
-                        <Edit className="w-4 h-4" />
-                      </Button>
-                    </ComponentPermission>
-                  )}
-                  {internalTypeIds.has(item.invoiceTypeId) && (
-                    <ComponentPermission codeIn={["invoices.print"]}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        title="Imprimir PDF"
-                        disabled={printingId === item.id}
-                        onClick={() => printInvoice(item.id, { format: "configured" })}
-                      >
-                        {printingId === item.id ? (
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                        ) : (
-                          <Printer className="w-4 h-4" />
-                        )}
-                      </Button>
-                    </ComponentPermission>
-                  )}
-                  {item.pdfUrl && (
-                    <ComponentPermission codeIn={["invoices.print"]}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        title="Ver PDF"
-                        onClick={() => window.open(item.pdfUrl!, "_blank", "noopener,noreferrer")}
-                      >
-                        <FileText className="w-4 h-4" />
-                      </Button>
-                    </ComponentPermission>
-                  )}
-                  {item.xmlUrl && (
-                    <ComponentPermission codeIn={["invoices.download"]}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        title="Descargar XML"
-                        onClick={() => downloadXml(item)}
-                      >
-                        <Code className="w-4 h-4" />
-                      </Button>
-                    </ComponentPermission>
-                  )}
-                </div>
-              </TableCell>
+              <TableHead>Acciones</TableHead>
             </ComponentPermission>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+
+        <TableBody>
+          {loading && invoices.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COLUMN_COUNT} className="text-center py-8">
+                <div className="flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Cargando comprobantes...
+                </div>
+              </TableCell>
+            </TableRow>
+          ) : invoices.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={COLUMN_COUNT} className="text-center py-8 text-muted-foreground">
+                No se encontraron comprobantes
+              </TableCell>
+            </TableRow>
+          ) : (
+            invoices.map((item) => (
+              <TableRow key={item.id}>
+                <TableCell>
+                  <Checkbox
+                    aria-label={`Seleccionar el comprobante ${item.id}`}
+                    checked={selected.has(item.id)}
+                    onCheckedChange={(checked) => onToggleSelection(item, checked === true)}
+                  />
+                </TableCell>
+                <TableCell>{item.id}</TableCell>
+                <TableCell>{item.invoiceTypeName}</TableCell>
+                <TableCell>{item.taxSerie || "—"}</TableCell>
+                <TableCell>{item.orderId || "—"}</TableCell>
+                <TableCell>{item.clientName || "—"}</TableCell>
+                <TableCell>{item.customerDocumentNumber || "—"}</TableCell>
+                <TableCell>S/ {item.totalAmount.toFixed(2)}</TableCell>
+                <TableCell>
+                  {formatDateTime(item.createdAt)}
+                </TableCell>
+                <TableCell>
+                  <Badge variant={item.declared ? "success" : "warning"}>
+                    {item.declared ? "Declarado" : "Pendiente"}
+                  </Badge>
+                </TableCell>
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <ComponentPermission codeIn={["invoices.view"]}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          title="Ver el comprobante"
+                          onClick={() => navigate(`/invoices/view/${item.id}`)}
+                        >
+                          <Eye className="w-4 h-4" />
+                        </Button>
+                      </ComponentPermission>
+                      {!item.declared && (
+                        <ComponentPermission codeIn={["invoices.edit"]}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="Editar el comprobante"
+                            onClick={() => navigate(`/invoices/edit/${item.id}`)}
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                        </ComponentPermission>
+                      )}
+                      {internalTypeIds.has(item.invoiceTypeId) && (
+                        <ComponentPermission codeIn={["invoices.print"]}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="Imprimir PDF"
+                            disabled={printingId === item.id}
+                            onClick={() => printInvoice(item.id, { format: "configured" })}
+                          >
+                            {printingId === item.id ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Printer className="w-4 h-4" />
+                            )}
+                          </Button>
+                        </ComponentPermission>
+                      )}
+                      {item.pdfUrl && (
+                        <ComponentPermission codeIn={["invoices.print"]}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="Ver PDF"
+                            onClick={() => window.open(item.pdfUrl!, "_blank", "noopener,noreferrer")}
+                          >
+                            <FileText className="w-4 h-4" />
+                          </Button>
+                        </ComponentPermission>
+                      )}
+                      {item.xmlUrl && (
+                        <ComponentPermission codeIn={["invoices.download"]}>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            title="Descargar XML"
+                            onClick={() => downloadXml(item)}
+                          >
+                            <Code className="w-4 h-4" />
+                          </Button>
+                        </ComponentPermission>
+                      )}
+                    </div>
+                  </TableCell>
+                </ComponentPermission>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
     </div>
   );
 }
