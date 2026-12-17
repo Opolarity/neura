@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { formatDateDisplay, formatDateTime } from "@/shared/utils/date";
 import type { SupportRequestListItem } from "../../types/Support.types";
 import { formatSupportCodes } from "../../utils/requestCodes";
@@ -19,6 +19,8 @@ import { SupportTeamRepliesIndicator } from "./SupportTeamRepliesIndicator";
 interface SupportRequestsTableProps {
   requests: SupportRequestListItem[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** Hay algún filtro activo (cambia el copy del estado vacío). */
   hasActiveFilters: boolean;
   onNewRequest: () => void;
@@ -29,6 +31,7 @@ interface SupportRequestsTableProps {
 export const SupportRequestsTable = ({
   requests,
   loading,
+  pageSize,
   hasActiveFilters,
   onNewRequest,
   onClearFilters,
@@ -55,7 +58,20 @@ export const SupportRequestsTable = ({
             loading={loading}
             rowCount={requests.length}
             colSpan={9}
-            loadingMessage="Cargando solicitudes..."
+            skeletonRows={pageSize}
+            skeleton={
+              <>
+                <SkeletonCell lines={2} />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell align="center" />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell variant="actions" count={1} align="right" />
+              </>
+            }
             empty={
               <div className="flex flex-col items-center gap-3">
                 {hasActiveFilters ? (

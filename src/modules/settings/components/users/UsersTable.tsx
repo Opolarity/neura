@@ -1,4 +1,4 @@
-import { Edit, Trash, Loader2 } from "lucide-react";
+import { Edit, Trash } from "lucide-react";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,14 +9,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Users } from "../../types/Users.types";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
 // Usuario, Nombres, Documentos, Almacen, Sucursales, Roles, Fecha de Creación,
 // Acciones. Si el rol no puede editar ni eliminar, la columna de Acciones no se
-// pinta y este número queda uno largo: solo afecta a las filas de "cargando" y
-// "no se encontraron usuarios", y la columna sobrante colapsa a 0px porque
+// pinta y este número queda uno largo: solo afecta a la fila de "no se encontraron usuarios", y la columna sobrante colapsa a 0px porque
 // ninguna otra fila la ocupa.
 const COL_SPAN = 8;
 
@@ -28,11 +27,13 @@ const ACTION_CODES = ["users.edit", "users.delete"];
 interface UsersTableProps {
   users: Users[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (user: Users) => void;
   onDeleteClick: (user: Users) => void;
 }
 
-const UsersTable = ({ users, loading, onEdit, onDeleteClick }: UsersTableProps) => {
+const UsersTable = ({ users, loading, pageSize, onEdit, onDeleteClick }: UsersTableProps) => {
   return (
     <TableLoadingArea loading={loading} rowCount={users.length} className="h-full">
       <Table>
@@ -54,14 +55,18 @@ const UsersTable = ({ users, loading, onEdit, onDeleteClick }: UsersTableProps) 
         </TableHeader>
         <TableBody>
           {loading && users.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando usuarios...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={2} />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : users.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COL_SPAN} className="text-center">

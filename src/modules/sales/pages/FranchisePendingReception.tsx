@@ -60,6 +60,7 @@ const FranchisePendingReception = () => {
           <FranchisePendingTable
             rows={rows}
             loading={loading}
+            pageSize={pagination.p_size}
             onlyPending={filters.onlyPending}
             getStoreName={getStoreName}
             onOpenOrder={onOpenOrder}

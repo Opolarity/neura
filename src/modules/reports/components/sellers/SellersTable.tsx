@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { cn } from '@/shared/utils/utils';
 import { formatCurrency } from '@/shared/utils/currency';
 import { formatDateDisplay } from '@/shared/utils/date';
@@ -109,7 +109,10 @@ export function SellersTable({ data, loading }: Props) {
               loading={loading}
               rowCount={data.length}
               colSpan={COLUMNS.length}
-              loadingMessage="Cargando..."
+              skeletonRows={10}
+              skeleton={COLUMNS.map((col) => (
+                <SkeletonCell key={col.key} align={col.align} />
+              ))}
               empty="Sin ventas en el periodo"
             />
             {sorted.map((item) => (

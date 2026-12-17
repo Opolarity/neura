@@ -78,6 +78,7 @@ const DevicesPage = () => {
           <DevicesTable
             items={page.pageItems}
             loading={d.loading}
+            pageSize={page.pagination.p_size}
             saving={d.saving}
             selectedIds={selected}
             onToggleRow={toggleRow}

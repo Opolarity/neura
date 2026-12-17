@@ -6,16 +6,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { Edit, Trash } from "lucide-react";
 import { PriceList } from "../../types/PriceList.types";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
 // ID, Nombre, Acciones. Si el rol no puede editar ni eliminar, la columna de
-// Acciones no se pinta y este número queda uno largo: solo afecta a las filas de
-// "cargando" y "no se encontraron listas de precios", y la columna sobrante
+// Acciones no se pinta y este número queda uno largo: solo afecta a la fila de
+// "no se encontraron listas de precios", y la columna sobrante
 // colapsa a 0px porque ninguna otra fila la ocupa.
 //
 // Antes ponía 6, el doble de las columnas reales.
@@ -28,6 +28,8 @@ const ACTION_CODES = ["price_lists.edit", "price_lists.delete"];
 
 interface PriceListTableProps {
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   prices: PriceList[];
   onEditItem: (item: PriceList) => void;
   onOpenChange: (open: boolean) => void;
@@ -36,6 +38,7 @@ interface PriceListTableProps {
 
 const PriceListTable = ({
   loading,
+  pageSize,
   prices,
   onEditItem,
   onDeleteClick,
@@ -57,14 +60,13 @@ const PriceListTable = ({
         </TableHeader>
         <TableBody>
           {loading && prices.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando listas de precios...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={2} align="center" />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : prices.length === 0 ? (
             <TableRow>
               <TableCell

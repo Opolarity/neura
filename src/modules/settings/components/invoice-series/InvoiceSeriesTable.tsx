@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SquarePen } from "lucide-react";
@@ -56,7 +56,20 @@ const InvoiceSeriesTable = ({ loading, series }: InvoiceSeriesTableProps) => {
             loading={loading}
             rowCount={series.length}
             colSpan={COL_SPAN}
-            loadingMessage="Cargando series..."
+            skeletonRows={10}
+            skeleton={
+              <>
+                <SkeletonCell className="w-10" />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell />
+                <SkeletonCell variant="badge" />
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <SkeletonCell variant="actions" count={1} />
+                </ComponentPermission>
+              </>
+            }
             empty="No hay series registradas"
           />
           {series.map((item) => (

@@ -13,7 +13,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   DropdownMenu,
@@ -679,7 +679,19 @@ export const SalesInvoicesModal = ({
                       loading={loading}
                       rowCount={invoices.length}
                       colSpan={8}
-                      loadingMessage="Cargando comprobantes..."
+                      skeletonRows={5}
+                      skeleton={
+                        <>
+                          <SkeletonCell className="w-10" />
+                          <SkeletonCell />
+                          <SkeletonCell />
+                          <SkeletonCell />
+                          <SkeletonCell className="w-40" />
+                          <SkeletonCell className="w-16" />
+                          <SkeletonCell />
+                          <SkeletonCell variant="actions" count={4} />
+                        </>
+                      }
                       empty="No hay comprobantes vinculados a esta orden."
                     />
                     {invoices.map((inv, index) => {

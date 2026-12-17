@@ -1,17 +1,19 @@
 import { SquarePen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { SelectionCheckbox, type RowSelection } from "@/shared/components/selection-guard";
 import { formatCurrency } from "@/shared/utils/currency";
 import { KIND_LABELS, PAY_TYPE_LABELS, TimesheetEmployee } from "../../types/attendance.types";
 import { formatMinutes } from "../../utils/format";
 import { paymentAmount } from "../../utils/timesheetStats";
-import { Dash, EmptyRow, LoadingRow } from "../TableStates";
+import { Dash, EmptyRow } from "../TableStates";
 
 interface PaymentsTableProps {
   items: TimesheetEmployee[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   selection: RowSelection;
   /** Abre el pop-up para ver y editar sus pagos y su bolsa de horas. */
   onEdit: (employee: TimesheetEmployee) => void;
@@ -24,7 +26,7 @@ const Minutes = ({ value }: { value: number }) => (value > 0 ? <>{formatMinutes(
  * jornada y las trabajadas en feriado; cuántas fueron a la bolsa), su bolsa de
  * horas y el monto. «Editar» abre su detalle.
  */
-export const PaymentsTable = ({ items, loading, selection, onEdit }: PaymentsTableProps) => {
+export const PaymentsTable = ({ items, loading, pageSize, selection, onEdit }: PaymentsTableProps) => {
   const colSpan = 8;
 
   return (
@@ -46,7 +48,16 @@ export const PaymentsTable = ({ items, loading, selection, onEdit }: PaymentsTab
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <LoadingRow colSpan={colSpan} label="Calculando pagos..." />
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell variant="checkbox" />
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell lines={2} align="right" className="w-16" />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <EmptyRow colSpan={colSpan} label="No hay marcas ni horarios en este rango" />
           ) : (

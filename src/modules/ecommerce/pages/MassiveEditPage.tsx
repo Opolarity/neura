@@ -711,6 +711,7 @@ const PromotionalTextPage = () => {
                 search={search}
                 products={products}
                 loading={loading}
+                pageSize={pagination.p_size}
                 selectedProducts={selectedProducts}
                 onToggleAllProductsSelection={toggleSelectAll}
                 onToggleProductSelection={toggleProductSelection}
@@ -755,6 +756,7 @@ const PromotionalTextPage = () => {
                 search={variationSearch}
                 variations={variations}
                 loading={loadingVariations}
+                pageSize={variationPagination.p_size}
                 defaultMinStock={defaultMinStock}
                 selectedVariations={selectedVariations}
                 onToggleAllVariationsSelection={toggleAllVariations}

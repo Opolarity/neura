@@ -51,7 +51,9 @@ interface SupportErrorState {
 export function useSupportRequests() {
   const [requests, setRequests] = useState<SupportRequestListItem[]>([]);
   const [facets, setFacets] = useState<SupportRequestsFacets>(EMPTY_FACETS);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [errorState, setErrorState] = useState<SupportErrorState | null>(null);
   const [filters, setFilters] = useState<SupportRequestsFilters>(DEFAULT_FILTERS);
   // El input responde a cada tecla; lo que viaja a la API es el valor ya

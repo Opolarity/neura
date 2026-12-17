@@ -16,7 +16,7 @@ interface TableLoadingAreaProps {
  * el DOM, así que queda por encima. Por eso el velo no lleva más de `z-10`.
  */
 export const TableLoadingArea = ({ loading, rowCount, className, children }: TableLoadingAreaProps) => (
-  <div className={cn("relative", className)}>
+  <div className={cn("relative", className)} aria-busy={loading}>
     {loading && rowCount > 0 && (
       <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/80">
         <Loader2 className="h-6 w-6 animate-spin" />

@@ -57,7 +57,7 @@ const CustomerPointsMovements = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <CustomerPointsMovementsTable data={data} loading={loading} />
+          <CustomerPointsMovementsTable data={data} loading={loading} pageSize={pagination.p_size} />
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar

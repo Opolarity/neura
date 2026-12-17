@@ -158,7 +158,7 @@ const MaterialDetail = () => {
           </CardHeader>
 
           <CardContent className="min-h-0 flex-1 overflow-auto p-0">
-            <MaterialPriceHistory rows={history} loading={historyLoading} />
+            <MaterialPriceHistory rows={history} loading={historyLoading} pageSize={historyPagination.p_size} />
           </CardContent>
 
           <CardFooter className="!p-0">

@@ -2,19 +2,21 @@ import { SquarePen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateTime } from "@/shared/utils/date";
 import { AttendancePoint } from "../../types/attendance.types";
 import { LocationLink } from "../LocationLink";
-import { Dash, EmptyRow, LoadingRow } from "../TableStates";
+import { Dash, EmptyRow } from "../TableStates";
 
 interface PointsTableProps {
   items: AttendancePoint[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (point: AttendancePoint) => void;
 }
 
-export const PointsTable = ({ items, loading, onEdit }: PointsTableProps) => {
+export const PointsTable = ({ items, loading, pageSize, onEdit }: PointsTableProps) => {
   const colSpan = 5;
 
   return (
@@ -31,7 +33,13 @@ export const PointsTable = ({ items, loading, onEdit }: PointsTableProps) => {
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <LoadingRow colSpan={colSpan} label="Cargando puntos..." />
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <EmptyRow colSpan={colSpan} label="Crea un punto de marcación para empezar a marcar" />
           ) : (

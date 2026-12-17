@@ -27,7 +27,9 @@ export const useProducts = () => {
   const [selectedCategories, setSelectedCategories] = useState<CategoryOption[]>(
     [],
   );
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar, y en false se vería un
+  // instante «No hay productos registrados» antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState<PaginationState>({

@@ -124,7 +124,7 @@ const PaymentsPage = () => {
           />
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
-          <PaymentsTable items={page.pageItems} loading={t.loading} selection={selection} onEdit={(e) => setDetailId(e.employeeId)} />
+          <PaymentsTable items={page.pageItems} loading={t.loading} pageSize={page.pagination.p_size} selection={selection} onEdit={(e) => setDetailId(e.employeeId)} />
         </CardContent>
         <CardFooter className="!p-0">
           <PaginationBar pagination={page.pagination} onPageChange={page.onPageChange} onPageSizeChange={page.onPageSizeChange} />

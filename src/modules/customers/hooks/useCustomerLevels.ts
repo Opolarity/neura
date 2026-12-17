@@ -4,7 +4,9 @@ import type { CustomerLevel } from "../types/customerLevels.types";
 
 export const useCustomerLevels = () => {
   const [levels, setLevels] = useState<CustomerLevel[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
 
   const fetchLevels = useCallback(() => {

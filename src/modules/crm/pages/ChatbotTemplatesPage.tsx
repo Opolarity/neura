@@ -3,7 +3,6 @@ import { ListFilter, Search } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/modules/auth";
-import { PageLoader } from "@/shared/components/page-loader";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 import ChatbotTemplatesHeader from "../components/chatbot-templates/ChatbotTemplatesHeader";
@@ -58,8 +57,6 @@ export default function ChatbotTemplatesPage() {
     );
   }
 
-  if (loading) return <PageLoader message="Cargando plantillas..." />;
-
   return (
     <div className="h-full min-h-0 flex flex-col gap-4">
       <ChatbotTemplatesHeader onCreate={() => setCreating(true)} />
@@ -87,6 +84,8 @@ export default function ChatbotTemplatesPage() {
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
           <ChatbotTemplatesTable
             rows={rows}
+            loading={loading}
+            pageSize={pagination.p_size}
             searching={!!search.trim() || !!tagFilter}
             onEdit={setEditing}
             onDelete={setDeleting}

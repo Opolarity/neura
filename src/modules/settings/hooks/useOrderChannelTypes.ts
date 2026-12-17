@@ -9,7 +9,9 @@ import { toastError } from "@/shared/utils/toastError";
 export const useOrderChannelTypes = () => {
     const { toast } = useToast();
     const [orderChannelTypes, setOrderChannelTypes] = useState<OrderChannelType[]>([]);
-    const [loading, setLoading] = useState(false);
+    // Arranca en true: la primera carga sale al montar; en false se vería un
+    // instante el mensaje de tabla vacía antes del skeleton.
+    const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState<PaginationState>({
         p_page: 1,
         p_size: 20,

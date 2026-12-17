@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { KpiCard } from "@/modules/reports/components/shared/KpiCard";
 import { chartAxis, chartGrid } from "@/modules/reports/components/shared/reportChartUtils";
 import { formatCurrency } from "@/shared/utils/currency";
@@ -111,6 +112,18 @@ const ChannelsPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {loading && channels.length === 0 && (
+                <TableSkeletonRows rows={5}>
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                </TableSkeletonRows>
+              )}
               {channels.map((c) => (
                 <Fila key={c.code} canal={c} />
               ))}

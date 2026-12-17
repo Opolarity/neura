@@ -47,6 +47,7 @@ const MasterPlan = () => {
           <MasterPlanLinesTable
             plan={plan}
             loading={plan.loading}
+            pageSize={plan.pagination.p_size}
             selection={plan.selection}
             onOpen={(line) => navigate(`/suppliers/production-orders/${line.productionOrderId}`)}
           />

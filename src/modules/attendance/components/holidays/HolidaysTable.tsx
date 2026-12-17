@@ -2,15 +2,17 @@ import { SquarePen, Trash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { Holiday } from "../../types/attendance.types";
 import { HOLIDAY_STATUS, holidayStatus, holidayWeekday } from "../../utils/holidays";
-import { EmptyRow, LoadingRow } from "../TableStates";
+import { EmptyRow } from "../TableStates";
 
 interface HolidaysTableProps {
   items: Holiday[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** Hoy en Lima ("YYYY-MM-DD"), para marcar Hoy / Próximo / Pasado. */
   today: string;
   emptyLabel: string;
@@ -18,7 +20,7 @@ interface HolidaysTableProps {
   onDelete: (holiday: Holiday) => void;
 }
 
-export const HolidaysTable = ({ items, loading, today, emptyLabel, onEdit, onDelete }: HolidaysTableProps) => {
+export const HolidaysTable = ({ items, loading, pageSize, today, emptyLabel, onEdit, onDelete }: HolidaysTableProps) => {
   const colSpan = 4;
   return (
     <TableLoadingArea loading={loading} rowCount={items.length} className="h-full">
@@ -33,7 +35,12 @@ export const HolidaysTable = ({ items, loading, today, emptyLabel, onEdit, onDel
         </TableHeader>
         <TableBody>
           {loading && items.length === 0 ? (
-            <LoadingRow colSpan={colSpan} label="Cargando feriados..." />
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell lines={2} />
+              <SkeletonCell />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="actions" count={2} />
+            </TableSkeletonRows>
           ) : items.length === 0 ? (
             <EmptyRow colSpan={colSpan} label={emptyLabel} />
           ) : (

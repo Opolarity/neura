@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { KpiCard } from "@/modules/reports/components/shared/KpiCard";
 import { formatCurrency } from "@/shared/utils/currency";
 import { cn } from "@/shared/utils/utils";
@@ -116,6 +117,16 @@ const CostsPage = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {loading && canales.length === 0 && (
+                <TableSkeletonRows rows={5}>
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                </TableSkeletonRows>
+              )}
               {canales.map((c) => (
                 <TableRow key={c.code}>
                   <TableCell>
@@ -172,7 +183,7 @@ const CostsPage = () => {
           <CardTitle className="text-base font-semibold">Costos compartidos</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
-          {(data?.shared.length ?? 0) === 0 ? (
+          {!loading && (data?.shared.length ?? 0) === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-muted-foreground">
               Sin costos compartidos cargados en el período.
             </p>
@@ -186,6 +197,13 @@ const CostsPage = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
+                {loading && !data?.shared.length && (
+                  <TableSkeletonRows rows={3}>
+                    <SkeletonCell className="w-40" />
+                    <SkeletonCell align="right" className="w-16" />
+                    <SkeletonCell align="right" className="w-16" />
+                  </TableSkeletonRows>
+                )}
                 {data?.shared.map((s) => (
                   <TableRow key={s.class_code}>
                     <TableCell>{s.name}</TableCell>

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Tags, CheckCircle2, Percent, Zap, Coins } from 'lucide-react';
+import { Tags, CheckCircle2, Percent, Zap, Coins } from 'lucide-react';
 import { formatCurrency } from '@/shared/utils/currency';
 import { formatDateDisplay } from '@/shared/utils/date';
 import PaginationBar from '@/shared/components/pagination-bar/PaginationBar';
@@ -10,7 +10,7 @@ import { useClientPagination } from '../../hooks/useClientPagination';
 import { usePriceRulesDashboard, type PriceRuleView } from '../../hooks/usePriceRulesDashboard';
 import type { PriceRuleReportRow } from '../../services/reports.service';
 import type { ReportsFilters } from '../../types/reports.types';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { isQueryReloading } from '../../utils/queryLoading';
 
 const VIEWS: { key: PriceRuleView; label: string }[] = [
@@ -113,11 +113,7 @@ export function PriceRulesDashboard({ filters }: Props) {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {loading && visibleRows.length === 0 ? (
-            <div className="flex justify-center py-12">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : visibleRows.length === 0 && !showOther ? (
+          {!loading && visibleRows.length === 0 && !showOther ? (
             <p className="text-center text-sm text-muted-foreground py-12">
               Sin datos para el período seleccionado
             </p>
@@ -142,6 +138,17 @@ export function PriceRulesDashboard({ filters }: Props) {
                     </tr>
                   </thead>
                   <tbody>
+                    {loading && visibleRows.length === 0 && (
+                      <TableSkeletonRows rows={pagination.p_size}>
+                        <SkeletonCell className="w-40" cellClassName="px-4 py-3" />
+                        <SkeletonCell variant="badge" cellClassName="px-4 py-3 hidden md:table-cell" />
+                        <SkeletonCell cellClassName="px-4 py-3 hidden lg:table-cell" />
+                        <SkeletonCell cellClassName="px-4 py-3" />
+                        <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden sm:table-cell" />
+                        <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                        <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden md:table-cell" />
+                      </TableSkeletonRows>
+                    )}
                     {pageRows.map((row) => (
                       <tr key={row.id} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                         <td className="px-4 py-3">

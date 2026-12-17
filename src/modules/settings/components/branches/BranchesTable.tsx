@@ -1,14 +1,14 @@
-import { Edit, Trash, Loader2 } from 'lucide-react';
+import { Edit, Trash } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { Link } from 'react-router-dom';
 import { BranchView } from '../../types/Branches.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
 // ID, Nombre, Almacén, País, Ciudad, Provincia, Distrito, Acciones. Si el rol
 // no puede editar ni eliminar, la columna de Acciones no se pinta y este número
-// queda uno largo: solo afecta a las filas de "cargando" y "no se encontraron
+// queda uno largo: solo afecta a la fila de "no se encontraron
 // sucursales", y la columna sobrante colapsa a 0px porque ninguna otra fila la
 // ocupa.
 const COL_SPAN = 8;
@@ -21,10 +21,12 @@ const ACTION_CODES = ["branches.edit", "branches.delete"];
 interface BranchesTableProps {
     branches: BranchView[];
     loading: boolean;
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number;
     onDeleteClick: (branch: BranchView) => void;
 }
 
-const BranchesTable = ({ branches, loading, onDeleteClick }: BranchesTableProps) => {
+const BranchesTable = ({ branches, loading, pageSize, onDeleteClick }: BranchesTableProps) => {
     return (
         <TableLoadingArea loading={loading} rowCount={branches.length} className="h-full">
           <Table>
@@ -47,14 +49,18 @@ const BranchesTable = ({ branches, loading, onDeleteClick }: BranchesTableProps)
               <TableBody>
                   {
                       loading && branches.length === 0 ? (
-                          <TableRow>
-                              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                  <div className="flex items-center justify-center gap-2">
-                                      <Loader2 className="w-4 h-4 animate-spin" />
-                                      Cargando sucursales...
-                                  </div>
-                              </TableCell>
-                          </TableRow>
+                          <TableSkeletonRows rows={pageSize}>
+                            <SkeletonCell className="w-10" />
+                            <SkeletonCell className="w-40" />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <SkeletonCell />
+                            <ComponentPermission codeIn={ACTION_CODES}>
+                              <SkeletonCell variant="actions" count={2} />
+                            </ComponentPermission>
+                          </TableSkeletonRows>
                       ) : branches.length === 0 ? (
                           <TableRow>
                               <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground">

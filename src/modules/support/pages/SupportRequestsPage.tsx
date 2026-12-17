@@ -110,6 +110,7 @@ const SupportRequestsPage = () => {
             <SupportRequestsTable
               requests={requests}
               loading={loading}
+              pageSize={pagination.p_size}
               hasActiveFilters={hasActiveFilters}
               onNewRequest={openNewRequest}
               onClearFilters={clearFilters}

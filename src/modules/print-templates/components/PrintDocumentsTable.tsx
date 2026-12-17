@@ -20,7 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { formatPaper } from "../utils/formatPaper";
 import type {
@@ -102,14 +102,12 @@ export const PrintDocumentsTable = ({
       </TableHeader>
       <TableBody>
         {loading && groups.every((group) => !group.documents.length) ? (
-          <TableRow>
-            <TableCell colSpan={COLUMNS} className="text-center py-8">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Cargando...
-              </div>
-            </TableCell>
-          </TableRow>
+          <TableSkeletonRows rows={10}>
+            <SkeletonCell />
+            <SkeletonCell />
+            <SkeletonCell />
+            <SkeletonCell />
+          </TableSkeletonRows>
         ) : groups.length === 0 ? (
           <TableRow>
             <TableCell

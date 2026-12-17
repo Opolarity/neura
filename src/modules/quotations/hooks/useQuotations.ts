@@ -21,7 +21,9 @@ const DEFAULT_FILTERS: QuotationsFilters = {
 
 export const useQuotations = () => {
   const [quotations, setQuotations] = useState<QuotationListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filters, setFilters] = useState<QuotationsFilters>(DEFAULT_FILTERS);

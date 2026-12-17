@@ -6,6 +6,7 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import { Loader2 } from "lucide-react";
@@ -18,6 +19,8 @@ import type { VariationMinStock } from "../types/MinimumStock.types";
 interface MassiveEditVariationsTableProps {
   variations: VariationMinStock[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   search: string;
   /** Mínimo que rige cuando la variación no tiene valor propio. */
   defaultMinStock: number | null;
@@ -36,6 +39,7 @@ const SELECTION_CODES = ["products.edit"];
 const MassiveEditVariationsTable = ({
   variations,
   loading,
+  pageSize,
   search,
   defaultMinStock,
   selectedVariations,
@@ -76,14 +80,16 @@ const MassiveEditVariationsTable = ({
         </TableHeader>
         <TableBody>
           {loading && variations.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando variaciones...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <ComponentPermission codeIn={SELECTION_CODES}>
+                <SkeletonCell variant="checkbox" />
+              </ComponentPermission>
+              <SkeletonCell />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell className="w-16" />
+              <SkeletonCell className="w-16" />
+            </TableSkeletonRows>
           ) : variations.length === 0 ? (
             <TableRow>
               <TableCell

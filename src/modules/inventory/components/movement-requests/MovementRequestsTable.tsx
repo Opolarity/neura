@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Loader2, Edit } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,8 @@ import { ComponentPermission } from "@/shared/components/component-permission";
 interface Props {
   requests: MovementRequestListItem[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
 }
 
 const getSituationBadgeColor = (name?: string) => {
@@ -29,7 +32,7 @@ const getSituationBadgeColor = (name?: string) => {
 
 // ID, Almacén Origen, Almacén Destino, Situación, Fecha, Acciones. Si el rol
 // no puede editar, la columna de Acciones no se pinta y este número queda uno
-// largo: solo afecta a las filas de "cargando" y "no se encontraron", y la
+// largo: solo afecta a la fila de "no se encontraron", y la
 // columna sobrante colapsa a 0px porque ninguna otra fila la ocupa.
 const COL_SPAN = 6;
 
@@ -38,7 +41,7 @@ const COL_SPAN = 6;
 // revés.
 const ACTION_CODES = ["inventory_movement_requests.edit"];
 
-export default function MovementRequestsTable({ requests, loading }: Props) {
+export default function MovementRequestsTable({ requests, loading, pageSize }: Props) {
   const navigate = useNavigate();
 
   return (
@@ -65,14 +68,16 @@ export default function MovementRequestsTable({ requests, loading }: Props) {
       </TableHeader>
       <TableBody>
           {loading && requests.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando solicitudes...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell />
+              <SkeletonCell />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={1} align="right" />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : requests.length === 0 ? (
             <TableRow>
               <TableCell

@@ -59,6 +59,7 @@ const ProductionOrdersList = () => {
             <ProductionOrdersTable
               orders={orders}
               loading={loading}
+              pageSize={pagination.p_size}
               onEdit={openEdit}
             />
           </div>

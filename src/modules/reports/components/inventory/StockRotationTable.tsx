@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { cn } from '@/shared/utils/utils';
 import { ReportCard } from '../shared/ReportScaffold';
 import type { StockRotationItem } from '../../types/reports.types';
@@ -109,7 +109,10 @@ export function StockRotationTable({ data, loading }: Props) {
               loading={loading}
               rowCount={sorted.length}
               colSpan={COLUMNS.length}
-              loadingMessage="Cargando..."
+              skeletonRows={10}
+              skeleton={COLUMNS.map((col) => (
+                <SkeletonCell key={col.key} align={col.align} />
+              ))}
               empty="Sin datos en el periodo"
             />
             {sorted.map((item) => (

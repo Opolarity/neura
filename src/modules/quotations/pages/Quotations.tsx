@@ -14,6 +14,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
@@ -135,14 +136,17 @@ const Quotations = () => {
             </TableHeader>
             <TableBody>
               {loading && quotations.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={COLUMNAS} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando cotizaciones...
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows rows={pagination.p_size}>
+                  <SkeletonCell />
+                  <SkeletonCell />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell align="right" className="w-10" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell variant="actions" count={2} align="center" />
+                </TableSkeletonRows>
               ) : quotations.length === 0 ? (
                 <TableRow>
                   <TableCell

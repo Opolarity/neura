@@ -8,12 +8,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { DeselectConfirmDialog, SelectionCheckbox } from "@/shared/components/selection-guard";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
-import { Loader2, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useReclamaciones } from "../hooks/useReclamaciones";
 import { formatDateDisplay, formatDateTime } from "@/shared/utils/date";
 import { ComponentPermission } from "@/shared/components/component-permission";
@@ -28,8 +28,7 @@ import { COMPLAINTS_EXPORT_CODES } from "../utils/complaintsExport";
 
 // Casilla, # Reclamo, Orden, Correo, Fecha de registro, Fecha de incidente,
 // Monto, Tipo, Estado, Acción. Si el rol no puede exportar o ver el detalle, la
-// casilla o la Acción no se pintan y este número queda largo: solo afecta a las filas de "cargando" y
-// "no se encontraron reclamaciones", y la columna sobrante colapsa a 0px porque
+// casilla o la Acción no se pintan y este número queda largo: solo afecta a la fila de "no se encontraron reclamaciones", y la columna sobrante colapsa a 0px porque
 // ninguna otra fila la ocupa.
 const COL_SPAN = 10;
 
@@ -105,14 +104,22 @@ export default function ReclamacionesPage() {
               </TableHeader>
               <TableBody>
                 {loading && reclamaciones.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Cargando reclamaciones...
-                      </div>
-                    </TableCell>
-                  </TableRow>
+                  <TableSkeletonRows rows={pagination.p_size}>
+                    <ComponentPermission codeIn={COMPLAINTS_EXPORT_CODES}>
+                      <SkeletonCell variant="checkbox" />
+                    </ComponentPermission>
+                    <SkeletonCell className="w-10" />
+                    <SkeletonCell className="w-10" />
+                    <SkeletonCell className="w-40" />
+                    <SkeletonCell />
+                    <SkeletonCell />
+                    <SkeletonCell className="w-16" />
+                    <SkeletonCell variant="badge" />
+                    <SkeletonCell variant="badge" />
+                    <ComponentPermission codeIn={ACTION_CODES}>
+                      <SkeletonCell variant="actions" count={1} />
+                    </ComponentPermission>
+                  </TableSkeletonRows>
                 ) : reclamaciones.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">

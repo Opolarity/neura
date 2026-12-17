@@ -83,6 +83,7 @@ const FranchiseReconciliation = () => {
           <FranchiseReconciliationTable
             rows={rows}
             loading={loading}
+            pageSize={pagination.p_size}
             hasFranchisee={!!tenantReference}
           />
         </CardContent>

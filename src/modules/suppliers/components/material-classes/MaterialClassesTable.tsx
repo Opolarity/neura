@@ -2,7 +2,6 @@ import { Fragment } from "react";
 import {
   ChevronDown,
   ChevronRight,
-  Loader2,
   SquarePen,
   Trash,
 } from "lucide-react";
@@ -16,7 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { MaterialClassNode } from "../../utils/materialClassTree";
 
 interface MaterialClassesTableProps {
@@ -27,6 +26,8 @@ interface MaterialClassesTableProps {
   expanded: Set<number>;
   onToggle: (id: number) => void;
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onEdit: (materialClass: MaterialClassNode) => void;
   onDelete: (materialClass: MaterialClassNode) => void;
 }
@@ -53,6 +54,7 @@ export const MaterialClassesTable = ({
   expanded,
   onToggle,
   loading,
+  pageSize,
   onEdit,
   onDelete,
 }: MaterialClassesTableProps) => (
@@ -68,14 +70,12 @@ export const MaterialClassesTable = ({
       </TableHeader>
       <TableBody>
         {loading && roots.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={4} className="py-8 text-center">
-              <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Cargando clases...
-              </div>
-            </TableCell>
-          </TableRow>
+          <TableSkeletonRows rows={pageSize}>
+            <SkeletonCell />
+            <SkeletonCell />
+            <SkeletonCell />
+            <SkeletonCell variant="actions" count={2} />
+          </TableSkeletonRows>
         ) : roots.length === 0 ? (
           <TableRow>
             <TableCell

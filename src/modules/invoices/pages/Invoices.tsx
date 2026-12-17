@@ -63,6 +63,7 @@ const Invoices = () => {
           <InvoicesTable
             invoices={invoices}
             loading={loading}
+            pageSize={pagination.p_size}
             invoiceTypes={invoiceTypes}
             selected={selected}
             onToggleSelection={toggleSelection}

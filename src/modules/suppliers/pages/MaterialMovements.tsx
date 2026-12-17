@@ -73,6 +73,7 @@ const MaterialMovements = () => {
           <MaterialMovementsTable
             movements={movements}
             loading={loading}
+            pageSize={pagination.p_size}
             onViewDetail={onViewDetail}
           />
         </CardContent>

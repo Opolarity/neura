@@ -1,4 +1,4 @@
-import { Eye, Loader2, Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import { Badge, BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,12 +9,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { ProductRecipe, RecipeState } from "../../types/productRecipes.types";
 
 interface ProductRecipesTableProps {
   products: ProductRecipe[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** Abre una receta: la del producto, o una de las que están por unificar. */
   onOpenRecipe: (recipeId: number) => void;
   onCreateRecipe: (product: ProductRecipe) => void;
@@ -31,6 +33,7 @@ const COLUMNS = 6;
 export const ProductRecipesTable = ({
   products,
   loading,
+  pageSize,
   onOpenRecipe,
   onCreateRecipe,
 }: ProductRecipesTableProps) => {
@@ -49,14 +52,14 @@ export const ProductRecipesTable = ({
         </TableHeader>
         <TableBody>
           {loading && products.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COLUMNS} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando productos...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell variant="actions" />
+            </TableSkeletonRows>
           ) : products.length === 0 ? (
             <TableRow>
               <TableCell colSpan={COLUMNS} className="text-center text-muted-foreground p-10">

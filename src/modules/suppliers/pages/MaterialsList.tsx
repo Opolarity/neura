@@ -89,6 +89,7 @@ const MaterialsList = () => {
           <MaterialsTable
             materials={materials}
             loading={loading}
+            pageSize={pagination.p_size}
             onEdit={openEdit}
             onDelete={setDeleteTarget}
           />

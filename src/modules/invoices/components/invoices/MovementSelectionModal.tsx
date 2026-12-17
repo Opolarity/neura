@@ -17,7 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Loader2, Search, AlertCircle, ShoppingCart } from "lucide-react";
 import { getListMovementsApi, getMovementInvoices, getMovementOrderLink } from "@/modules/invoices/services/Invoices.services";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
@@ -197,7 +197,17 @@ const MovementSelectionModal = ({ isOpen, onClose, onSelect, currentInvoiceId }:
                       loading={loading}
                       rowCount={items.length}
                       colSpan={6}
-                      loadingMessage="Buscando..."
+                      skeletonRows={pagination.p_size}
+                      skeleton={
+                        <>
+                          <SkeletonCell className="w-10" />
+                          <SkeletonCell />
+                          <SkeletonCell className="w-40" />
+                          <SkeletonCell lines={2} />
+                          <SkeletonCell align="right" className="w-16" />
+                          <SkeletonCell variant="actions" count={1} align="right" />
+                        </>
+                      }
                       empty="No se encontraron resultados"
                     />
                     {items.map((item) => (

@@ -35,7 +35,9 @@ import {
  */
 export const useMaterialClasses = () => {
   const [classes, setClasses] = useState<MaterialClass[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   /** Qué familias están abiertas. Todas cerradas al entrar. */

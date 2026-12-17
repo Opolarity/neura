@@ -1,4 +1,4 @@
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { useState } from "react";
 import { usePOSSessions } from "../hooks/usePOSSessions";
 import POSSessionsFilterModal from "../components/POSSessionsFilterModal";
@@ -27,7 +27,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
-import { Loader2, Search, Eye, ListFilter } from "lucide-react";
+import { Search, Eye, ListFilter } from "lucide-react";
 import { formatDateTime } from "@/shared/utils/date";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { useNavigate } from "react-router-dom";
@@ -133,14 +133,17 @@ const POSSessions = () => {
               </TableHeader>
               <TableBody>
                 {loading && sessions.length === 0 ?
-                <TableRow>
-                    <TableCell colSpan={9} className="text-center py-8">
-                      <div className="flex items-center justify-center gap-2">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Cargando sesiones...
-                      </div>
-                    </TableCell>
-                  </TableRow> :
+                <TableSkeletonRows rows={pagination.p_size}>
+                  <SkeletonCell />
+                  <SkeletonCell />
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell />
+                  <SkeletonCell variant="actions" count={1} align="center" />
+                </TableSkeletonRows> :
                 sessions.length === 0 ?
                 <TableRow>
                     <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">

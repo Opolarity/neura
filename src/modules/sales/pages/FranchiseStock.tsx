@@ -89,6 +89,7 @@ const FranchiseStock = () => {
             rows={rows}
             warehouses={warehouses}
             loading={loading}
+            pageSize={pagination.p_size}
             hasFranchisee={!!tenantReference}
           />
         </CardContent>

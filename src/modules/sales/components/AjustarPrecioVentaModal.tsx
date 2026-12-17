@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/shared/hooks/use-toast";
 import { formatDateTime } from "@/shared/utils/date";
@@ -148,14 +149,15 @@ export const AjustarPrecioVentaModal = ({
             </TableHeader>
             <TableBody>
               {sales.isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={7} className="py-8 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Cargando ventas...
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows rows={5}>
+                  <SkeletonCell />
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-10" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell variant="actions" count={1} />
+                </TableSkeletonRows>
               ) : sales.isError ? (
                 <TableRow>
                   <TableCell

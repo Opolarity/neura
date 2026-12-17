@@ -6,7 +6,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
 import { formatDateDisplay } from "@/shared/utils/date";
 
@@ -56,7 +56,15 @@ export const OrderSelectionTable = ({
                             loading={loading}
                             rowCount={items.length}
                             colSpan={4}
-                            loadingMessage="Cargando..."
+                            skeletonRows={pagination.p_size}
+                            skeleton={
+                              <>
+                                <SkeletonCell />
+                                <SkeletonCell lines={2} />
+                                <SkeletonCell align="right" className="w-16" />
+                                <SkeletonCell />
+                              </>
+                            }
                             empty="No se encontraron resultados"
                         />
                         {items.map((item) => {

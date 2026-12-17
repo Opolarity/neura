@@ -6,16 +6,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { Edit, Trash } from "lucide-react";
 import { BusinessAccount } from "../../types/BusinessAccount.types";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
 // ID, Nombre, Banco, N° Cuenta, Sucursal, Monto Total, Estado, Acciones. Si el rol no
 // puede editar ni eliminar, la columna de Acciones no se pinta y este número
-// queda uno largo: solo afecta a las filas de "cargando" y "no se encontraron
+// queda uno largo: solo afecta a la fila de "no se encontraron
 // cuentas de negocio", y la columna sobrante colapsa a 0px porque ninguna otra
 // fila la ocupa.
 const COL_SPAN = 8;
@@ -27,6 +27,8 @@ const ACTION_CODES = ["business_accounts.edit", "business_accounts.delete"];
 
 interface BusinessAccountTableProps {
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   businessAccounts: BusinessAccount[];
   onEditItem: (item: BusinessAccount) => void;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +37,7 @@ interface BusinessAccountTableProps {
 
 const BusinessAccountTable = ({
   loading,
+  pageSize,
   businessAccounts,
   onEditItem,
   onOpenChange,
@@ -61,14 +64,18 @@ const BusinessAccountTable = ({
         </TableHeader>
         <TableBody>
           {loading && businessAccounts.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando cuentas de negocio...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell className="w-10" />
+              <SkeletonCell />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell variant="badge" align="center" />
+              <ComponentPermission codeIn={ACTION_CODES}>
+                <SkeletonCell variant="actions" count={2} align="center" />
+              </ComponentPermission>
+            </TableSkeletonRows>
           ) : businessAccounts.length === 0 ? (
             <TableRow>
               <TableCell

@@ -65,6 +65,7 @@ export const SupplierPayablesTab = () => {
           <SupplierPayablesTable
             rows={rows}
             loading={loading}
+            pageSize={pagination.p_size}
             onPay={(row) => void onPaySupplier(row)}
             onView={(row) => void openDetail(row)}
           />

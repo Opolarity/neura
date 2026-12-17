@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   Table,
@@ -8,13 +7,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { CustomerPointsMovement } from "../hooks/useCustomerPointsMovements";
 import { formatDateTime } from "@/shared/utils/date";
 
 interface CustomerPointsMovementsTableProps {
   data: CustomerPointsMovement[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
 }
 
 const formatDate = (iso: string) => iso ? formatDateTime(iso) : "—";
@@ -22,6 +23,7 @@ const formatDate = (iso: string) => iso ? formatDateTime(iso) : "—";
 export const CustomerPointsMovementsTable = ({
   data,
   loading,
+  pageSize,
 }: CustomerPointsMovementsTableProps) => {
   return (
     <TableLoadingArea loading={loading} rowCount={data.length} className="h-full">
@@ -37,14 +39,13 @@ export const CustomerPointsMovementsTable = ({
         </TableHeader>
         <TableBody>
           {loading && data.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={5} className="text-center py-10">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando movimientos...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell className="w-10" />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell variant="badge" align="center" />
+              <SkeletonCell />
+              <SkeletonCell className="w-40" />
+            </TableSkeletonRows>
           ) : data.length === 0 ? (
             <TableRow>
               <TableCell colSpan={5} className="text-center text-muted-foreground py-10">

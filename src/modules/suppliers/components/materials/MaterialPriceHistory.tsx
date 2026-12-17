@@ -10,14 +10,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatDateDisplay } from "@/shared/utils/date";
-import { Loader2 } from "lucide-react";
 import { MaterialPriceHistoryRow } from "../../types/materials.types";
 
 interface MaterialPriceHistoryProps {
   rows: MaterialPriceHistoryRow[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
 }
 
 const money = (value: number | null) =>
@@ -34,6 +35,7 @@ const money = (value: number | null) =>
 export const MaterialPriceHistory = ({
   rows,
   loading,
+  pageSize,
 }: MaterialPriceHistoryProps) => {
   const navigate = useNavigate();
 
@@ -55,14 +57,16 @@ export const MaterialPriceHistory = ({
         </TableHeader>
         <TableBody>
           {loading && rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={8} className="py-8 text-center">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Cargando historial...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell lines={2} />
+              <SkeletonCell className="w-40" />
+              <SkeletonCell />
+              <SkeletonCell align="right" className="w-10" />
+              <SkeletonCell align="right" className="w-16" />
+              <SkeletonCell variant="badge" align="right" />
+              <SkeletonCell />
+              <SkeletonCell variant="actions" count={1} />
+            </TableSkeletonRows>
           ) : rows.length === 0 ? (
             <TableRow>
               <TableCell

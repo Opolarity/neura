@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -269,7 +269,18 @@ export const PagosConfirmarModal = ({
                     loading={loading}
                     rowCount={payments.length}
                     colSpan={7}
-                    loadingMessage="Cargando pagos..."
+                    skeletonRows={size}
+                    skeleton={
+                      <>
+                        <SkeletonCell />
+                        <SkeletonCell className="w-40" />
+                        <SkeletonCell />
+                        <SkeletonCell lines={2} align="right" className="w-16" />
+                        <SkeletonCell variant="badge" />
+                        <SkeletonCell variant="badge" />
+                        <SkeletonCell variant="actions" count={2} align="center" />
+                      </>
+                    }
                     empty={hasActiveFilters ? FILTERED_EMPTY_MESSAGE : EMPTY_MESSAGE[filter]}
                   />
                   {payments.map((payment) => (

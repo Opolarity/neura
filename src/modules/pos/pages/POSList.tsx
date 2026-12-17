@@ -45,6 +45,7 @@ const POSList = () => {
           <POSListTable
             sessions={sessions}
             loading={loading}
+            pageSize={pagination.p_size}
             search={search}
           />
         </CardContent>

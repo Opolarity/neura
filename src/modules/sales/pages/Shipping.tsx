@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
-import { Loader2, Plus, Edit, Trash, Wallet } from 'lucide-react';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
+import { Plus, Edit, Trash, Wallet } from 'lucide-react';
 import { CourierPaymentsDialog } from '../components/shipping/couriers/CourierPaymentsDialog';
 import type { CourierCode } from '../types/Couriers.types';
 import { useShipping } from '../hooks/useShipping';
@@ -19,7 +19,7 @@ import { ComponentPermission } from '@/shared/components/component-permission';
 
 // Nombre, Precio, Zonas, Acciones. Si el rol no puede editar ni eliminar, la
 // columna de Acciones no se pinta y este número queda uno largo: solo afecta a
-// las filas de "cargando" y "no hay métodos", y la columna sobrante colapsa a
+// la fila de "no hay métodos", y la columna sobrante colapsa a
 // 0px porque ninguna otra fila la ocupa.
 //
 // Antes ponía 9, heredado de la tabla de Productos al copiar la pantalla. El
@@ -127,14 +127,15 @@ const Shipping = () => {
             </TableHeader>
             <TableBody>
               {loading && shippings.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                    <div className="flex items-center justify-center gap-2">
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Cargando métodos de envío...
-                    </div>
-                  </TableCell>
-                </TableRow>
+                <TableSkeletonRows rows={pagination.p_size}>
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell className="w-16" />
+                  <SkeletonCell />
+                  <SkeletonCell variant="badge" />
+                  <ComponentPermission codeIn={ACTION_CODES}>
+                    <SkeletonCell variant="actions" />
+                  </ComponentPermission>
+                </TableSkeletonRows>
               ) : shippings.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={COL_SPAN} className="text-center py-8 text-gray-500">

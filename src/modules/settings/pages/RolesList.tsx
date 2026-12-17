@@ -48,6 +48,7 @@ const RolesList = () => {
           <RolesTable
             roles={roles}
             loading={loading}
+            pageSize={pagination.p_size}
             onDeleteClick={handleDeleteRole}
             handleEditRole={handleEditRole}
           />

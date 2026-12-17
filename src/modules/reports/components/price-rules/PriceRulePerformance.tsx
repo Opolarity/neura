@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CalendarClock, Gift, Loader2, PackageSearch, Target } from 'lucide-react';
+import { CalendarClock, Gift, PackageSearch, Target } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { MultiSelect } from '@/shared/components/MultiSelect';
 import PaginationBar from '@/shared/components/pagination-bar/PaginationBar';
@@ -17,7 +17,7 @@ import {
   noCoverageNotice,
   partialCoverageNotice,
 } from '../../utils/priceRulePerformanceCoverage';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { isQueryReloading } from '../../utils/queryLoading';
 
 interface Props {
@@ -148,16 +148,12 @@ export function PriceRulePerformance({ filters }: Props) {
 
           {/* Una fila por regla */}
           <div className="rounded-md border">
-            {loading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-              </div>
-            ) : rules.length === 0 ? (
+            {!loading && rules.length === 0 ? (
               <p className="text-center text-sm text-muted-foreground py-10">
                 Sin datos para el período seleccionado
               </p>
             ) : (
-              <TableLoadingArea loading={reloading} rowCount={rules.length}>
+              <TableLoadingArea loading={loading || reloading} rowCount={rules.length}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
@@ -178,6 +174,18 @@ export function PriceRulePerformance({ filters }: Props) {
                       </tr>
                     </thead>
                     <tbody>
+                      {loading && (
+                        <TableSkeletonRows rows={3}>
+                          <SkeletonCell className="w-40" cellClassName="px-4 py-3" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden md:table-cell" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden sm:table-cell" />
+                          <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden lg:table-cell" />
+                        </TableSkeletonRows>
+                      )}
                       {rules.map((r) => (
                         <tr key={r.id ?? `deleted-${r.name}`} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
                           <td className="px-4 py-3">
@@ -229,14 +237,10 @@ export function PriceRulePerformance({ filters }: Props) {
               Productos vendidos con {hasSelection && singleRule ? `"${rules[0].name}"` : 'las reglas'}
             </h3>
             <div className="rounded-md border">
-              {loading ? (
-                <div className="flex justify-center py-10">
-                  <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-                </div>
-              ) : products.length === 0 ? (
+              {!loading && products.length === 0 ? (
                 <p className="text-center text-sm text-muted-foreground py-10">Sin productos para mostrar</p>
               ) : (
-                <TableLoadingArea loading={reloading} rowCount={products.length}>
+                <TableLoadingArea loading={loading || reloading} rowCount={products.length}>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead className="bg-muted/40">
@@ -258,6 +262,17 @@ export function PriceRulePerformance({ filters }: Props) {
                         </tr>
                       </thead>
                       <tbody>
+                        {loading && (
+                          <TableSkeletonRows rows={productPages.pagination.p_size}>
+                            <SkeletonCell lines={2} className="w-40" cellClassName="px-4 py-3" />
+                            {!singleRule && <SkeletonCell cellClassName="px-4 py-3 hidden md:table-cell" />}
+                            <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden sm:table-cell" />
+                            <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                            <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3 hidden md:table-cell" />
+                            <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                            <SkeletonCell align="right" className="w-16" cellClassName="px-4 py-3" />
+                          </TableSkeletonRows>
+                        )}
                         {productPages.pageRows.map((p) => (
                           <tr
                             key={`${p.rule_id ?? p.rule_name}-${p.variation_id ?? 'x'}-${p.is_gift ? 'g' : 's'}`}

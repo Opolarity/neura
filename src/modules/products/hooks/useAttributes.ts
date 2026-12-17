@@ -27,7 +27,9 @@ import { toastError } from "@/shared/utils/toastError";
 export const useAttributes = () => {
   const [attributes, setAttributes] = useState<AttributeGroup[]>([]);
   const [expandedGroups, setExpandedGroups] = useState<Set<number>>(new Set());
-  const [loading, setLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState<AttributePaginationState>({

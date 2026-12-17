@@ -7,7 +7,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from '@/shared/components/table-loading';
 import { ReportCard, ReportSelect } from '../shared/ReportScaffold';
 import { chartBadgeStyle, loyaltyBadgeColors, reportChartColors } from '../shared/reportChartUtils';
 import type { TopCustomer } from '../../types/reports.types';
@@ -54,7 +54,17 @@ export function TopCustomersTable({ data, loading, limit, onLimitChange }: Props
               loading={loading}
               rowCount={data.length}
               colSpan={6}
-              loadingMessage="Cargando..."
+              skeletonRows={limit}
+              skeleton={
+                <>
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell className="w-40" />
+                  <SkeletonCell />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell variant="badge" />
+                </>
+              }
               empty="Sin ventas en el periodo"
             />
             {data.map((c, i) => (

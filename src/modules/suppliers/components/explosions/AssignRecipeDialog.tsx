@@ -13,7 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { EntityCombobox } from "../EntityCombobox";
 import { useAssignRecipe } from "../../hooks/useAssignRecipe";
 import { AssignRecipeResult } from "../../types/explosions.types";
@@ -133,11 +133,12 @@ export const AssignRecipeDialog = ({ open, onOpenChange, onAssigned }: AssignRec
                 </TableHeader>
                 <TableBody>
                   {loadingProducts && products.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                        Cargando productos...
-                      </TableCell>
-                    </TableRow>
+                    <TableSkeletonRows rows={5}>
+                      <SkeletonCell variant="checkbox" />
+                      <SkeletonCell className="w-40" />
+                      <SkeletonCell />
+                      <SkeletonCell align="right" className="w-16" />
+                    </TableSkeletonRows>
                   ) : products.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">

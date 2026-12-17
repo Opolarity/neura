@@ -1,4 +1,4 @@
-import { Eye, Loader2 } from "lucide-react";
+import { Eye } from "lucide-react";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import { formatCurrency } from "@/shared/utils/currency";
 import { formatDateDisplay } from "@/shared/utils/date";
 import type {
@@ -32,6 +32,8 @@ const PENDING_STATUS_VARIANT: Record<PendingReceptionStatus, BadgeProps["variant
 interface FranchisePendingTableProps {
   rows: PendingReceptionRow[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onlyPending: boolean;
   getStoreName: (accountId: number, fallback: string) => string;
   onOpenOrder: (row: PendingReceptionRow) => void;
@@ -42,21 +44,15 @@ const COL_SPAN = 9;
 const FranchisePendingTable = ({
   rows,
   loading,
+  pageSize,
   onlyPending,
   getStoreName,
   onOpenOrder,
 }: FranchisePendingTableProps) => {
-  const renderMessage = (message: string, withSpinner = false) => (
+  const renderMessage = (message: string) => (
     <TableRow>
       <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">
-        {withSpinner ? (
-          <div className="flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            {message}
-          </div>
-        ) : (
-          message
-        )}
+        {message}
       </TableCell>
     </TableRow>
   );
@@ -79,7 +75,19 @@ const FranchisePendingTable = ({
         </TableHeader>
         <TableBody>
           {loading && rows.length === 0
-            ? renderMessage("Cargando pedidos...", true)
+            ? (
+                <TableSkeletonRows rows={pageSize}>
+                  <SkeletonCell lines={2} className="w-40" />
+                  <SkeletonCell className="w-16" />
+                  <SkeletonCell />
+                  <SkeletonCell align="center" className="w-10" />
+                  <SkeletonCell align="center" className="w-10" />
+                  <SkeletonCell align="center" className="w-10" />
+                  <SkeletonCell align="right" className="w-16" />
+                  <SkeletonCell variant="badge" />
+                  <SkeletonCell variant="actions" count={1} />
+                </TableSkeletonRows>
+              )
             : rows.length === 0
               ? renderMessage(
                   onlyPending

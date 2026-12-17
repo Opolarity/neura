@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -779,7 +779,18 @@ export default function InvoicingStep({
                   loading={loading}
                   rowCount={invoices.length}
                   colSpan={7}
-                  loadingMessage="Cargando comprobantes..."
+                  skeletonRows={5}
+                  skeleton={
+                    <>
+                      <SkeletonCell className="w-10" />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell />
+                      <SkeletonCell className="w-16" />
+                      <SkeletonCell />
+                      <SkeletonCell variant="actions" count={4} />
+                    </>
+                  }
                   empty="No hay comprobantes vinculados a esta orden."
                 />
                 {invoices.map((inv, index) => {

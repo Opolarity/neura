@@ -7,10 +7,10 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Loader2, SquarePen } from 'lucide-react';
+import { SquarePen } from 'lucide-react';
 import { ReturnItem } from '../../types/Returns.types';
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card';
 import ReturnsFilterBar from './ReturnsFilterBar';
@@ -32,8 +32,7 @@ interface ReturnsTableProps {
 
 // ID, Pedido, Cliente, Tipo, Estado, Reembolso, Total de orden, Fecha,
 // Usuario, Acciones. Si el rol no puede editar, la columna de Acciones no se
-// pinta y este número queda uno largo: solo afecta a las filas de "cargando" y
-// "no se encontraron devoluciones", y la columna sobrante colapsa a 0px porque
+// pinta y este número queda uno largo: solo afecta a la fila de "no se encontraron devoluciones", y la columna sobrante colapsa a 0px porque
 // ninguna otra fila la ocupa.
 const COL_SPAN = 10;
 
@@ -85,14 +84,20 @@ export const ReturnsTable = ({ returns, loading, formatDate, formatCurrency, sea
                       </TableHeader>
                       <TableBody>
                           {loading && returns.length === 0 ? (
-                              <TableRow>
-                                  <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                                      <div className="flex items-center justify-center gap-2">
-                                          <Loader2 className="w-4 h-4 animate-spin" />
-                                          Cargando cambios y devoluciones...
-                                      </div>
-                                  </TableCell>
-                              </TableRow>
+                              <TableSkeletonRows rows={pagination.p_size}>
+                                <SkeletonCell lines={2} className="w-10" />
+                                <SkeletonCell />
+                                <SkeletonCell className="w-40" />
+                                <SkeletonCell variant="badge" />
+                                <SkeletonCell variant="badge" />
+                                <SkeletonCell />
+                                <SkeletonCell className="w-16" />
+                                <SkeletonCell />
+                                <SkeletonCell />
+                                <ComponentPermission codeIn={ACTION_CODES}>
+                                  <SkeletonCell variant="actions" count={1} align="right" />
+                                </ComponentPermission>
+                              </TableSkeletonRows>
                           ) : returns.length === 0 ? (
                               <TableRow>
                                   <TableCell colSpan={COL_SPAN} className="text-center text-muted-foreground py-8">

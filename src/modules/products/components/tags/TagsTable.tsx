@@ -7,8 +7,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Edit, Loader2, Trash } from "lucide-react";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
+import { Edit, Trash } from "lucide-react";
 import { ComponentPermission } from "@/shared/components/component-permission";
 import type { Tag, EditTagPayload } from "@/modules/products/types/Tags.types";
 
@@ -19,23 +19,26 @@ const ACTION_CODES = ["product_tags.edit", "product_tags.delete"];
 interface TagsTableProps {
   tags: Tag[];
   isLoading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   error: boolean;
   onEdit: (payload: EditTagPayload) => void;
   onDelete: (tag: Tag) => void;
 }
 
-export default function TagsTable({ tags, isLoading, error, onEdit, onDelete }: TagsTableProps) {
+export default function TagsTable({ tags, isLoading, pageSize, error, onEdit, onDelete }: TagsTableProps) {
   const renderBody = () => {
     if (isLoading && tags.length === 0) {
       return (
-        <TableRow>
-          <TableCell colSpan={5} className="text-center py-8">
-            <div className="flex justify-center items-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Cargando etiquetas...
-            </div>
-          </TableCell>
-        </TableRow>
+        <TableSkeletonRows rows={pageSize}>
+          <SkeletonCell className="w-10" />
+          <SkeletonCell className="w-40" />
+          <SkeletonCell />
+          <SkeletonCell className="w-40" />
+          <ComponentPermission codeIn={ACTION_CODES}>
+            <SkeletonCell variant="actions" count={2} />
+          </ComponentPermission>
+        </TableSkeletonRows>
       );
     }
 

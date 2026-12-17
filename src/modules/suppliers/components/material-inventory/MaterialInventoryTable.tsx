@@ -8,8 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea } from "@/shared/components/table-loading";
-import { Loader2 } from "lucide-react";
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
 import {
   MaterialInventoryRow,
   MaterialInventoryWarehouse,
@@ -19,6 +18,8 @@ interface MaterialInventoryTableProps {
   rows: MaterialInventoryRow[];
   columns: MaterialInventoryWarehouse[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   /** Con las casillas abiertas se teclea; cerradas, solo se lee. */
   isEditing: boolean;
   getStockValue: (
@@ -47,6 +48,7 @@ const MaterialInventoryTable = ({
   rows,
   columns,
   loading,
+  pageSize,
   isEditing,
   getStockValue,
   handleStockChange,
@@ -79,14 +81,15 @@ const MaterialInventoryTable = ({
         </TableHeader>
         <TableBody>
           {loading && rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={colSpan} className="text-center py-8">
-                <div className="flex items-center justify-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Cargando inventario...
-                </div>
-              </TableCell>
-            </TableRow>
+            <TableSkeletonRows rows={pageSize}>
+              <SkeletonCell lines={2} className="w-40" />
+              <SkeletonCell variant="badge" />
+              <SkeletonCell />
+              {columns.map((warehouse) => (
+                <SkeletonCell key={warehouse.id} align="center" className="h-10" />
+              ))}
+              <SkeletonCell align="right" className="w-16" />
+            </TableSkeletonRows>
           ) : rows.length === 0 ? (
             <TableRow>
               <TableCell

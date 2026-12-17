@@ -80,6 +80,7 @@ const AccountsList = () => {
                     <AccountsTable
                         accounts={accounts}
                         loading={loading}
+                        pageSize={pagination.p_size}
                         onAccountAccess={canAccountAccess ? setAccessAccount : undefined}
                     />
                 </CardContent>

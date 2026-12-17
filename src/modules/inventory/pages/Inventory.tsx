@@ -68,6 +68,7 @@ const Inventory = () => {
             inventory={inventory}
             warehouses={warehouses}
             loading={loading}
+            pageSize={pagination.p_size}
             isEditing={isEditing}
             getStockValue={getStockValue}
             handleStockChange={handleStockChange}

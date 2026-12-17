@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import type { TrainingBooking, TrainingScope } from "../types/Training.types";
 import { formatTrainingDateTime } from "../utils/formatTraining";
 import { TrainingStatusBadge } from "./TrainingStatusBadge";
@@ -16,6 +16,8 @@ import { TrainingStatusBadge } from "./TrainingStatusBadge";
 interface TrainingsTableProps {
   bookings: TrainingBooking[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   scope: TrainingScope;
   onSchedule: () => void;
   onViewDetail: (booking: TrainingBooking) => void;
@@ -30,6 +32,7 @@ const EMPTY_COPY: Record<TrainingScope, string> = {
 export const TrainingsTable = ({
   bookings,
   loading,
+  pageSize,
   scope,
   onSchedule,
   onViewDetail,
@@ -51,7 +54,16 @@ export const TrainingsTable = ({
             loading={loading}
             rowCount={bookings.length}
             colSpan={5}
-            loadingMessage="Cargando capacitaciones..."
+            skeletonRows={pageSize}
+            skeleton={
+              <>
+                <SkeletonCell />
+                <SkeletonCell lines={2} />
+                <SkeletonCell />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell variant="actions" count={1} />
+              </>
+            }
             empty={
               <div className="flex flex-col items-center gap-3">
                 <p>{EMPTY_COPY[scope]}</p>

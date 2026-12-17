@@ -74,6 +74,7 @@ const HolidaysPage = () => {
           <HolidaysTable
             items={page.pageItems}
             loading={h.loading}
+            pageSize={page.pagination.p_size}
             today={h.today}
             emptyLabel="Sin feriados: agrega los que da tu empresa"
             onEdit={abrir}

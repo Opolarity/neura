@@ -1,8 +1,8 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { TableLoadingArea } from '@/shared/components/table-loading';
+import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from '@/shared/components/table-loading';
 import { Button } from '@/components/ui/button';
 import { formatDateDisplay } from "@/shared/utils/date";
-import { Loader2, Eye, LockOpen } from "lucide-react";
+import { Eye, LockOpen } from "lucide-react";
 import { Movements } from '../../types/Movements.types';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
@@ -10,6 +10,8 @@ import { ComponentPermission } from '@/shared/components/component-permission';
 interface MovementsTableProps {
     movements: Movements[];
     loading: boolean;
+    /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+    pageSize: number;
     onViewDetail: (id: number) => void;
 }
 
@@ -21,8 +23,8 @@ type WarehouseDirectionUI = {
 
 // Producto, Variación, Cantidad, candado, Origen, Tipo Movimiento, Almacén,
 // Fecha, Usuario, Acciones. Si el rol no puede ver el detalle, la columna de
-// Acciones no se pinta y este número queda uno largo: solo afecta a las filas
-// de "cargando" y "no se encontraron", y la columna sobrante colapsa a 0px
+// Acciones no se pinta y este número queda uno largo: solo afecta a la fila
+// de "no se encontraron", y la columna sobrante colapsa a 0px
 // porque ninguna otra fila la ocupa.
 const COL_SPAN = 10;
 
@@ -31,7 +33,7 @@ const COL_SPAN = 10;
 // revés.
 const ACTION_CODES = ["inventory_movements.view"];
 
-const MovementsTable = ({ movements, loading, onViewDetail }: MovementsTableProps) => {
+const MovementsTable = ({ movements, loading, pageSize, onViewDetail }: MovementsTableProps) => {
     function getDirectionUI(
         base: string,
         related: string | null,
@@ -72,14 +74,20 @@ const MovementsTable = ({ movements, loading, onViewDetail }: MovementsTableProp
               </TableHeader>
               <TableBody>
                   {loading && movements.length === 0 ? (
-                      <TableRow>
-                          <TableCell colSpan={COL_SPAN} className="text-center py-8">
-                              <div className="flex items-center justify-center gap-2">
-                                  <Loader2 className="w-4 h-4 animate-spin" />
-                                  Cargando movimientos...
-                              </div>
-                          </TableCell>
-                      </TableRow>
+                      <TableSkeletonRows rows={pageSize}>
+                        <SkeletonCell className="w-40" />
+                        <SkeletonCell />
+                        <SkeletonCell className="w-10" />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <SkeletonCell />
+                        <ComponentPermission codeIn={ACTION_CODES}>
+                          <SkeletonCell variant="actions" count={1} />
+                        </ComponentPermission>
+                      </TableSkeletonRows>
                   ) : movements.length === 0 ? (
                       <TableRow>
                           <TableCell

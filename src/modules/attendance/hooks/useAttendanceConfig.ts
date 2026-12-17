@@ -121,7 +121,9 @@ export const usePoints = () => {
  */
 export const useDevices = (enabled: boolean) => {
   const [items, setItems] = useState<AttendanceDevice[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Arranca como `enabled`: si va a cargar al montar, el skeleton sale desde el
+  // primer pintado en vez del mensaje de tabla vacía.
+  const [loading, setLoading] = useState(enabled);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {

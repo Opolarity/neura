@@ -11,7 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import type { PriceRule } from "../../types/priceRule.types";
 import { hasConsignmentMarker } from "../../adapters/priceRule.adapter";
 import { formatDateDisplay } from "@/shared/utils/date";
@@ -31,6 +31,8 @@ const BULK_CODES = ["price_rules.edit", "price_rules.delete"];
 interface PriceRulesTableProps {
   rules: PriceRule[];
   loading: boolean;
+  /** Tamaño de página elegido: cuántas filas de skeleton pintar. */
+  pageSize: number;
   onDelete: (rule: PriceRule) => void;
   selectedIds: Set<number>;
   onToggleAll: (checked: boolean) => void;
@@ -40,6 +42,7 @@ interface PriceRulesTableProps {
 export const PriceRulesTable = ({
   rules,
   loading,
+  pageSize,
   onDelete,
   selectedIds,
   onToggleAll,
@@ -80,7 +83,23 @@ export const PriceRulesTable = ({
             loading={loading}
             rowCount={rules.length}
             colSpan={8}
-            loadingMessage="Cargando reglas de precios..."
+            skeletonRows={pageSize}
+            skeleton={
+              <>
+                <ComponentPermission codeIn={BULK_CODES}>
+                  <SkeletonCell variant="checkbox" />
+                </ComponentPermission>
+                <SkeletonCell lines={2} className="w-40" />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell variant="badge" />
+                <SkeletonCell />
+                <ComponentPermission codeIn={ACTION_CODES}>
+                  <SkeletonCell variant="actions" count={2} align="right" />
+                </ComponentPermission>
+              </>
+            }
             empty="No se encontraron reglas de precios"
           />
           {rules.map((rule) => (

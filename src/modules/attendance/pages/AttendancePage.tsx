@@ -96,6 +96,7 @@ const AttendancePage = () => {
           <PunchesTable
             items={p.items}
             loading={p.loading}
+            pageSize={p.pagination.p_size}
             canManage={canManage}
             selection={selection}
             onEdit={abrir}

@@ -18,7 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
+import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/components/table-loading";
 import { Loader2, Search } from "lucide-react";
 import { getListOrdersApi } from "@/modules/invoices/services/Invoices.services";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
@@ -156,7 +156,16 @@ export function LinkOrdersModal({ open, onOpenChange, selectedOrders, onConfirm 
                     loading={loading}
                     rowCount={items.length}
                     colSpan={5}
-                    loadingMessage="Buscando..."
+                    skeletonRows={pagination.p_size}
+                    skeleton={
+                      <>
+                        <SkeletonCell variant="checkbox" />
+                        <SkeletonCell className="w-10" />
+                        <SkeletonCell className="w-40" />
+                        <SkeletonCell align="right" className="w-16" />
+                        <SkeletonCell />
+                      </>
+                    }
                     empty="No se encontraron resultados"
                   />
                   {items.map((item) => (

@@ -15,7 +15,9 @@ export default function BrandsPage({ leading }: { leading?: ReactNode }) {
   const [isOpenForm, setIsOpenForm] = useState(false);
   const [isOpenDelete, setIsOpenDelete] = useState(false);
   const [brands, setBrands] = useState<Brand[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
+  // Arranca en true: la primera carga sale al montar; en false se vería un
+  // instante el mensaje de tabla vacía antes del skeleton.
+  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [editBrand, setEditBrand] = useState<EditBrandPayload | undefined>(undefined);
   const [deleteBrandData, setDeleteBrandData] = useState<Brand | undefined>(undefined);
@@ -80,7 +82,7 @@ export default function BrandsPage({ leading }: { leading?: ReactNode }) {
         <CardContent className="p-0 flex flex-col flex-1 min-h-0 overflow-hidden">
           <BrandsFilterBar search={search} onSearchChange={handleSearchChange} />
           <div className="flex-1 min-h-0 overflow-hidden">
-            <BrandsTable brands={brands} isLoading={isLoading} error={error} onEdit={handleOpenEdit} onDelete={handleOpenDelete} />
+            <BrandsTable brands={brands} isLoading={isLoading} pageSize={pagination.size} error={error} onEdit={handleOpenEdit} onDelete={handleOpenDelete} />
           </div>
         </CardContent>
         <CardFooter className="!p-0">
