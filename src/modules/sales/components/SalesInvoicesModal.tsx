@@ -376,7 +376,9 @@ export const SalesInvoicesModal = ({
       const { data: orderProducts, error: productsError } = await supabase
         .from("order_products")
         .select("*, variations:product_variation_id(id, sku, product_id, products:product_id(title), variation_terms(terms(name)))")
-        .eq("order_id", orderId);
+        .eq("order_id", orderId)
+        // Lo devuelto entero en un pedido en proceso queda en 0: no va en el documento.
+        .gt("quantity", 0);
 
       if (productsError || !orderProducts) {
         toast({ title: "Error", description: "No se pudieron obtener los productos", variant: "destructive" });
@@ -452,7 +454,9 @@ export const SalesInvoicesModal = ({
       const { data: orderProducts, error: productsError } = await supabase
         .from("order_products")
         .select("*, variations:product_variation_id(id, sku, product_id, products:product_id(title), variation_terms(terms(name)))")
-        .eq("order_id", orderId);
+        .eq("order_id", orderId)
+        // Lo devuelto entero en un pedido en proceso queda en 0: no va en el documento.
+        .gt("quantity", 0);
 
       if (productsError || !orderProducts) {
         toast({ title: "Error", description: "No se pudieron obtener los productos", variant: "destructive" });
