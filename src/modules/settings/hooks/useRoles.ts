@@ -3,7 +3,6 @@ import { Role, RolesFilterDraft, RolesFilters } from "../types/Roles.types";
 import { deleteRoleApi, rolesApi } from "../services/Roles.services";
 import { rolesAdapter } from "../adapters/Roles.adapters";
 import { useToast } from "@/shared/hooks";
-import { useDebounce } from "@/shared/hooks/useDebounce";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import { useNavigate } from "react-router-dom";
 import { toastError } from "@/shared/utils/toastError";
@@ -51,20 +50,18 @@ const useRoles = () => {
     loadRoles(filters);
   }, []);
 
-  const debouncedSearch = useDebounce(search, 500);
-
   useEffect(() => {
     const loadSearch = async () => {
-      if (debouncedSearch !== filters.search) {
+      if (search !== filters.search) {
         setLoading(true);
-        await loadRoles({ ...filters, search: debouncedSearch, page: 1 });
-        setFilters((prev) => ({ ...prev, search: debouncedSearch, page: 1 }));
+        await loadRoles({ ...filters, search: search, page: 1 });
+        setFilters((prev) => ({ ...prev, search: search, page: 1 }));
         setLoading(false);
       }
     };
 
     loadSearch();
-  }, [debouncedSearch]);
+  }, [search]);
 
   const handleSearchChange = (value: string) => {
     setSearch(value);
