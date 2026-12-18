@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ListFilter, Search, X } from "lucide-react";
+import { ListFilter, X } from "lucide-react";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
+import { SearchInput } from "@/shared/components/search-input";
 
 interface AuditLogFilterBarProps {
   search: string;
@@ -19,15 +19,12 @@ const AuditLogFilterBar = ({
   onClearFilters,
 }: AuditLogFilterBarProps) => (
   <div className="flex flex-wrap items-center gap-2">
-    <div className="relative w-full sm:w-80">
-      <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-      <Input
-        value={search}
-        onChange={(e) => onSearchChange(e.target.value)}
-        placeholder="Buscar por ID, usuario, referencia o campo..."
-        className="pl-10"
-      />
-    </div>
+    <SearchInput
+      value={search}
+      onSearch={onSearchChange}
+      placeholder="Buscar por ID, usuario, referencia o campo..."
+      className="w-full sm:w-80"
+    />
 
     <TooltipIconButton
       onClick={onOpenFilterModal}

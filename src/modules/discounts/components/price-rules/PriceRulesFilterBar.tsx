@@ -1,5 +1,3 @@
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -8,6 +6,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { PriceRuleFilters } from "../../types/priceRule.types";
+import { SearchInput } from "@/shared/components/search-input";
 
 interface PriceRulesFilterBarProps {
   filters: PriceRuleFilters;
@@ -22,15 +21,12 @@ export const PriceRulesFilterBar = ({
 }: PriceRulesFilterBarProps) => {
   return (
     <div className="flex flex-wrap gap-3">
-      <div className="relative flex-1 min-w-[200px]">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          placeholder="Buscar por nombre o código..."
-          value={filters.search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-9"
-        />
-      </div>
+      <SearchInput
+        value={filters.search}
+        onSearch={onSearchChange}
+        placeholder="Buscar por nombre o código..."
+        className="flex-1 min-w-[200px]"
+      />
       <Select
         value={filters.rule_type || "all"}
         onValueChange={(val) =>
