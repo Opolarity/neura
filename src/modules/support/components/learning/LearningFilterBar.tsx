@@ -1,6 +1,4 @@
-import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -14,6 +12,7 @@ import type {
   LearningFilters,
   LearningTag,
 } from "../../types/Learning.types";
+import { SearchInput } from "@/shared/components/search-input";
 
 /** Radix Select no admite "" como valor: este centinela es "todas". */
 const ALL_TAGS = "__all__";
@@ -39,16 +38,13 @@ export const LearningFilterBar = ({
 }: LearningFilterBarProps) => (
   <div className="flex flex-col gap-3">
     <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div className="relative w-full sm:max-w-sm">
-        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2" />
-        <Input
-          value={filters.search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar tutoriales..."
-          className="pl-9"
-          aria-label="Buscar tutoriales"
-        />
-      </div>
+      <SearchInput
+        value={filters.search}
+        onSearch={onSearchChange}
+        placeholder="Buscar tutoriales..."
+        aria-label="Buscar tutoriales"
+        className="w-full sm:max-w-sm"
+      />
 
       {tags.length > 0 && (
         <Select

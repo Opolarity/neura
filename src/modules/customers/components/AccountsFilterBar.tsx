@@ -1,8 +1,8 @@
-import { Search, Filter } from 'lucide-react';
-import { Input } from '@/components/ui/input';
+import { Filter } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ListFilter } from 'lucide-react'
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
+import { SearchInput } from "@/shared/components/search-input";
 
 interface AccountsFilterBarProps {
   search: string;
@@ -24,16 +24,11 @@ export const AccountsFilterBar = ({
   return (
     <div className="flex items-center gap-2">
       {/* Buscador */}
-      <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-        <Input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          type="text"
-          placeholder="Buscar por nombre o documento..."
-          className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onSearch={onSearchChange}
+        placeholder="Buscar por nombre o documento..."
+      />
 
       <TooltipIconButton
         onClick={onOpen}
