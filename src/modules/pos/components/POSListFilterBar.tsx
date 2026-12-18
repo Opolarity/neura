@@ -1,8 +1,9 @@
-import { ListFilter, Search, SlidersHorizontal } from "lucide-react";
+import { ListFilter, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 import POSListFilterModal, { type ModalFilters } from "./POSListFilterModal";
 import type { POSSessionUser } from "../types/POSList.types";
+import { SearchInput } from "@/shared/components/search-input";
 
 interface POSListFilterBarProps {
   search: string;
@@ -28,16 +29,12 @@ export default function POSListFilterBar({
   return (
     <>
       <div className="flex items-center gap-2">
-        <div className="relative">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            type="text"
-            placeholder="Buscar sesiones..."
-            className="pl-10 pr-4 py-2 border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent w-[300px]"
-          />
-        </div>
+        <SearchInput
+          value={search}
+          onSearch={onSearchChange}
+          placeholder="Buscar sesiones..."
+          className="w-[300px]"
+        />
         <TooltipIconButton
           variant={hasActiveFilters ? "default" : "outline"}
           onClick={() => setOpen(true)}

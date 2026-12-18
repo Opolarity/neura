@@ -5,8 +5,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ListFilter, Search } from "lucide-react";
+import { ListFilter } from "lucide-react";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
+import { SearchInput } from "@/shared/components/search-input";
 
 interface AttributesFilterBarProps {
   search: string;
@@ -27,16 +28,11 @@ export default function AttributesFilterBar({
 }: AttributesFilterBarProps) {
   return (
     <div className="flex items-center gap-2">
-      <div className="relative">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-        <input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          type="text"
-          placeholder="Buscar atributos..."
-          className="pl-10 pr-4 py-2 border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-background text-foreground"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onSearch={onSearchChange}
+        placeholder="Buscar atributos..."
+      />
 
       <TooltipIconButton onClick={onOpen} variant={hasActiveFilters ? "default" : "outline"} icon={<ListFilter className="w-4 h-4" />} label="Filtrar" />
 

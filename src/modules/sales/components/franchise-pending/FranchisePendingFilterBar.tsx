@@ -1,11 +1,10 @@
-import { Search } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   FranchiseeMultiSelect,
   type FranchiseeMultiSelectOption,
 } from "../FranchiseeMultiSelect";
+import { SearchInput } from "@/shared/components/search-input";
 
 interface FranchisePendingFilterBarProps {
   onlyPending: boolean;
@@ -48,15 +47,12 @@ export default function FranchisePendingFilterBar({
         />
       </div>
 
-      <div className="relative w-[240px]">
-        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Buscar pedido o franquiciado..."
-          className="pl-9"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onSearch={onSearchChange}
+        placeholder="Buscar pedido o franquiciado..."
+        className="w-[240px]"
+      />
     </div>
   );
 }

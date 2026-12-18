@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { ListFilter, Search } from "lucide-react";
+import { ListFilter } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { useAuth } from "@/modules/auth";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
@@ -12,6 +11,7 @@ import ChatbotTemplateDeleteDialog from "../components/chatbot-templates/Chatbot
 import ChatbotTemplatesFilterModal from "../components/chatbot-templates/ChatbotTemplatesFilterModal";
 import { useChatbotTemplates } from "../hooks/useChatbotTemplates";
 import type { ChatbotTemplate } from "../types/chatbotTemplates.types";
+import { SearchInput } from "@/shared/components/search-input";
 
 /**
  * T-902. Los textos fijos del chatbot de WhatsApp. En las del sistema solo se
@@ -64,15 +64,12 @@ export default function ChatbotTemplatesPage() {
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">
           <div className="flex flex-wrap gap-2">
-            <div className="relative w-full max-w-sm">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Buscar por nombre o texto..."
-                className="pl-9"
-              />
-            </div>
+            <SearchInput
+              value={search}
+              onSearch={onSearchChange}
+              placeholder="Buscar por nombre o texto..."
+              className="w-full max-w-sm"
+            />
             <TooltipIconButton
               onClick={() => setFilterOpen(true)}
               variant={tagFilter ? "default" : "outline"}
