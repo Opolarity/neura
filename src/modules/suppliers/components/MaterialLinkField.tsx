@@ -180,7 +180,7 @@ export const MaterialLinkField = ({
   return (
     <div className={cn("space-y-2", isCell && "space-y-1")}>
       {alwaysLinked ? (
-        <Label className="font-normal">Material</Label>
+        <Label required>Material</Label>
       ) : (
         <div className="flex items-center gap-2">
           <Checkbox
@@ -270,7 +270,8 @@ export const MaterialLinkField = ({
               </Command>
             </PopoverContent>
           </Popover>
-          {value.materialUnit && (
+          {/* En la compra la unidad ya va en la etiqueta de la cantidad. */}
+          {value.materialUnit && !alwaysLinked && (
             <p className="text-xs text-muted-foreground">
               Unidad del material: {value.materialUnit}
             </p>
@@ -281,11 +282,11 @@ export const MaterialLinkField = ({
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Nuevo Material</DialogTitle>
+            <DialogTitle>Nuevo material</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="space-y-2">
-              <Label htmlFor="new-material-name">Nombre *</Label>
+              <Label htmlFor="new-material-name" required>Nombre</Label>
               <Input
                 id="new-material-name"
                 placeholder="Nombre del material"
@@ -295,7 +296,7 @@ export const MaterialLinkField = ({
               />
             </div>
             <div className="space-y-2">
-              <Label>Clase de material *</Label>
+              <Label required>Clase de material</Label>
               <Popover open={classPopoverOpen} onOpenChange={setClassPopoverOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -355,7 +356,7 @@ export const MaterialLinkField = ({
               </Popover>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="new-material-unit">Unidad de medida *</Label>
+              <Label htmlFor="new-material-unit" required>Unidad de medida</Label>
               <Select value={newUnit} onValueChange={setNewUnit}>
                 <SelectTrigger id="new-material-unit">
                   <SelectValue placeholder="Seleccionar unidad..." />

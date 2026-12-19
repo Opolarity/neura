@@ -4,9 +4,7 @@ import { getWarehousesIsActiveTrue } from "@/shared/services/service";
 import type { Warehouse } from "@/types/warehouse";
 import { useQuotationDetail } from "../hooks/useQuotationDetail";
 import { useQuotationPayment } from "../hooks/useQuotationPayment";
-import SupplierPaymentDialog from "@/modules/suppliers/components/supplier-payments/SupplierPaymentDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -15,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/components/table-loading";
+import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CurrencySelect } from "@/shared/components/CurrencySelect";
@@ -36,25 +34,13 @@ import {
 } from "@/components/ui/select";
 import {
   ArrowLeft,
-  ChevronDown,
   CreditCard,
-  Package,
-  Eye,
   History,
   Loader2,
-  Pencil,
   Plus,
   Search,
-  FileText,
 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { toast } from "@/shared/hooks/use-toast";
 import {
@@ -63,7 +49,6 @@ import {
 } from "../types/Quotations.types";
 import {
   fetchSituationsByModuleId,
-  forwardSituations,
   SituationOption,
   updateServiceSituation,
   purchaseOrderHeaderApi,
@@ -79,17 +64,21 @@ import {
   updateSupplierQuotationNotesApi,
 } from "../services/Quotations.service";
 import { ServiceSituationHistoryItem, ServiceTab } from "../types/Quotations.types";
-import { QuotationConsumptionsDialog } from "../components/quotations/QuotationConsumptionsDialog";
 import QuotationDetailSkeleton from "../components/quotations/QuotationDetailSkeleton";
 import { SkeletonBlock } from "@/shared/components/page-skeleton";
 import { taxLabel } from "@/shared/utils/tax";
+import { QuotationPaymentDialog } from "../components/quotations/QuotationPaymentDialog";
+import { AddLineMenu } from "../components/quotations/AddLineMenu";
+import { QuotationLinesSection } from "../components/quotations/QuotationLinesSection";
+import { formatAmount } from "../utils/quotationAmounts";
+import { lineKindOf } from "../utils/lineKind";
+import { bulkSituationOptions, situationOptionsFor } from "../utils/situationOptions";
 import { openPurchaseOrderPdf } from "../utils/purchaseOrderPdf";
 import { openServiceOrderPdf } from "../utils/serviceOrderPdf";
 import { productionOrderByIdApi } from "@/modules/suppliers/services/productionOrders.service";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/modules/auth";
 import { cn } from "@/shared/utils/utils";
-import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { AddQuotationServiceDialog } from "../components/AddQuotationServiceDialog";
 import { toastError } from "@/shared/utils/toastError";
 import {
@@ -120,21 +109,15 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
 
   const {
     quotation,
-    services,
+    lines,
+    kinds,
     paymentTotals,
-    serviceKind,
-    onServiceKindChange,
-    pagination,
     loading,
-    loadingServices,
     error,
-    onPageChange,
-    onPageSizeChange,
-    onSearchChange,
     refetch,
   } = useQuotationDetail(quotationId);
 
-  /** Pagar al taller desde aquí, eligiendo el servicio. */
+  /** Pagar desde aquí las líneas marcadas, o todo lo pendiente. */
   const pago = useQuotationPayment(
     quotation
       ? {
@@ -145,32 +128,14 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           supplierName: quotation.supplier_name,
         }
       : null,
-    () => void refetch(),
+    () => {
+      setSelectedServiceRows(new Map());
+      void refetch();
+    },
   );
 
-  const [searchInput, setSearchInput] = useState<string>("");
-
-  /**
-   * Qué material consume este paso y de qué almacén sale.
-   *
-   * Solo en cotizaciones de servicio: una línea con material es una COMPRA, y
-   * una compra trae material, no lo gasta.
-   *
-   * La naturaleza sale del CÓDIGO y no de `services`. Esa lista viene filtrada
-   * por la pestaña activa y paginada, así que derivar de ella una propiedad de
-   * la cotización entera daba lo contrario de lo que parece: en una compra, la
-   * pestaña de servicios llega vacía, `some()` devuelve false y el botón salía
-   * justo donde no debe; y al cambiar de pestaña en una de servicio,
-   * desaparecía.
-   *
-   * El prefijo lo pone el backend al crearla —OC si alguna línea lleva
-   * material, OS si ninguna—, así que es la misma regla, ya resuelta y sobre
-   * la cotización completa. Sin código —las anteriores al correlativo— se
-   * muestra: abrir el diálogo en una compra solo enseña la lista vacía, que es
-   * menos malo que esconderlo donde hace falta.
-   */
-  const [consumptionsOpen, setConsumptionsOpen] = useState(false);
-  const esCompra = (quotation?.code ?? "").trim().toUpperCase().startsWith("OC-");
+  /** Cuántas líneas tiene la cotización entera. */
+  const lineCount = lines.SERVICE.lineCount + lines.MATERIAL.lineCount;
 
   /**
    * Las notas de la cotización, tal como se están escribiendo. Es lo único de
@@ -227,6 +192,9 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
 
   const [selectedService, setSelectedService] =
     useState<QuotationServiceApi | null>(null);
+  /** Los textos del pop-up son los de la línea abierta, no los de la cotización. */
+  const selectedIsMaterial =
+    selectedService !== null && lineKindOf(selectedService) === "MATERIAL";
   const [modalMode, setModalMode] = useState<"view" | "edit" | null>(null);
 
   // Edit form state
@@ -298,14 +266,14 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
   const [recvConfirmOpen, setRecvConfirmOpen] = useState(false);
   const [isConfirmSaving, setIsConfirmSaving] = useState(false);
 
-  // Agregar servicio a la cotización
+  // Agregar una línea a la cotización
   const [addServiceOpen, setAddServiceOpen] = useState(false);
-
-  // Una cotización mezcla maquila y compra de material, y cada cosa se
-  // comporta distinto: el servicio va a una orden de producción, el material
-  // se consume por la explosión. El corte lo hace el backend -- esta lista
-  // pagina en servidor, y repartirla aquí daría una pestaña con tres filas y
-  // un paginador anunciando veinte.
+  /** Servicio o material: se elige en cada «Agregar». */
+  const [addLineKind, setAddLineKind] = useState<ServiceTab>("SERVICE");
+  const openAddLine = (kind: ServiceTab) => {
+    setAddLineKind(kind);
+    setAddServiceOpen(true);
+  };
 
   // Bulk selection state. La selección se conserva al paginar, así que se
   // guarda la fila y no solo el id: las acciones masivas necesitan
@@ -313,13 +281,47 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
   const [selectedServiceRows, setSelectedServiceRows] = useState<
     Map<number, QuotationServiceApi>
   >(new Map());
-  const selectedServicesList = Array.from(selectedServiceRows.values());
+  // Tras una recarga, lo marcado sigue a la fila nueva: con la de antes se
+  // actuaría sobre una situación o un saldo que ya cambiaron.
+  const serviceLines = lines.SERVICE.services;
+  const materialLines = lines.MATERIAL.services;
+  useEffect(() => {
+    setSelectedServiceRows((prev) => {
+      const fresh = [...serviceLines, ...materialLines].filter(
+        (s) => prev.has(s.id) && prev.get(s.id) !== s,
+      );
+      if (fresh.length === 0) return prev;
+      const next = new Map(prev);
+      fresh.forEach((s) => next.set(s.id, s));
+      return next;
+    });
+  }, [serviceLines, materialLines]);
 
-  // Buscar o cambiar de pestaña con líneas seleccionadas pide confirmación y
+  /** De lo marcado en las dos tablas, cuántas líneas tienen algo que pagar. */
+  const selectedToPay = Array.from(selectedServiceRows.values()).filter(
+    (s) => Number(s.pending ?? 0) > 0,
+  ).length;
+
+  const selectedRowsOf = (kind: ServiceTab) =>
+    Array.from(selectedServiceRows.values()).filter((s) => lineKindOf(s) === kind);
+
+  /**
+   * Cada tabla tiene su selección: los cambios masivos de una no mueven lo
+   * marcado en la otra. Este es el tipo sobre el que se está actuando.
+   */
+  const [bulkKind, setBulkKind] = useState<ServiceTab>("SERVICE");
+  const selectedServicesList = selectedRowsOf(bulkKind);
+
+  const clearSelection = (kind: ServiceTab) =>
+    setSelectedServiceRows(
+      (prev) => new Map(Array.from(prev).filter(([, s]) => lineKindOf(s) !== kind)),
+    );
+
+  // Buscar con líneas seleccionadas pide confirmación y
   // deselecciona; paginar conserva la selección.
   const { guard, dialogProps: deselectDialogProps } = useDeselectGuard();
-  const guardSelection = (action: () => void) =>
-    guard(selectedServiceRows.size, () => setSelectedServiceRows(new Map()), action);
+  const guardSelection = (kind: ServiceTab, action: () => void) =>
+    guard(selectedRowsOf(kind).length, () => clearSelection(kind), action);
 
   // Bulk situation modal state
   const [bulkSituationModalOpen, setBulkSituationModalOpen] = useState(false);
@@ -377,25 +379,23 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     });
   };
 
-  const allPageServicesSelected =
-    services.length > 0 && services.every((s) => selectedServiceRows.has(s.id));
-
   // Solo actúa sobre la página visible: lo seleccionado en otras páginas se
   // conserva. Si la página está a medias, la completa.
-  const toggleAllServices = () => {
+  const toggleAllServices = (kind: ServiceTab) => {
+    const page = lines[kind].services;
     setSelectedServiceRows((prev) => {
       const next = new Map(prev);
-      services.forEach((s) =>
-        allPageServicesSelected ? next.delete(s.id) : next.set(s.id, s),
-      );
+      const allSelected = page.every((s) => prev.has(s.id));
+      page.forEach((s) => (allSelected ? next.delete(s.id) : next.set(s.id, s)));
       return next;
     });
   };
 
-  const [printingOrder, setPrintingOrder] = useState(false);
+  /** Qué papel se está generando: cada tabla tiene el suyo. */
+  const [printingOrder, setPrintingOrder] = useState<ServiceTab | null>(null);
 
   /**
-   * Orden de Compra en PDF con las líneas de esta pestaña.
+   * Orden de Compra en PDF con todos los materiales de la cotización.
    *
    * La cabecera necesita datos que el detalle no trae -- los de la empresa y el
    * contacto del proveedor -- así que se piden aquí y no se guardan en estado:
@@ -405,7 +405,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     if (!quotation) return;
 
     try {
-      setPrintingOrder(true);
+      setPrintingOrder("MATERIAL");
       // Las lineas NO son las de `services`: eso es la pagina visible, filtrada
       // por el buscador. Una cotizacion de 25 materiales imprimiria 20 sin que
       // nada en el papel avisara de que faltan cinco.
@@ -445,7 +445,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     } catch (error: any) {
       toastError(error, "No se pudo generar la orden");
     } finally {
-      setPrintingOrder(false);
+      setPrintingOrder(null);
     }
   };
 
@@ -469,7 +469,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     if (!quotation) return;
 
     try {
-      setPrintingOrder(true);
+      setPrintingOrder("SERVICE");
       const [header, lines] = await Promise.all([
         purchaseOrderHeaderApi(quotation.supplier_id),
         allQuotationServicesApi(quotation.id, "SERVICE"),
@@ -535,26 +535,23 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     } catch (error: any) {
       toastError(error, "No se pudo generar la orden");
     } finally {
-      setPrintingOrder(false);
+      setPrintingOrder(null);
     }
   };
 
-  // Cambiar de pestaña cambia el tipo de fila (maquila o material): la
-  // selección de una no vale en la otra.
-  const handleServiceTabChange = (value: string) =>
-    guardSelection(() => onServiceKindChange(value as ServiceTab));
-
-  const openBulkSituationModal = async () => {
-    const firstSelected = selectedServicesList[0];
-    if (!firstSelected) return;
+  const openBulkSituationModal = async (kind: ServiceTab) => {
+    const selected = selectedRowsOf(kind);
+    if (selected.length === 0) return;
+    setBulkKind(kind);
     setBulkSituationId("");
+    setBulkSituations([]);
     setBulkSituationModalOpen(true);
     setLoadingBulkSituations(true);
     try {
       const situations = await fetchSituationsByModuleId(
-        firstSelected.module_id,
+        selected[0].module_id,
       );
-      setBulkSituations(situations);
+      setBulkSituations(bulkSituationOptions(situations, selected));
     } catch (error) {
       toastError(error, "No se pudieron cargar las situaciones");
     } finally {
@@ -562,9 +559,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     }
   };
 
-  const openBulkIngresoModal = async () => {
+  const openBulkIngresoModal = async (kind: ServiceTab) => {
+    setBulkKind(kind);
     // Captura sincrónicamente antes de cualquier await para evitar stale closure
-    const bulkServices: BulkServiceItem[] = selectedServicesList.map((s) => ({
+    const bulkServices: BulkServiceItem[] = selectedRowsOf(kind).map((s) => ({
       supplier_service_id: Number(s.id),
       code: s.code,
       production_order_id: s.production_order_id,
@@ -655,7 +653,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           variant: "destructive",
         });
       setBulkIngresoOpen(false);
-      setSelectedServiceRows(new Map());
+      clearSelection(bulkKind);
       await refetch();
     } catch (err) {
       toastError(err, "Error al crear ingresos");
@@ -738,7 +736,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     try {
       await runBulkSituationUpdates(allParams);
       setBulkSituationModalOpen(false);
-      setSelectedServiceRows(new Map());
+      clearSelection(bulkKind);
       await refetch();
     } catch (err) {
       toastError(err, "Error al actualizar");
@@ -805,7 +803,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
       );
       setBulkRecvConfirmOpen(false);
       setPendingBulkParams(null);
-      setSelectedServiceRows(new Map());
+      clearSelection(bulkKind);
       await refetch();
     } catch (err) {
       toastError(err, "Error al actualizar");
@@ -874,12 +872,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     setLoadingSituations(true);
     try {
       // Solo hacia delante: retroceder de situación desharía stock y costo ya
-      // movidos, porque el trigger de situaciones reacciona al delta. El
-      // cambio MASIVO se queda sin filtrar a propósito -- ahí cada servicio
-      // seleccionado puede estar en un orden distinto.
-      const situations = forwardSituations(
+      // movidos, porque el trigger de situaciones reacciona al delta.
+      const situations = situationOptionsFor(
         await fetchSituationsByModuleId(service.module_id),
-        service.last_situation?.situation_id ?? null
+        service,
       );
       setAvailableSituations(situations);
     } catch (error) {
@@ -993,7 +989,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     setIsSaving(true);
     try {
       await updateServiceSituation(params);
-      toast({ title: "Servicio actualizado correctamente", variant: "success" });
+      toast({
+        title: `${selectedIsMaterial ? "Material" : "Servicio"} actualizado correctamente`,
+        variant: "success",
+      });
       closeModal();
       await refetch();
     } catch (err) {
@@ -1042,7 +1041,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     try {
       await updateServiceSituation(params);
       await callFchConfirmReceived();
-      toast({ title: "Servicio actualizado correctamente", variant: "success" });
+      toast({
+        title: `${selectedIsMaterial ? "Material" : "Servicio"} actualizado correctamente`,
+        variant: "success",
+      });
       setRecvConfirmOpen(false);
       closeModal();
       await refetch();
@@ -1210,7 +1212,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
       const items = await fetchQuotationPayments(
         quotationId,
         quotation.supplier_id,
-        services.length,
+        lineCount,
       );
       setQuotationPayments(items);
     } catch (error) {
@@ -1228,7 +1230,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
       const items = await fetchServicePayments(
         service.id,
         quotation.supplier_id,
-        services.length,
+        lineCount,
       );
       setServicePayments(items);
     } catch (error) {
@@ -1238,28 +1240,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     }
   };
 
-  const formatCurrency = (value: number | null | undefined) =>
-    value !== null && value !== undefined
-      ? `S/ ${Number(value).toFixed(2)}`
-      : "—";
-
-  const formatUnitPrice = (
-    price: number | null | undefined,
-    quantity: number | null | undefined,
-  ) => {
-    if (
-      price !== null &&
-      price !== undefined &&
-      quantity !== null &&
-      quantity !== undefined &&
-      Number(quantity) !== 0
-    ) {
-      return `S/ ${(Number(price) / Number(quantity)).toFixed(2)}`;
-    }
-    return "—";
-  };
-
   const sit = selectedService?.last_situation;
+  /** Las falladas son de un servicio; en un material solo se ven si ya las tenía. */
+  const showBadQuantity =
+    !selectedIsMaterial || (modalMode === "view" && Number(sit?.bad_quantity ?? 0) > 0);
   /**
    * La cantidad de una línea vinculada a una orden de producción la manda la
    * orden: el backend la deriva de las prendas que el servicio atraviesa y la
@@ -1279,6 +1263,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
    * había antes para el flujo suelto de cotización.
    */
   const showIngresoButton =
+    selectedService !== null &&
     (sit?.situation_code?.endsWith("-PHY") ?? false) &&
     (selectedService?.is_last_step ?? true) &&
     // Si la orden tiene prendas es producción propia, y el stock entra por
@@ -1318,7 +1303,9 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
 
       {/* Mientras llega la cotización se ven sus Cards en gris, no un spinner
           que tape la página: la cabecera ya es la real. */}
-      {loading && <QuotationDetailSkeleton viewOnly={viewOnly} rows={pagination.p_size} />}
+      {loading && (
+        <QuotationDetailSkeleton viewOnly={viewOnly} rows={lines.SERVICE.pagination.p_size} />
+      )}
 
       {error && !loading && (
         <Card>
@@ -1336,18 +1323,6 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
               <div className="flex items-center justify-between">
                 <CardTitle>Información General</CardTitle>
                 <div className="flex items-center gap-2">
-                  {/* Solo en cotizaciones de SERVICIO: una compra trae
-                      material, no lo gasta, así que no consume nada. */}
-                  {!esCompra && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setConsumptionsOpen(true)}
-                    >
-                      <Package className="h-4 w-4 mr-2" />
-                      Consumo de material
-                    </Button>
-                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -1361,14 +1336,6 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label>ID</Label>
-                  <Input
-                    disabled
-                    value={`#${quotation.id}`}
-                    className="bg-muted text-muted-foreground cursor-not-allowed"
-                  />
-                </div>
                 {quotation.code && (
                   <div className="space-y-2">
                     <Label>Código</Label>
@@ -1402,16 +1369,29 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                     className="bg-muted text-muted-foreground cursor-not-allowed"
                   />
                 </div>
+                {/* Lo pactado con el proveedor. La moneda rige TODOS los
+                    importes de los dos papeles, y la condición sale en sus
+                    Observaciones. Se guardan con el mismo botón que las notas:
+                    son la misma cabecera. */}
                 <div className="space-y-2">
-                  <Label>Cantidad</Label>
+                  <Label htmlFor="quotation-currency">Moneda</Label>
+                  <CurrencySelect
+                    id="quotation-currency"
+                    value={currencyDraft}
+                    onValueChange={setCurrencyDraft}
+                    disabled={savingNotes}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="quotation-payment-terms">
+                    Condición de pago
+                  </Label>
                   <Input
-                    disabled
-                    value={
-                      quotation.quantity !== null
-                        ? String(quotation.quantity)
-                        : "—"
-                    }
-                    className="bg-muted text-muted-foreground cursor-not-allowed"
+                    id="quotation-payment-terms"
+                    value={paymentTermsDraft}
+                    onChange={(e) => setPaymentTermsDraft(e.target.value)}
+                    placeholder="Ej: 50% adelanto, 50% contra entrega"
+                    disabled={savingNotes}
                   />
                 </div>
                 <div className="space-y-2">
@@ -1436,31 +1416,6 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                     className="bg-muted text-muted-foreground cursor-not-allowed"
                   />
                 </div>
-                {/* Lo pactado con el proveedor. La moneda rige TODOS los
-                    importes de los dos papeles, y la condición sale en sus
-                    Observaciones. Se guardan con el mismo botón que las notas:
-                    son la misma cabecera. */}
-                <div className="space-y-2">
-                  <Label htmlFor="quotation-currency">Moneda</Label>
-                  <CurrencySelect
-                    id="quotation-currency"
-                    value={currencyDraft}
-                    onValueChange={setCurrencyDraft}
-                    disabled={savingNotes}
-                  />
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="quotation-payment-terms">
-                    Condición de pago
-                  </Label>
-                  <Input
-                    id="quotation-payment-terms"
-                    value={paymentTermsDraft}
-                    onChange={(e) => setPaymentTermsDraft(e.target.value)}
-                    placeholder="Ej: 50% adelanto, 50% contra entrega"
-                    disabled={savingNotes}
-                  />
-                </div>
                 <div className="space-y-2 sm:col-span-2 lg:col-span-3">
                   {/* Las notas sí se editan: van a las Observaciones de los
                       dos papeles, y se saben después de crear la cotización. */}
@@ -1474,8 +1429,13 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                   />
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-muted-foreground text-xs">
-                      Se imprimen en las Observaciones de la Orden de Compra y de la
-                      Orden de Servicio.
+                      Se imprimen en las Observaciones de{" "}
+                      {kinds
+                        .map((kind) =>
+                          kind === "MATERIAL" ? "la Orden de Compra" : "la Orden de Servicio",
+                        )
+                        .join(" y ") || "la orden"}
+                      .
                     </p>
                     <Button
                       type="button"
@@ -1496,334 +1456,102 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
             </CardContent>
           </Card>
 
-          {/* Servicios */}
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <Tabs value={serviceKind} onValueChange={handleServiceTabChange}>
-                  <TabsList>
-                    <TabsTrigger value="SERVICE">Orden de Servicios</TabsTrigger>
-                    <TabsTrigger value="MATERIAL">Orden de Compra</TabsTrigger>
-                  </TabsList>
-                </Tabs>
+          {/* Lo de TODA la cotización, una sola vez aunque tenga dos tablas. */}
+          {(!viewOnly || (paymentTotals?.payable ?? 0) > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                {paymentTotals && paymentTotals.payable > 0 && (
+                  <>
+                    <span>
+                      Por pagar{" "}
+                      <span className="font-semibold tabular-nums">
+                        {formatAmount(paymentTotals.payable)}
+                      </span>
+                    </span>
+                    <span>
+                      Pagado{" "}
+                      <span className="font-semibold tabular-nums">
+                        {formatAmount(paymentTotals.paid)}
+                      </span>
+                    </span>
+                    {/* Calculado, como en las ventas: a medias sigue Pendiente. */}
+                    <Badge variant={paymentTotals.pending > 0.005 ? "warning" : "success"}>
+                      {paymentTotals.pending > 0.005
+                        ? `Pendiente ${formatAmount(paymentTotals.pending)}`
+                        : "Pagado"}
+                    </Badge>
+                  </>
+                )}
+              </div>
+              {!viewOnly && (
                 <div className="flex flex-wrap items-center gap-2">
-                  {/* Un documento por pestaña, y los dos por cotización: la de
-                      compra lleva todas las líneas de material y la de servicio
-                      todos los servicios. Sin líneas no se ofrece -- un papel
-                      vacío no se manda a ningún proveedor. */}
                   <Button
                     size="sm"
                     variant="outline"
                     className="gap-2"
-                    disabled={services.length === 0 || printingOrder}
-                    onClick={
-                      serviceKind === "MATERIAL"
-                        ? handlePrintPurchaseOrder
-                        : handlePrintServiceOrder
-                    }
+                    disabled={pago.opening || (paymentTotals?.pending ?? 0) <= 0}
+                    onClick={() => void pago.open(Array.from(selectedServiceRows.keys()))}
                   >
-                    {printingOrder ? (
+                    {pago.opening ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <FileText className="h-4 w-4" />
+                      <CreditCard className="h-4 w-4" />
                     )}
-                    {serviceKind === "MATERIAL"
-                      ? "Orden de Compra"
-                      : "Orden de Servicio"}
+                    {selectedToPay > 0 ? `Registrar pago (${selectedToPay})` : "Registrar pago"}
                   </Button>
-                  {!viewOnly && serviceKind === "SERVICE" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-2"
-                      disabled={pago.opening || (paymentTotals?.pending ?? 0) <= 0}
-                      onClick={() => void pago.open()}
-                    >
-                      {pago.opening ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <CreditCard className="h-4 w-4" />
-                      )}
-                      Registrar pago
-                    </Button>
-                  )}
-                  {!viewOnly && (
-                    <Button size="sm" className="gap-2" onClick={() => setAddServiceOpen(true)}>
-                      <Plus className="h-4 w-4" />
-                      {serviceKind === "SERVICE"
-                        ? "Agregar servicio"
-                        : "Agregar material"}
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              {/* Lo que se le debe al taller por toda la cotización. */}
-              {serviceKind === "SERVICE" && paymentTotals && paymentTotals.payable > 0 && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-2 text-sm">
-                  <span>
-                    Por pagar{" "}
-                    <span className="font-semibold tabular-nums">
-                      {formatCurrency(paymentTotals.payable)}
-                    </span>
-                  </span>
-                  <span>
-                    Pagado{" "}
-                    <span className="font-semibold tabular-nums">
-                      {formatCurrency(paymentTotals.paid)}
-                    </span>
-                  </span>
-                  {/* Calculado, como en las ventas: a medias sigue Pendiente. */}
-                  <Badge variant={paymentTotals.pending > 0.005 ? "warning" : "success"}>
-                    {paymentTotals.pending > 0.005
-                      ? `Pendiente ${formatCurrency(paymentTotals.pending)}`
-                      : "Pagado"}
-                  </Badge>
+                  <AddLineMenu onAdd={openAddLine} />
                 </div>
               )}
-              <div className="flex items-center gap-3 px-4 py-2">
-                <div className="flex flex-row gap-2">
-                  <Input
-                    placeholder="Buscar por descripción..."
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        guardSelection(() => onSearchChange(searchInput));
-                    }}
-                  />
-                  <Button
-                    className="flex-shrink-0"
-                    size="icon"
-                    variant="outline"
-                    type="button"
-                    onClick={() =>
-                      guardSelection(() => onSearchChange(searchInput))
-                    }
-                  >
-                    <Search />
-                  </Button>
-                </div>
-                {!viewOnly && selectedServiceRows.size > 0 && (
-                  <>
-                    <span className="text-sm text-muted-foreground">
-                      {selectedServiceRows.size} seleccionado(s)
-                    </span>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" size="sm">
-                          Cambios masivos
-                          <ChevronDown className="ml-1 h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent>
-                        <DropdownMenuItem onClick={openBulkSituationModal}>
-                          Cambiar estado
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={openBulkIngresoModal}>
-                          Ingreso de mercadería
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </>
-                )}
-              </div>
-              <TableLoadingArea loading={loadingServices} rowCount={services.length} className="h-full">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {!viewOnly && (
-                        <TableHead className="w-10">
-                          <Checkbox
-                            checked={allPageServicesSelected}
-                            onCheckedChange={toggleAllServices}
-                          />
-                        </TableHead>
-                      )}
-                      <TableHead>#</TableHead>
-                      <TableHead>Descripción</TableHead>
-                      <TableHead className="text-right">Cantidad</TableHead>
-                      <TableHead className="text-right">Cantidad mala</TableHead>
-                      <TableHead>Unidad</TableHead>
-                      <TableHead>Situación</TableHead>
-                      <TableHead className="text-right">Precio uni.</TableHead>
-                      <TableHead className="text-right">Total</TableHead>
-                      <TableHead className="text-right">Pagado</TableHead>
-                      <TableHead className="text-right">Pendiente</TableHead>
-                      <TableHead>IGV</TableHead>
-                      <TableHead className="text-center">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {loadingServices && services.length === 0 ? (
-                      <TableSkeletonRows rows={pagination.p_size}>
-                        {!viewOnly && <SkeletonCell variant="checkbox" />}
-                        <SkeletonCell className="w-10" />
-                        <SkeletonCell className="w-40" />
-                        <SkeletonCell align="right" className="w-10" />
-                        <SkeletonCell align="right" className="w-10" />
-                        <SkeletonCell />
-                        <SkeletonCell variant="badge" />
-                        <SkeletonCell align="right" className="w-16" />
-                        <SkeletonCell align="right" className="w-16" />
-                        <SkeletonCell align="right" className="w-16" />
-                        <SkeletonCell align="right" className="w-16" />
-                        <SkeletonCell variant="badge" />
-                        <SkeletonCell variant="actions" count={2} align="center" />
-                      </TableSkeletonRows>
-                    ) : services.length === 0 ? (
-                      <TableRow>
-                        <TableCell
-                          colSpan={viewOnly ? 11 : 12}
-                          className="text-center py-8 text-muted-foreground"
-                        >
-                          {serviceKind === "SERVICE"
-                            ? "Esta cotización no tiene líneas de servicio"
-                            : "Esta cotización no tiene líneas de compra"}
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      services.map((service, index) => {
-                        const s = service.last_situation;
-                        return (
-                          <TableRow key={service.id}>
-                            {!viewOnly && (
-                              <TableCell>
-                                <Checkbox
-                                  checked={selectedServiceRows.has(service.id)}
-                                  onCheckedChange={() =>
-                                    toggleServiceSelection(service)
-                                  }
-                                />
-                              </TableCell>
-                            )}
-                            <TableCell className="font-medium text-muted-foreground">
-                              {index + 1}
-                            </TableCell>
-                            <TableCell>{service.description}</TableCell>
-                            <TableCell className="text-right">
-                              {/* Lo PEDIDO: de la orden si la línea está
-                                  vinculada, y si no lo tecleado. `s.quantity` de
-                                  la situación vigente es otra cosa — lo último
-                                  registrado, que tras un avance ya no es lo que
-                                  se pidió. */}
-                              {service.requested_quantity !== null &&
-                              service.requested_quantity !== undefined
-                                ? service.requested_quantity
-                                : "—"}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {s?.bad_quantity !== null &&
-                              s?.bad_quantity !== undefined
-                                ? s.bad_quantity
-                                : "—"}
-                            </TableCell>
-                            <TableCell>{s?.measurement_unit || "—"}</TableCell>
-                            <TableCell>
-                              {s?.situation_name ? (
-                                <Badge variant="secondary">{s.situation_name}</Badge>
-                              ) : (
-                                "—"
-                              )}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {/* Entre lo PEDIDO: repartir el precio entre lo
-                                  que sobrevivió a la merma inflaba el unitario. */}
-                              {formatUnitPrice(s?.price, service.requested_quantity)}
-                            </TableCell>
-                            <TableCell className="text-right">
-                              {formatCurrency(s?.price)}
-                            </TableCell>
-                            <TableCell className="text-right tabular-nums">
-                              {service.paid == null ? "—" : formatCurrency(Number(service.paid))}
-                            </TableCell>
-                            <TableCell
-                              className={`text-right tabular-nums ${
-                                Number(service.pending ?? 0) > 0 ? "text-destructive" : ""
-                              }`}
-                            >
-                              {service.pending == null ? "—" : formatCurrency(Number(service.pending))}
-                            </TableCell>
-                            <TableCell>
-                              {s?.price === null || s?.price === undefined ? (
-                                <span className="text-muted-foreground">—</span>
-                              ) : (
-                                /* Solo el rótulo: el indicador dice si el
-                                   precio llega con IGV, no reparte nada. */
-                                <Badge
-                                  variant={
-                                    service.price_includes_tax == null
-                                      ? "outline"
-                                      : "secondary"
-                                  }
-                                >
-                                  {taxLabel(service.price_includes_tax)}
-                                </Badge>
-                              )}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <div className="flex items-center justify-center gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  className="h-8 w-8"
-                                  onClick={() => openViewModal(service)}
-                                  title="Ver detalle"
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                {!viewOnly && (
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-8 w-8"
-                                    onClick={() => openEditModal(service)}
-                                    title="Editar"
-                                  >
-                                    <Pencil className="h-4 w-4" />
-                                  </Button>
-                                )}
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })
-                    )}
-                  </TableBody>
-                </Table>
-              </TableLoadingArea>
-              <PaginationBar
-                pagination={pagination}
-                onPageChange={onPageChange}
-                onPageSizeChange={onPageSizeChange}
-              />
-            </CardContent>
-          </Card>
-
-          {!viewOnly && (
-            <div className="flex justify-end">
-              <Button disabled>Guardar cambios</Button>
             </div>
           )}
 
-          <SupplierPaymentDialog
-            target={pago.target}
-            choices={pago.choices}
-            onChoose={pago.choose}
+          {kinds.length === 0 && (
+            <Card>
+              <CardContent className="py-8 text-center text-muted-foreground">
+                Esta cotización no tiene líneas
+              </CardContent>
+            </Card>
+          )}
+
+          {kinds.map((kind) => (
+            <QuotationLinesSection
+              key={kind}
+              kind={kind}
+              lines={lines[kind]}
+              viewOnly={viewOnly}
+              selectedRows={selectedRowsOf(kind)}
+              onToggle={toggleServiceSelection}
+              onToggleAll={() => toggleAllServices(kind)}
+              onSearch={(term) =>
+                guardSelection(kind, () => lines[kind].onSearchChange(term))
+              }
+              printing={printingOrder === kind}
+              onPrint={kind === "MATERIAL" ? handlePrintPurchaseOrder : handlePrintServiceOrder}
+              onBulkSituation={() => void openBulkSituationModal(kind)}
+              onBulkIngreso={() => void openBulkIngresoModal(kind)}
+              onView={openViewModal}
+              onEdit={openEditModal}
+            />
+          ))}
+
+          <QuotationPaymentDialog
+            rows={pago.rows}
             paymentMethods={pago.paymentMethods}
             saving={pago.saving}
             onClose={pago.close}
-            onSubmit={(payload, voucher) => void pago.submit(payload, voucher)}
+            onSubmit={(input) => void pago.submit(input)}
           />
 
           {!viewOnly && quotation && (
             <AddQuotationServiceDialog
+              // Otro tipo, otro formulario: lo escrito a medias en un servicio (su
+              // orden de producción, por ejemplo) no puede acabar en una compra.
+              key={addLineKind}
               open={addServiceOpen}
               onOpenChange={setAddServiceOpen}
               quotationId={quotation.id}
               supplierId={quotation.supplier_id}
-              kind={serviceKind}
+              kind={addLineKind}
               onSaved={refetch}
             />
           )}
@@ -1840,8 +1568,12 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
             <div className="flex items-center justify-between pr-6">
               <DialogTitle>
                 {modalMode === "edit"
-                  ? "Editar servicio"
-                  : "Detalle del servicio"}
+                  ? selectedIsMaterial
+                    ? "Editar material"
+                    : "Editar servicio"
+                  : selectedIsMaterial
+                    ? "Detalle del material"
+                    : "Detalle del servicio"}
               </DialogTitle>
               {modalMode === "view" && selectedService && (
                 <div className="flex items-center gap-1">
@@ -1858,7 +1590,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                     variant="outline"
                     size="icon"
                     className="h-8 w-8"
-                    title="Ver pagos del servicio"
+                    title={selectedIsMaterial ? "Ver pagos del material" : "Ver pagos del servicio"}
                     onClick={() => openServicePaymentsModal(selectedService)}
                   >
                     <CreditCard className="h-4 w-4" />
@@ -1909,9 +1641,13 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
               </div>
 
               {/* Cantidad / Cantidad Mala */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className={cn("grid gap-3", showBadQuantity && "grid-cols-2")}>
                 <div className="space-y-2">
-                  <Label>Cantidad</Label>
+                  <Label>
+                    {modalMode === "edit" && sit?.measurement_unit
+                      ? `Cantidad (${sit.measurement_unit})`
+                      : "Cantidad"}
+                  </Label>
                   <Input
                     type="number"
                     min={0}
@@ -1939,36 +1675,40 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                     </p>
                   )}
                 </div>
-                <div className="space-y-2">
-                  <Label>Cantidad Mala</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    disabled={modalMode === "view"}
-                    value={
-                      modalMode === "edit"
-                        ? editBadQuantity
-                        : (sit?.bad_quantity ?? "")
-                    }
-                    onChange={(e) => setEditBadQuantity(e.target.value)}
-                    placeholder="0"
-                    className={cn(
-                      modalMode === "view" &&
-                        "bg-muted text-muted-foreground cursor-not-allowed",
-                    )}
-                  />
-                </div>
+                {showBadQuantity && (
+                  <div className="space-y-2">
+                    <Label>Cantidad mala</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      disabled={modalMode === "view"}
+                      value={
+                        modalMode === "edit"
+                          ? editBadQuantity
+                          : (sit?.bad_quantity ?? "")
+                      }
+                      onChange={(e) => setEditBadQuantity(e.target.value)}
+                      placeholder="0"
+                      className={cn(
+                        modalMode === "view" &&
+                          "bg-muted text-muted-foreground cursor-not-allowed",
+                      )}
+                    />
+                  </div>
+                )}
               </div>
 
-              {/* Unidad de medida (siempre bloqueada) */}
-              <div className="space-y-2">
-                <Label>Unidad de medida</Label>
-                <Input
-                  disabled
-                  value={sit?.measurement_unit ?? "—"}
-                  className="bg-muted text-muted-foreground cursor-not-allowed"
-                />
-              </div>
+              {/* Unidad de medida: al editar ya va en la etiqueta de la cantidad */}
+              {modalMode === "view" && (
+                <div className="space-y-2">
+                  <Label>Unidad de medida</Label>
+                  <Input
+                    disabled
+                    value={sit?.measurement_unit ?? "—"}
+                    className="bg-muted text-muted-foreground cursor-not-allowed"
+                  />
+                </div>
+              )}
 
               {/* Precio */}
               <div className="space-y-2">
@@ -2296,7 +2036,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                 <TableBody>
                   {loadingHistory ? (
                     <TableSkeletonRows rows={5}>
-                      <SkeletonCell className="w-10" />
+                      <SkeletonCell className="w-6" />
                       <SkeletonCell />
                       <SkeletonCell />
                       <SkeletonCell align="right" className="w-10" />
@@ -2379,7 +2119,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                       <SkeletonCell />
                       <SkeletonCell />
                       <SkeletonCell />
-                      <SkeletonCell />
+                      <SkeletonCell className="w-10" />
                     </TableSkeletonRows>
                   ) : quotationPayments.map((p) => (
                     <TableRow key={p.id}>
@@ -2438,11 +2178,13 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
       <Dialog open={servicePaymentsOpen} onOpenChange={setServicePaymentsOpen}>
         <DialogContent className="sm:max-w-5xl">
           <DialogHeader>
-            <DialogTitle>Pagos del servicio</DialogTitle>
+            <DialogTitle>{selectedIsMaterial ? "Pagos del material" : "Pagos del servicio"}</DialogTitle>
           </DialogHeader>
           {!loadingServicePayments && servicePayments.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
-              Sin pagos registrados para este servicio
+              {selectedIsMaterial
+                ? "Sin pagos registrados para este material"
+                : "Sin pagos registrados para este servicio"}
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -2471,7 +2213,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                       <SkeletonCell />
                       <SkeletonCell />
                       <SkeletonCell />
-                      <SkeletonCell />
+                      <SkeletonCell className="w-10" />
                     </TableSkeletonRows>
                   ) : servicePayments.map((p) => (
                     <TableRow key={p.id}>
@@ -2541,14 +2283,18 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
             <p className="text-sm text-muted-foreground">
               Se cambiará el estado de{" "}
               <span className="font-semibold text-foreground">
-                {selectedServiceRows.size}
+                {selectedServicesList.length}
               </span>{" "}
-              servicio(s) seleccionado(s).
+              línea(s) seleccionada(s).
             </p>
             {loadingBulkSituations ? (
               <div className="flex justify-center py-4">
                 <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
               </div>
+            ) : bulkSituations.length === 0 ? (
+              <p className="text-sm">
+                Las líneas marcadas no tienen una situación siguiente en común.
+              </p>
             ) : (
               <div className="space-y-2">
                 <Label>Situación</Label>
@@ -2696,7 +2442,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                               </TableHeader>
                               <TableBody>
                                 {toSkip.map((r) => {
-                                  const svc = services.find(
+                                  const svc = selectedServicesList.find(
                                     (s) =>
                                       Number(s.id) === r.supplier_service_id,
                                   );
@@ -2822,13 +2568,6 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           </div>
         </DialogContent>
       </Dialog>
-
-      <QuotationConsumptionsDialog
-        open={consumptionsOpen}
-        onOpenChange={setConsumptionsOpen}
-        quotationId={quotation?.id ?? null}
-        quotationLabel={quotation?.code ?? null}
-      />
 
       <DeselectConfirmDialog {...deselectDialogProps} />
     </div>
