@@ -1,140 +1,73 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchQuotationById, fetchQuotationByIdServices } from "../services/Quotations.service";
-import {
-  QuotationDetailApi,
-  QuotationPaymentTotals,
-  QuotationServiceApi,
-  QuotationsPaginationState,
-  ServiceTab,
-} from "../types/Quotations.types";
+import { fetchQuotationById } from "../services/Quotations.service";
+import { QuotationDetailApi, ServiceTab } from "../types/Quotations.types";
+import { QuotationLines, useQuotationLines } from "./useQuotationLines";
 
+/** El orden en que se ven las tablas del detalle. */
+const KINDS: ServiceTab[] = ["SERVICE", "MATERIAL"];
+
+/**
+ * Una cotización con sus líneas. Un proveedor puede vender material y además
+ * hacer el trabajo, así que la misma cotización lleva servicios, materiales o
+ * los dos: se piden por separado y se enseña solo lo que tenga.
+ */
 export const useQuotationDetail = (id: number) => {
   const [quotation, setQuotation] = useState<QuotationDetailApi["quotation"] | null>(null);
-  const [services, setServices] = useState<QuotationServiceApi[]>([]);
-  /** Lo que se le debe al taller por TODA la cotización (no la página). */
-  const [paymentTotals, setPaymentTotals] = useState<QuotationPaymentTotals | null>(null);
-  const [pagination, setPagination] = useState<QuotationsPaginationState>({
-    p_page: 1,
-    p_size: 20,
-    total: 0,
-  });
   const [loading, setLoading] = useState(true);
-  const [loadingServices, setLoadingServices] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState<string>("");
-  // Pestaña activa. Viaja al backend como un filtro más, igual que la
-  // búsqueda, para que el total y la paginación sean los de esa pestaña.
-  const [serviceKind, setServiceKind] = useState<ServiceTab>("SERVICE");
 
-  const load = useCallback(async () => {
-    if (!id) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await fetchQuotationById(id);
-      setQuotation(data.quotation);
-    } catch (err) {
-      console.error("Error fetching quotation detail:", err);
-      setError("No se pudo cargar la cotización");
-    } finally {
-      setLoading(false);
-    }
+  const servicios = useQuotationLines(id, "SERVICE");
+  const materiales = useQuotationLines(id, "MATERIAL");
+
+  const { reset: resetServicios, refetch: refetchServicios } = servicios;
+  const { reset: resetMateriales, refetch: refetchMateriales } = materiales;
+
+  const loadHeader = useCallback(async () => {
+    const data = await fetchQuotationById(id);
+    setQuotation(data.quotation);
   }, [id]);
 
-  const loadServices = useCallback(
-    async (page: number, size: number, searchTerm: string, kind: ServiceTab) => {
-      if (!id) return;
-      setLoadingServices(true);
-      try {
-        const response = await fetchQuotationByIdServices({
-          id,
-          search: searchTerm || null,
-          page,
-          size,
-          kind,
-        });
-        setServices(response.data);
-        setPaymentTotals(
-          response.totals
-            ? {
-                payable: Number(response.totals.payable) || 0,
-                paid: Number(response.totals.paid) || 0,
-                pending: Number(response.totals.pending) || 0,
-              }
-            : null,
-        );
-        setPagination({
-          p_page: response.page.page,
-          p_size: response.page.size,
-          total: response.page.total,
-        });
-      } catch (err) {
-        console.error("Error fetching quotation services:", err);
-        setError("No se pudieron cargar los servicios de la cotización");
-      } finally {
-        setLoadingServices(false);
-      }
-    },
-    [id],
-  );
-
   useEffect(() => {
-    load();
-    loadServices(1, 20, "", "SERVICE");
-  }, [load, loadServices]);
-
-  const onPageChange = useCallback(
-    (page: number) => {
-      loadServices(page, pagination.p_size, search, serviceKind);
-    },
-    [loadServices, pagination.p_size, search, serviceKind],
-  );
-
-  const onPageSizeChange = useCallback(
-    (size: number) => {
-      loadServices(1, size, search, serviceKind);
-    },
-    [loadServices, search, serviceKind],
-  );
-
-  const onSearchChange = useCallback(
-    (value: string) => {
-      setSearch(value);
-      loadServices(1, pagination.p_size, value, serviceKind);
-    },
-    [loadServices, pagination.p_size, serviceKind],
-  );
-
-  /** Cambiar de pestaña recarga desde la página 1: es otra lista. */
-  const onServiceKindChange = useCallback(
-    (kind: ServiceTab) => {
-      setServiceKind(kind);
-      loadServices(1, pagination.p_size, search, kind);
-    },
-    [loadServices, pagination.p_size, search],
-  );
+    if (!id) return;
+    let vigente = true;
+    setLoading(true);
+    setError(null);
+    // Las tres juntas: sin los dos tipos de línea no se sabe qué tablas van.
+    Promise.all([loadHeader(), resetServicios(), resetMateriales()])
+      .catch((err) => {
+        console.error("Error fetching quotation detail:", err);
+        if (vigente) setError("No se pudo cargar la cotización");
+      })
+      .finally(() => {
+        if (vigente) setLoading(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [id, loadHeader, resetServicios, resetMateriales]);
 
   const refetch = useCallback(async () => {
     await Promise.all([
-      load(),
-      loadServices(pagination.p_page, pagination.p_size, search, serviceKind),
+      loadHeader().catch((err) => console.error("Error fetching quotation detail:", err)),
+      refetchServicios(),
+      refetchMateriales(),
     ]);
-  }, [load, loadServices, pagination.p_page, pagination.p_size, search, serviceKind]);
+  }, [loadHeader, refetchServicios, refetchMateriales]);
+
+  const lines: Record<ServiceTab, QuotationLines> = {
+    SERVICE: servicios,
+    MATERIAL: materiales,
+  };
 
   return {
     quotation,
-    services,
-    paymentTotals,
-    serviceKind,
-    onServiceKindChange,
-    pagination,
+    lines,
+    /** Los tipos que la cotización tiene de verdad, en orden. */
+    kinds: KINDS.filter((kind) => lines[kind].lineCount > 0),
+    // El backend los calcula sobre TODA la cotización, pidas el tipo que pidas.
+    paymentTotals: servicios.totals ?? materiales.totals,
     loading,
-    loadingServices,
     error,
-    search,
-    onPageChange,
-    onPageSizeChange,
-    onSearchChange,
     refetch,
   };
 };

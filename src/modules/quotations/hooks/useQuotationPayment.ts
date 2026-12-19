@@ -4,13 +4,11 @@ import { errorMessageOf } from "@/shared/utils/functionError";
 import { getPaymentMethodsIsActiveTrueAndActiveTrue } from "@/shared/services/service";
 import { PaymentMethodOption } from "@/modules/suppliers/hooks/useSupplierPayments";
 import {
-  addSupplierPaymentApi,
+  addSupplierPaymentsBulkApi,
   uploadSupplierPaymentVoucherApi,
 } from "@/modules/suppliers/services/supplierPayments.service";
-import {
-  AddSupplierPaymentPayload,
-  SupplierPaymentRow,
-} from "@/modules/suppliers/types/supplierPayments.types";
+import { SupplierPaymentRow } from "@/modules/suppliers/types/supplierPayments.types";
+import type { QuotationPaymentInput } from "../components/quotations/QuotationPaymentDialog";
 import { fetchQuotationByIdServices } from "../services/Quotations.service";
 import { QuotationServiceApi } from "../types/Quotations.types";
 
@@ -22,7 +20,7 @@ interface QuotationRef {
   supplierName: string;
 }
 
-/** Todas las líneas de servicio de una vez: no se paga por páginas. */
+/** Todas las líneas de una vez: no se paga por páginas. */
 const ALL_SERVICES = 500;
 
 const toNumber = (value: number | string | null | undefined) => Number(value ?? 0) || 0;
@@ -49,15 +47,12 @@ const toPaymentRow = (service: QuotationServiceApi, quotation: QuotationRef): Su
 };
 
 /**
- * Pagar desde la cotización, eligiendo a qué servicio va el pago.
- *
- * Se ofrecen solo los servicios con algo pendiente, y el importe arranca en lo
- * pendiente del elegido. El saldo lo valida el SP (sp_add_supplier_payment),
- * igual que en «Pagos a proveedores».
+ * Pagar desde la cotización: las líneas marcadas o, sin marcar nada, todo lo
+ * pendiente. Entran todos los pagos o ninguno, y el saldo lo valida el SP
+ * (sp_add_supplier_payments_bulk), igual que en «Pagos a proveedores».
  */
 export const useQuotationPayment = (quotation: QuotationRef | null, onPaid?: () => void) => {
-  const [choices, setChoices] = useState<SupplierPaymentRow[]>([]);
-  const [target, setTarget] = useState<SupplierPaymentRow | null>(null);
+  const [rows, setRows] = useState<SupplierPaymentRow[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
   const [opening, setOpening] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -77,7 +72,8 @@ export const useQuotationPayment = (quotation: QuotationRef | null, onPaid?: () 
       .catch(console.error);
   }, []);
 
-  const open = async () => {
+  /** Los saldos se vuelven a pedir: los de pantalla pueden ser viejos. */
+  const open = async (lineIds: number[] = []) => {
     if (!quotation) return;
     try {
       setOpening(true);
@@ -86,20 +82,24 @@ export const useQuotationPayment = (quotation: QuotationRef | null, onPaid?: () 
         search: null,
         page: 1,
         size: ALL_SERVICES,
-        kind: "SERVICE",
       });
       const pendientes = response.data
         .map((service) => toPaymentRow(service, quotation))
-        .filter((row) => row.balance > 0);
+        .filter(
+          (row) =>
+            row.balance > 0 && (lineIds.length === 0 || lineIds.includes(row.serviceId)),
+        );
       if (pendientes.length === 0) {
         toast({ variant: "info",
-          title: "No hay nada pendiente de pago",
-          description: "Un servicio se debe cuando se recibe.",
+          title:
+            lineIds.length > 0
+              ? "Lo marcado no tiene nada pendiente de pago"
+              : "No hay nada pendiente de pago",
+          description: "Una línea se paga desde que está en proceso o recibida.",
         });
         return;
       }
-      setChoices(pendientes);
-      setTarget(pendientes[0]);
+      setRows(pendientes);
     } catch (error) {
       toast({
         title: "No se pudo consultar lo pendiente",
@@ -111,22 +111,28 @@ export const useQuotationPayment = (quotation: QuotationRef | null, onPaid?: () 
     }
   };
 
-  const choose = (serviceId: number) =>
-    setTarget(choices.find((row) => row.serviceId === serviceId) ?? null);
+  const close = () => setRows([]);
 
-  const close = () => {
-    setTarget(null);
-    setChoices([]);
-  };
-
-  const submit = async (payload: AddSupplierPaymentPayload, voucher: File | null) => {
+  const submit = async ({ payments, voucher, ...payment }: QuotationPaymentInput) => {
+    if (!quotation) return;
     setSaving(true);
     try {
       const voucherUrl = voucher
-        ? await uploadSupplierPaymentVoucherApi(payload.supplierQuotationId, voucher)
+        ? await uploadSupplierPaymentVoucherApi(quotation.id, voucher)
         : null;
-      await addSupplierPaymentApi({ ...payload, voucherUrl });
-      toast({ title: "Pago registrado", variant: "success" });
+      await addSupplierPaymentsBulkApi({
+        ...payment,
+        payments: payments.map(({ serviceId, amount }) => ({
+          supplierQuotationId: quotation.id,
+          supplierServiceId: serviceId,
+          amount,
+        })),
+        voucherUrl,
+      });
+      toast({
+        title: payments.length === 1 ? "Pago registrado" : `${payments.length} pagos registrados`,
+        variant: "success",
+      });
       close();
       onPaid?.();
     } catch (error) {
@@ -140,5 +146,5 @@ export const useQuotationPayment = (quotation: QuotationRef | null, onPaid?: () 
     }
   };
 
-  return { choices, target, paymentMethods, opening, saving, open, choose, close, submit };
+  return { rows, paymentMethods, opening, saving, open, close, submit };
 };
