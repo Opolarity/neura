@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getTodayDate, getLimaDateTimeNow, limaDateTimeLocalToIso } from "@/shared/utils/date";
 import { useNavigate, useParams } from 'react-router-dom';
 import { useToast } from '@/hooks/use-toast';
@@ -8,6 +8,7 @@ import { AddProductAdapter, EMPTY_WHOLESALE_PROMO } from '../adapters/AddProduct
 import { createCategoryApi, categoriesListApi } from '../services/Categories.service';
 import { createTag } from '../services/Tags.service';
 import { createBrand } from '../services/Brands.service';
+import { activeTermGroups, mergeVariations, variationKey, variationUnits } from '../utils/variations';
 import { slugify } from '@/shared/utils/slug';
 import type {
   ProductImage, 
@@ -62,17 +63,23 @@ export const useAddProduct = () => {
   // Variations state
   const [variations, setVariations] = useState<ProductVariation[]>([]);
   const [variationSkus, setVariationSkus] = useState<Record<string, string>>({});
-  const [selectedTermGroups, setSelectedTermGroups] = useState<number[]>([]);
   const [selectedTerms, setSelectedTerms] = useState<Record<number, number[]>>({});
   
   // Original terms for tracking changes in edit mode
   const [originalSelectedTerms, setOriginalSelectedTerms] = useState<Record<number, number[]>>({});
   const [attributesHaveChanged, setAttributesHaveChanged] = useState(false);
   
-  // Reset variations dialog state
-  const [showResetVariationsDialog, setShowResetVariationsDialog] = useState(false);
-  const [pendingTermChange, setPendingTermChange] = useState<{ groupId: number; termId: number } | null>(null);
-  
+  // Variaciones que salieron al desmarcar un valor: si se vuelve a marcar,
+  // regresan con lo que tenían.
+  const removedVariations = useRef(new Map<string, ProductVariation>());
+
+  // Cambio de atributos que quitaría variaciones con stock: espera confirmación.
+  const [pendingTermChange, setPendingTermChange] = useState<{
+    groupId: number;
+    termId: number;
+    losing: ProductVariation[];
+  } | null>(null);
+
   // Reference data
   const [categories, setCategories] = useState<Category[]>([]);
   const [termGroups, setTermGroups] = useState<TermGroup[]>([]);
@@ -114,25 +121,33 @@ export const useAddProduct = () => {
     // In edit mode, only regenerate if attributes have changed
     if (isEditMode && productDataLoaded && !attributesHaveChanged) return;
     
-    const groupsWithTerms = Object.keys(selectedTerms)
-      .map(Number)
-      .filter(groupId => selectedTerms[groupId]?.length > 0);
-    
-    if (JSON.stringify(groupsWithTerms.sort()) !== JSON.stringify(selectedTermGroups.sort())) {
-      setSelectedTermGroups(groupsWithTerms);
-    }
-
-    if (isVariable && groupsWithTerms.length > 0) {
-      generateVariations();
-    } else if (!isVariable && priceLists.length > 0 && warehouses.length > 0) {
-      const singleVariation: ProductVariation = {
-        id: 'single',
-        attributes: [],
-        prices: priceLists.map(pl => ({ price_list_id: pl.id, price: 0, sale_price: undefined })),
-        stock: warehouses.map(w => ({ warehouse_id: w.id, stock: undefined, hadInitialValue: false })),
-        selectedImages: []
-      };
-      setVariations([singleVariation]);
+    if (isVariable) {
+      setVariations(prev => {
+        // Recién pasado a variable y sin atributos marcados: se queda como estaba.
+        const hasAttributes = prev.some(v => v.attributes.length > 0);
+        if (!hasAttributes && activeTermGroups(selectedTerms).length === 0) return prev;
+        const next = mergeVariations({
+          current: prev,
+          selectedTerms,
+          priceLists,
+          warehouses,
+          removed: removedVariations.current,
+        });
+        rememberRemoved(prev, next);
+        return next;
+      });
+    } else if (priceLists.length > 0 && warehouses.length > 0) {
+      setVariations(prev => {
+        const single: ProductVariation = removedVariations.current.get('') ?? {
+          id: 'single',
+          attributes: [],
+          prices: priceLists.map(pl => ({ price_list_id: pl.id, price: 0, sale_price: undefined })),
+          stock: warehouses.map(w => ({ warehouse_id: w.id, stock: undefined, hadInitialValue: false })),
+          selectedImages: []
+        };
+        rememberRemoved(prev, [single]);
+        return [single];
+      });
     }
   }, [isVariable, selectedTerms, priceLists, warehouses, isEditMode, productDataLoaded, attributesHaveChanged]);
 
@@ -203,6 +218,7 @@ export const useAddProduct = () => {
       setSelectedTags(adapted.tags);
       setSelectedBrands(adapted.brands);
       setProductImages(adapted.images);
+      removedVariations.current.clear();
       setVariations(adapted.variations);
       setVariationSkus(adapted.variationSkus);
       
@@ -231,45 +247,12 @@ export const useAddProduct = () => {
 
   // ================= Variations =================
 
-  const generateVariations = useCallback(() => {
-    const selectedTermsByGroup = selectedTermGroups.map(groupId => ({
-      groupId,
-      terms: selectedTerms[groupId] || []
-    }));
-
-    const combinations = generateCombinations(selectedTermsByGroup);
-    
-    const newVariations: ProductVariation[] = combinations.map((combination, index) => ({
-      id: `variation-${index}`,
-      attributes: combination,
-      prices: priceLists.map(pl => ({ price_list_id: pl.id, price: 0, sale_price: undefined })),
-      stock: warehouses.map(w => ({ warehouse_id: w.id, stock: undefined, hadInitialValue: false })),
-      selectedImages: []
-    }));
-
-    setVariations(newVariations);
-    // Clear SKUs when regenerating
-    setVariationSkus({});
-  }, [selectedTermGroups, selectedTerms, priceLists, warehouses]);
-
-  const generateCombinations = (termsByGroup: { groupId: number; terms: number[] }[]): { term_group_id: number; term_id: number }[][] => {
-    if (termsByGroup.length === 0) return [];
-    if (termsByGroup.length === 1) {
-      return termsByGroup[0].terms.map(termId => [{ term_group_id: termsByGroup[0].groupId, term_id: termId }]);
-    }
-
-    const [first, ...rest] = termsByGroup;
-    const restCombinations = generateCombinations(rest);
-    
-    const combinations: { term_group_id: number; term_id: number }[][] = [];
-    
-    for (const termId of first.terms) {
-      for (const restCombination of restCombinations) {
-        combinations.push([{ term_group_id: first.groupId, term_id: termId }, ...restCombination]);
-      }
-    }
-    
-    return combinations;
+  const rememberRemoved = (before: ProductVariation[], after: ProductVariation[]) => {
+    const kept = new Set(after.map(v => variationKey(v.attributes)));
+    before.forEach(v => {
+      const key = variationKey(v.attributes);
+      if (!kept.has(key)) removedVariations.current.set(key, v);
+    });
   };
 
   const getVariationLabel = useCallback((variation: ProductVariation) => {
@@ -336,12 +319,14 @@ export const useAddProduct = () => {
     setProductImages(prev => {
       const updated = prev.filter(img => img.id !== imageId)
         .map((img, index) => ({ ...img, order: index }));
-      setVariations(prevVariations => 
-        prevVariations.map(variation => ({
+      const withoutImage = (list: ProductVariation[]) =>
+        list.map(variation => ({
           ...variation,
           selectedImages: variation.selectedImages.filter(id => id !== imageId)
-        }))
-      );
+        }));
+      setVariations(withoutImage);
+      withoutImage([...removedVariations.current.values()])
+        .forEach(v => removedVariations.current.set(variationKey(v.attributes), v));
       return updated;
     });
   };
@@ -528,73 +513,52 @@ export const useAddProduct = () => {
     });
   };
 
-  // Check if a term change will affect existing variations
-  const checkIfChangeAffectsVariations = (termGroupId: number, termId: number): boolean => {
-    // If not in edit mode or no product loaded, no confirmation needed
-    if (!isEditMode || !productDataLoaded) return false;
-    
-    // If product is not variable, no confirmation needed
-    if (!isVariable) return false;
-    
-    // Check if there are existing variations with data
-    if (variations.length === 0) return false;
-    
-    // Check if there's any variation with actual data (prices or stock)
-    const hasDataInVariations = variations.some(v => 
-      v.prices.some(p => p.price && p.price > 0) ||
-      v.stock.some(s => s.stock && s.stock > 0)
-    );
-    
-    if (!hasDataInVariations) return false;
-    
-    return true;
+  const withToggledTerm = (
+    current: Record<number, number[]>,
+    termGroupId: number,
+    termId: number
+  ): Record<number, number[]> => {
+    const groupTerms = current[termGroupId] || [];
+    return {
+      ...current,
+      [termGroupId]: groupTerms.includes(termId)
+        ? groupTerms.filter(id => id !== termId)
+        : [...groupTerms, termId],
+    };
   };
 
   const applyTermChange = (termGroupId: number, termId: number) => {
-    setSelectedTerms(prev => {
-      const groupTerms = prev[termGroupId] || [];
-      const updated = groupTerms.includes(termId)
-        ? groupTerms.filter(id => id !== termId)
-        : [...groupTerms, termId];
-      
-      return { ...prev, [termGroupId]: updated };
-    });
+    setSelectedTerms(prev => withToggledTerm(prev, termGroupId, termId));
+    if (isEditMode && productDataLoaded) setAttributesHaveChanged(true);
   };
 
   const toggleTermSelection = (termGroupId: number, termId: number) => {
-    // If in edit mode and product data is loaded, check if we need confirmation
-    if (isEditMode && productDataLoaded && isVariable) {
-      const wouldAffect = checkIfChangeAffectsVariations(termGroupId, termId);
-      
-      if (wouldAffect) {
-        setPendingTermChange({ groupId: termGroupId, termId });
-        setShowResetVariationsDialog(true);
-        return;
-      }
+    const nextKeys = new Set(
+      mergeVariations({
+        current: variations,
+        selectedTerms: withToggledTerm(selectedTerms, termGroupId, termId),
+        priceLists,
+        warehouses,
+        removed: removedVariations.current,
+      }).map(v => variationKey(v.attributes))
+    );
+    // Solo se pregunta si el cambio deja fuera variaciones con stock.
+    const losing = variations.filter(
+      v => variationUnits(v) > 0 && !nextKeys.has(variationKey(v.attributes))
+    );
+    if (losing.length > 0) {
+      setPendingTermChange({ groupId: termGroupId, termId, losing });
+      return;
     }
-    
-    // No confirmation needed, apply change directly
     applyTermChange(termGroupId, termId);
-    
-    // Mark that attributes have changed
-    if (isEditMode && productDataLoaded) {
-      setAttributesHaveChanged(true);
-    }
   };
 
-  const confirmResetVariations = () => {
-    if (pendingTermChange) {
-      applyTermChange(pendingTermChange.groupId, pendingTermChange.termId);
-      setAttributesHaveChanged(true);
-      setPendingTermChange(null);
-    }
-    setShowResetVariationsDialog(false);
-  };
-
-  const cancelResetVariations = () => {
+  const confirmTermChange = () => {
+    if (pendingTermChange) applyTermChange(pendingTermChange.groupId, pendingTermChange.termId);
     setPendingTermChange(null);
-    setShowResetVariationsDialog(false);
   };
+
+  const cancelTermChange = () => setPendingTermChange(null);
 
   // ================= Variation Update Handlers =================
 
@@ -784,7 +748,6 @@ export const useAddProduct = () => {
           selectedChannels,
           productImages,
           variations,
-          attributesHaveChanged,
           createdAt,
           selectedTags,
           selectedBrands,
@@ -941,14 +904,12 @@ export const useAddProduct = () => {
     // Variations
     variations,
     variationSkus,
-    selectedTermGroups,
-    setSelectedTermGroups,
     selectedTerms,
     
-    // Reset variations dialog
-    showResetVariationsDialog,
-    confirmResetVariations,
-    cancelResetVariations,
+    // Confirmación al quitar variaciones con stock
+    variationsLosingStock: pendingTermChange?.losing ?? null,
+    confirmTermChange,
+    cancelTermChange,
     
     // Reference data
     categories,
