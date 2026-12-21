@@ -1,3 +1,4 @@
+import { variationKey } from '../utils/variations';
 import type { 
   ProductFormDataResponse, 
   ProductDetailsResponse,
@@ -306,7 +307,6 @@ export const AddProductAdapter = {
     selectedChannels: number[],
     productImages: ProductImage[],
     variations: ProductVariation[],
-    resetVariations: boolean = false,
     createdAt?: string,
     selectedTags: number[] = [],
     selectedBrands: number[] = [],
@@ -346,7 +346,9 @@ export const AddProductAdapter = {
       selectedBrands,
       productImages: imageRefs,
       variations: sanitizedVariations,
-      resetVariations,
+      // El backend empareja por atributos: actualiza las que existen y crea solo
+      // las nuevas. En true las desactiva todas y pierden SKU y stock.
+      resetVariations: false,
       createdAt,
       exhibitionStartDate,
       exhibitionEndDate,
@@ -359,18 +361,13 @@ export const AddProductAdapter = {
   sanitizeVariations(variations: ProductVariation[], isVariable: boolean) {
     const seen = new Set<string>();
     
-    const normalize = (v: ProductVariation) => v.attributes
-      .map(a => `${a.term_group_id}:${a.term_id}`)
-      .sort()
-      .join('|');
-
     const base = isVariable 
       ? variations.filter(v => v.attributes.length > 0) 
       : variations.slice(0, 1);
 
     return base
       .filter(v => {
-        const key = normalize(v);
+        const key = variationKey(v.attributes);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
