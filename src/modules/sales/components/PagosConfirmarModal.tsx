@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, Loader2, Search } from "lucide-react";
-import { formatDateTime } from "@/shared/utils/date";
+import { formatDateDisplay, formatDateTime } from "@/shared/utils/date";
 import {
   Dialog,
   DialogContent,
@@ -286,7 +286,9 @@ export const PagosConfirmarModal = ({
                   {payments.map((payment) => (
                     <TableRow key={payment.id}>
                       <TableCell className="whitespace-nowrap text-sm">
-                        {formatDateTime(payment.createdAt)}
+                        {payment.paymentDate
+                          ? formatDateDisplay(payment.paymentDate)
+                          : formatDateTime(payment.createdAt)}
                       </TableCell>
                       <TableCell className="font-medium">
                         {payment.franchiseName}
@@ -352,7 +354,11 @@ export const PagosConfirmarModal = ({
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
-                        {payment.status === "approved" ? (
+                        {payment.registeredByOvertake ? (
+                          <span className="text-sm text-muted-foreground">
+                            Registrado por Overtake
+                          </span>
+                        ) : payment.status === "approved" ? (
                           <div className="flex flex-col items-center gap-1">
                             <Button
                               size="sm"
