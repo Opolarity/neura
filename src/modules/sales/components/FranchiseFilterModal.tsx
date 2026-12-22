@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatDateDisplay, toDateInputValue } from "@/shared/utils/date";
 import {
   Dialog,
@@ -170,16 +170,20 @@ const FranchiseFilterModal = ({
   // Un franquiciado sin Neura no reporta ventas: sus líneas solo quedan
   // vendidas al registrar su pago, así que "Con ventas" escondería todo lo
   // que hay por cobrarle. Al elegir solo clientes sin Neura se pasa a "Todos",
-  // a la vista y antes de aplicar, para que se pueda volver a cambiar.
+  // a la vista y antes de aplicar, para que se pueda volver a cambiar. Al
+  // quitarlos vuelve a «Con ventas», salvo que el usuario haya elegido otro.
+  const salesStatusSwitched = useRef(false);
   const changeAccountIds = (ids: number[]) => {
     setSelectedAccountIds(ids);
     const chosen = franchisees.filter((option) => ids.includes(option.id));
-    if (
-      chosen.length > 0 &&
-      chosen.every((option) => option.withoutNeura) &&
-      selectedSalesStatus === "with_sales"
-    ) {
+    const onlyWithoutNeura =
+      chosen.length > 0 && chosen.every((option) => option.withoutNeura);
+    if (onlyWithoutNeura && selectedSalesStatus === "with_sales") {
+      salesStatusSwitched.current = true;
       setSelectedSalesStatus("all");
+    } else if (!onlyWithoutNeura && salesStatusSwitched.current) {
+      salesStatusSwitched.current = false;
+      setSelectedSalesStatus("with_sales");
     }
   };
 
@@ -213,6 +217,7 @@ const FranchiseFilterModal = ({
   };
 
   const handleClear = () => {
+    salesStatusSwitched.current = false;
     setStartDate(undefined);
     setEndDate(undefined);
     setSelectedAccountIds([]);
@@ -352,9 +357,10 @@ const FranchiseFilterModal = ({
                 <Label>Estado de venta</Label>
                 <Select
                   value={selectedSalesStatus}
-                  onValueChange={(value) =>
-                    setSelectedSalesStatus(value as FranchiseSalesStatus)
-                  }
+                  onValueChange={(value) => {
+                    salesStatusSwitched.current = false;
+                    setSelectedSalesStatus(value as FranchiseSalesStatus);
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
