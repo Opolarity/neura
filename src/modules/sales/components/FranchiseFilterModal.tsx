@@ -167,6 +167,22 @@ const FranchiseFilterModal = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
+  // Un franquiciado sin Neura no reporta ventas: sus líneas solo quedan
+  // vendidas al registrar su pago, así que "Con ventas" escondería todo lo
+  // que hay por cobrarle. Al elegir solo clientes sin Neura se pasa a "Todos",
+  // a la vista y antes de aplicar, para que se pueda volver a cambiar.
+  const changeAccountIds = (ids: number[]) => {
+    setSelectedAccountIds(ids);
+    const chosen = franchisees.filter((option) => ids.includes(option.id));
+    if (
+      chosen.length > 0 &&
+      chosen.every((option) => option.withoutNeura) &&
+      selectedSalesStatus === "with_sales"
+    ) {
+      setSelectedSalesStatus("all");
+    }
+  };
+
   const togglePaymentStatus = (status: FranchisePaymentStatus) => {
     setSelectedPaymentStatuses((current) =>
       current.includes(status)
@@ -226,7 +242,7 @@ const FranchiseFilterModal = ({
                   options={franchisees}
                   scrollable
                   value={selectedAccountIds}
-                  onChange={setSelectedAccountIds}
+                  onChange={changeAccountIds}
                 />
               </div>
 
