@@ -12845,6 +12845,17 @@ export type Database = {
         Args: { p_discount_id: number; p_order_id: number; p_user_id?: string }
         Returns: Json
       }
+      sp_register_franchise_payment_without_neura: {
+        Args: {
+          p_business_account_id: number
+          p_items: Json
+          p_payment_date: string
+          p_payment_method_id: number
+          p_request_key: string
+          p_voucher_urls: string[]
+        }
+        Returns: Json
+      }
       sp_rpt_cashflow_over_time: {
         Args: {
           p_branch_id?: number
