@@ -10,6 +10,10 @@ export type PendingPaymentRow = {
   createdAt: string;
   processedAt: string | null;
   status: PendingPaymentStatus;
+  /** Lo registró Overtake (franquiciado sin Neura): nace confirmado y sin factura. */
+  registeredByOvertake: boolean;
+  /** Día del pago "YYYY-MM-DD"; solo en los que registró Overtake. */
+  paymentDate: string | null;
   franchiseName: string;
   totalAmount: number;
   // Parte del pago cubierta con el crédito de franquicia (método DEB sobre la
@@ -41,7 +45,9 @@ type RawPendingRequest = {
   created_at: string;
   processed_at: string | null;
   status: PendingPaymentStatus;
+  from_fn?: string;
   payload: {
+    payment_date?: string | null;
     franchise_name: string;
     total_amount: number;
     credit_amount?: number | string | null;
@@ -52,7 +58,7 @@ type RawPendingRequest = {
     movement_code: string;
     business_account_id: number;
     payment_method_id: number;
-    order_products: Array<{
+    order_products?: Array<{
       company_order_id: number;
       sku: string;
       amount: number;
@@ -134,6 +140,8 @@ export const fetchPendingPayments = async ({
         createdAt: row.created_at,
         processedAt: row.processed_at,
         status: row.status,
+        registeredByOvertake: row.from_fn === "ovtk-franchise-payment",
+        paymentDate: row.payload.payment_date ?? null,
         franchiseName: row.payload.franchise_name,
         totalAmount,
         creditAmount,
