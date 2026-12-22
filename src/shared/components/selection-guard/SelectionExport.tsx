@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Download, Loader2 } from "lucide-react";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 import { SelectionSummary } from "./SelectionSummary";
@@ -8,6 +9,8 @@ interface SelectionExportProps {
   onExport: () => void;
   exporting?: boolean;
   disabled?: boolean;
+  /** Otras acciones sobre lo marcado: van entre el resumen y «Exportar». */
+  children?: ReactNode;
 }
 
 /**
@@ -20,6 +23,7 @@ export const SelectionExport = ({
   onExport,
   exporting = false,
   disabled = false,
+  children,
 }: SelectionExportProps) => {
   const { count } = selection;
   const label = count > 0 ? `Exportar ${count} seleccionado${count === 1 ? "" : "s"}` : "Exportar todo";
@@ -33,6 +37,7 @@ export const SelectionExport = ({
         onClear={selection.clear}
         selectingAll={selection.selectingAll}
       />
+      {children}
       <TooltipIconButton
         variant="outline"
         onClick={onExport}

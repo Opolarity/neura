@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Banknote,
   Boxes,
   ChevronDown,
   ListFilter,
@@ -17,6 +18,8 @@ import { CantidadesConfirmarModal } from "../components/CantidadesConfirmarModal
 import { ErroresDespachoModal } from "../components/ErroresDespachoModal";
 import { AjustarPrecioVentaModal } from "../components/AjustarPrecioVentaModal";
 import { CreateFranchiseeDialog } from "../components/CreateFranchiseeDialog";
+import { RegisterFranchisePaymentDialog } from "../components/RegisterFranchisePaymentDialog";
+import { unpaidUnits } from "../utils/franchisePayment";
 import { fetchQuantityAdjustments } from "../services/PendingQuantityAdjustments.service";
 import FranchiseFilterModal, {
   type FranchiseFilterValues,
@@ -71,11 +74,13 @@ import { SkeletonCell, TableLoadingArea, TableSkeletonRows } from "@/shared/comp
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { PaginationState } from "@/shared/components/pagination/Pagination";
 import { toastError } from "@/shared/utils/toastError";
+import { cn } from "@/shared/utils/utils";
 import { ComponentPermission } from "@/shared/components/component-permission";
 
 // Solo Overtake ajusta precios: las franquicias no entran a este ERP.
 const ADJUST_PRICE_CODES = ["sales_franchise.adjust_price"];
 const CREATE_FRANCHISEE_CODES = ["sales_franchise.create"];
+const PAY_CODES = ["sales_franchise.pay"];
 
 const formatCurrency = (value: number | null): string => {
   if (value === null) return "-";
@@ -165,12 +170,24 @@ const FranchiseProducts = () => {
     useState<FranchiseProductsFilters>(DEFAULT_FILTERS);
   const [searchInput, setSearchInput] = useState("");
 
+  // Toda línea cargada, por id. La selección guarda solo claves y sobrevive al
+  // paginar: aquí se sabe de quién es cada línea marcada sin volver a pedirla.
+  const [knownRows, setKnownRows] = useState<Map<number, FranchiseProductRow>>(new Map());
+  const rememberRows = useCallback((rows: FranchiseProductRow[]) => {
+    setKnownRows((prev) => {
+      const next = new Map(prev);
+      rows.forEach((row) => next.set(row.id, row));
+      return next;
+    });
+  }, []);
+
   const loadProducts = useCallback(async (f: FranchiseProductsFilters) => {
     try {
       setLoading(true);
       setError(null);
       const result = await fetchFranchiseProducts(f);
       setProducts(result.data);
+      rememberRows(result.data);
       setPagination(result.pagination);
       setSummary(result.summary);
       setFranchisees(result.franchisees);
@@ -180,7 +197,7 @@ const FranchiseProducts = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [rememberRows]);
 
   useEffect(() => {
     loadProducts(filters);
@@ -223,7 +240,11 @@ const FranchiseProducts = () => {
     pageKeys: products.map((item) => item.id),
     total: pagination.total,
     getKey: (item) => item.id,
-    fetchAll: async () => (await fetchAllFiltered()).data,
+    fetchAll: async () => {
+      const { data } = await fetchAllFiltered();
+      rememberRows(data);
+      return data;
+    },
   });
 
   // La búsqueda se aplica con la lupa o Enter. Con líneas marcadas se pide
@@ -252,6 +273,27 @@ const FranchiseProducts = () => {
   };
 
   const handleRefresh = () => loadProducts(filters);
+
+  // Pago de un franquiciado sin Neura: las líneas marcadas, también las de otras
+  // páginas. El botón no sale si hay algo de un franquiciado con Neura, y solo se
+  // habilita cuando con lo marcado se puede registrar un pago.
+  const [payingRows, setPayingRows] = useState<FranchiseProductRow[] | null>(null);
+  const markedRows = [...knownRows.values()].filter((row) => selection.keys.has(row.id));
+  const markedWithNeura = markedRows.some((row) => !row.withoutNeura);
+  const payableRows = markedRows.filter((row) => unpaidUnits(row) > 0);
+  const paymentBlocker = (() => {
+    if (markedRows.length === 0) return "Marca los productos que pagó un franquiciado sin Neura.";
+    if (new Set(markedRows.map((row) => row.tenantReference)).size > 1)
+      return "Marca productos de un solo franquiciado.";
+    if (payableRows.length === 0) return "Los productos marcados ya están pagados.";
+    return null;
+  })();
+
+  const handlePaymentRegistered = () => {
+    setPayingRows(null);
+    selection.clear();
+    handleRefresh();
+  };
 
   // Se recarga: un cliente convertido puede tener ya consignaciones en la lista.
   const handleFranchiseeCreated = () => {
@@ -574,7 +616,7 @@ const FranchiseProducts = () => {
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
         <CardHeader className="!p-4">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="flex gap-2">
               <Input
                 placeholder="Buscar producto o SKU..."
@@ -611,7 +653,28 @@ const FranchiseProducts = () => {
               onExport={handleExportExcel}
               exporting={exporting}
               disabled={loading || pagination.total === 0}
-            />
+            >
+              {/* Quien usa Neura paga desde su propio ERP: con algo suyo marcado no hay pago que registrar. */}
+              {!markedWithNeura && (
+                <ComponentPermission codeIn={PAY_CODES}>
+                  {/* El botón apagado no recibe el cursor: el motivo va en el contenedor. */}
+                  <span
+                    className={cn(paymentBlocker && "cursor-not-allowed")}
+                    title={paymentBlocker ?? undefined}
+                  >
+                    <Button
+                      variant="outline"
+                      className="gap-2"
+                      onClick={() => setPayingRows(payableRows)}
+                      disabled={paymentBlocker !== null}
+                    >
+                      <Banknote className="h-4 w-4" />
+                      Registrar pago
+                    </Button>
+                  </span>
+                </ComponentPermission>
+              )}
+            </SelectionExport>
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
@@ -795,6 +858,12 @@ const FranchiseProducts = () => {
         open={createFranchiseeOpen}
         onClose={() => setCreateFranchiseeOpen(false)}
         onCreated={handleFranchiseeCreated}
+      />
+
+      <RegisterFranchisePaymentDialog
+        rows={payingRows}
+        onClose={() => setPayingRows(null)}
+        onRegistered={handlePaymentRegistered}
       />
 
       <PagosConfirmarModal
