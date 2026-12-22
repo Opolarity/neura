@@ -38,7 +38,7 @@ type ProratableItem = {
 };
 
 // Reparte el ajuste global entre las líneas de productos en proporción a su total,
-// sumándolo al descuento de cada línea (un recargo lo resta). La última línea absorbe
+// sumándolo al descuento de cada línea (un recargo lo resta). La última línea cobrada absorbe
 // el redondeo para que la suma de líneas cuadre al centavo con el total de la venta.
 // El envío no se toca: se llama antes de agregar su línea.
 export const prorateGlobalDiscount = <T extends ProratableItem>(
@@ -52,9 +52,13 @@ export const prorateGlobalDiscount = <T extends ProratableItem>(
   const base = items.reduce((sum, i) => sum + i.total, 0);
   if (base <= 0) return items;
 
+  // Una línea gratuita (total 0) no recibe nada, ni siquiera el redondeo.
+  const lastIdx = items.reduce((last, item, idx) => (item.total > 0 ? idx : last), -1);
+
   let assigned = 0;
   return items.map((item, idx) => {
-    const isLast = idx === items.length - 1;
+    if (item.total <= 0) return item;
+    const isLast = idx === lastIdx;
     const share = isLast ? round2(target - assigned) : round2((target * item.total) / base);
     assigned = round2(assigned + share);
 
