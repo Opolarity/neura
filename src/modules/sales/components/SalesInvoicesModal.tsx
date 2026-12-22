@@ -33,6 +33,7 @@ import {
   calcShippingAmounts,
 } from "@/modules/invoices/utils/shippingItem";
 import { prorateGlobalDiscount, sumGlobalOrderDiscounts } from "@/modules/invoices/utils/orderDiscounts";
+import { withFreeItemReference } from "@/modules/invoices/services/freeItems.service";
 import { formatDateDisplay } from "@/shared/utils/date";
 import { ArrowUp, ChevronDown, Eye, FileText, Loader2, Printer } from "lucide-react";
 import {
@@ -481,7 +482,9 @@ export const SalesInvoicesModal = ({
       const totalAmount = Number(order.total);
       const totalTaxes = totalAmount - (totalAmount / 1.18);
 
-      const productItems = orderProducts.map((op: any) => {
+      // Los regalos van con su precio normal y un descuento igual (S-404).
+      const pricedProducts = await withFreeItemReference([order], orderProducts);
+      const productItems = pricedProducts.map((op: any) => {
         // T-630: order_products.product_discount es el descuento POR UNIDAD; el
         // campo discount del comprobante es el de la linea entera.
         const lineDiscount = Number(op.product_discount || 0) * Number(op.quantity);

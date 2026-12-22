@@ -9,6 +9,7 @@ import type { Types } from "@/shared/types/type";
 import type { InvoiceItemForm, InvoiceFormData, DocumentType, InvoiceProvider, InvoiceSerie } from "../types/Invoices.types";
 import { buildShippingFormItem } from "../utils/shippingItem";
 import { prorateGlobalDiscount, sumGlobalOrderDiscounts } from "../utils/orderDiscounts";
+import { withFreeItemReference } from "../services/freeItems.service";
 import { invokeFunction } from "@/integrations/supabase/invokeFunction";
 import { toastError } from "@/shared/utils/toastError";
 
@@ -219,7 +220,7 @@ export const useCreateInvoice = () => {
         // 3.2. Set Order Data (Creation from Order)
         if (data.order && !data.invoice) {
           const order = data.order;
-          const orderProducts = data.orderProducts || [];
+          const orderProducts = await withFreeItemReference([order], data.orderProducts || []);
 
           const existingInvoices = data.existingOrderInvoices || [];
           const hasFinalizedInvoice = existingInvoices.some((ei: any) =>
@@ -315,7 +316,7 @@ export const useCreateInvoice = () => {
         // 3.4. Set Payment Data (Creation from franchise Payment: one invoice for all its orders)
         if (data.payment && !data.invoice) {
           const payment = data.payment;
-          const orderProducts = data.orderProducts || [];
+          const orderProducts = await withFreeItemReference(data.orders || [], data.orderProducts || []);
 
           const invoicedOrderIds = [...new Set(
             (data.existingOrderInvoices || [])
@@ -470,7 +471,7 @@ export const useCreateInvoice = () => {
       }
 
       const order = data.order;
-      const orderProducts = data.orderProducts || [];
+      const orderProducts = await withFreeItemReference([order], data.orderProducts || []);
       const existingInvoices = data.existingOrderInvoices || [];
 
       // Check if order already has invoices
@@ -499,11 +500,11 @@ export const useCreateInvoice = () => {
 
       // Populate items
       const productItems: InvoiceItemForm[] = orderProducts.map((p: any) => {
-        const unitPrice = p.price || 0;
+        const unitPrice = parseFloat(p.product_price) || 0;
         const quantity = p.quantity || 1;
-        // T-630: sp_get_sale_by_id_products devuelve discount_amount POR UNIDAD;
+        // T-630: order_products.product_discount es el descuento POR UNIDAD;
         // el campo discount del comprobante es el de la linea entera.
-        const discount = (p.discount_amount || 0) * quantity;
+        const discount = (parseFloat(p.product_discount) || 0) * quantity;
         const base = quantity * unitPrice;
         const baseWithDiscount = base - discount;
         const total = +baseWithDiscount.toFixed(2);
