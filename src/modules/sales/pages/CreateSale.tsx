@@ -136,7 +136,7 @@ const WhatsAppSendButton = ({
 };
 
 const CreateSale = () => {
-  const { user } = useAuth();
+  const { user, permissionCodes } = useAuth();
   const {
     loading,
     saving,
@@ -260,6 +260,8 @@ const CreateSale = () => {
     isDirty,
     // Returns
     orderReturns,
+    canReturnOrder,
+    reloadSale,
     orderRefunded,
     customerPoints,
     savedPriceRules,
@@ -289,6 +291,7 @@ const CreateSale = () => {
 
   const [invoicesModalOpen, setInvoicesModalOpen] = useState(false);
   const [returnsModalOpen, setReturnsModalOpen] = useState(false);
+  const canCreateReturn = canReturnOrder && permissionCodes.includes("returns.create");
   const [franchiseProductsModalOpen, setFranchiseProductsModalOpen] =
     useState(false);
 
@@ -541,7 +544,7 @@ const CreateSale = () => {
           </h1>
         </div>
         <div className="flex flex-wrap gap-3 select-none">
-          {orderReturns.length > 0 && (
+          {!loading && (canCreateReturn || orderReturns.length > 0) && (
             <Button variant="outline" onClick={() => setReturnsModalOpen(true)}>
               Cambios y devoluciones
             </Button>
@@ -2796,6 +2799,9 @@ const CreateSale = () => {
         onOpenChange={setReturnsModalOpen}
         orderId={createdOrderId}
         returns={orderReturns}
+        canCreate={canCreateReturn}
+        hasUnsavedChanges={isDirty}
+        onCreated={reloadSale}
       />
 
       <Dialog

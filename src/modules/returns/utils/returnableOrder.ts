@@ -74,6 +74,18 @@ export const getReturnChoices = (order: ReturnableOrder): ReturnChoice[] => {
   ];
 };
 
+/** Las mismas opciones, dichas desde la venta: devolverla completa es cancelarla. */
+export const getSaleReturnChoices = (order: ReturnableOrder): ReturnChoice[] =>
+  getReturnChoices(order).map((choice) =>
+    choice.code === "DVT"
+      ? {
+          ...choice,
+          title: "Cancelar toda la venta",
+          detail: "Devuelve todo lo que queda y el pedido pasa a Reembolsado.",
+        }
+      : choice,
+  );
+
 /** Un pedido cancelado o ya devuelto por completo se ve, pero no se elige. */
 export const isSelectable = (order: ReturnableOrder) =>
   order.status_code !== "CAN" && !order.has_total && getReturnChoices(order).some((c) => !c.blocked);

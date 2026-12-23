@@ -30,11 +30,20 @@ import { getExchangeStockError } from "../utils/exchangeStock";
 
 const NO_SAVED_PAYMENTS: SavedReturnPayment[] = [];
 
-export const useCreateReturn = () => {
+interface UseCreateReturnOptions {
+    /** Pedido ya elegido (desde la venta): no se carga la lista para buscarlo. */
+    orderId?: number;
+    /** Qué hacer al terminar. Por omisión vuelve a la lista. */
+    onCreated?: () => void;
+}
+
+export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions = {}) => {
     const navigate = useNavigate();
     const { ensureProfile } = useUserProfile();
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    // El botón tarda un instante en desactivarse: dos clics seguidos crearían dos.
+    const submitting = useRef(false);
     const [showOrderModal, setShowOrderModal] = useState(true);
     const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
     const [situations, setSituations] = useState<Situation[]>([]);
@@ -75,7 +84,7 @@ export const useCreateReturn = () => {
 
     useEffect(() => {
         loadInitialData();
-        fetchOrders(1, "");
+        if (!orderId) fetchOrders(1, "");
     }, []);
 
     const loadInitialData = async () => {
@@ -88,25 +97,43 @@ export const useCreateReturn = () => {
             const moduleData = await returnsService.getModuleInfo("RTU");
             setModuleId(moduleData.id);
 
-            const [typesData, situationsData, docTypesData, paymentMethodsData, businessAccountsData] = await Promise.all([
+            const [typesData, situationsData, docTypesData, paymentMethodsData, businessAccountsData, orderData] = await Promise.all([
                 typesByModuleCode("RTU"),
                 returnsService.getSituations(moduleData.id),
                 returnsService.getDocumentTypes(),
                 returnsService.getPaymentMethods(),
                 getBusinessAccountIsActiveTrue(),
+                orderId ? returnsService.getDocumentProducts({ order_id: orderId }) : null,
             ]);
 
             setReturnTypes(typesData as ReturnType[]);
-            setSituations(
+            const loadedSituations: Situation[] =
                 (situationsData || []).map((s: any) => ({
                     ...s,
                     code: s.code || s.statuses?.code,
                     status_id: s.status_id,
-                }))
-            );
+                }));
+            setSituations(loadedSituations);
+            // Lo habitual es registrarlo cuando el producto ya volvió: «Aceptado» sale elegido.
+            const accepted = loadedSituations.find((s) => s.code?.endsWith("PHY"));
+            if (accepted) setSituationId(accepted.id.toString());
             setDocumentTypes(docTypesData);
             setPaymentMethods(paymentMethodsData);
             setBusinessAccounts(businessAccountsData);
+
+            const header = orderData?.header;
+            if (header?.return_summary) {
+                setPickedOrder({
+                    ...header.return_summary,
+                    id: header.order_id,
+                    date: null,
+                    customer_name: header.customer_name,
+                    document_number: header.customer_document_number,
+                    total: header.total,
+                    status_code: header.order_situation?.status_code ?? null,
+                    situation_name: header.order_situation_name,
+                });
+            }
         } catch (error: any) {
             console.error("Error loading data:", error);
             toastError(error, "Error al cargar los datos");
@@ -355,6 +382,7 @@ export const useCreateReturn = () => {
     // ── Submit ─────────────────────────────────────────────────────────────────
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (submitting.current) return;
         const labels = getReturnLabels(returnTypeCode);
 
         if (!selectedOrder || !selectedReturnType || !situationId) {
@@ -386,6 +414,7 @@ export const useCreateReturn = () => {
             return;
         }
 
+        submitting.current = true;
         setSaving(true);
 
         try {
@@ -461,7 +490,8 @@ export const useCreateReturn = () => {
                 description: returnPayments.remainingNotice,
                 variant: "success",
             });
-            navigate("/returns");
+            if (onCreated) onCreated();
+            else navigate("/returns");
           });
         } catch (error) {
             // Antes aquí se rearmaba el mensaje a mano (message + hint + código
@@ -470,6 +500,7 @@ export const useCreateReturn = () => {
             // a consola en vez de al toast.
             toastError(error, labels.createError);
         } finally {
+            submitting.current = false;
             setSaving(false);
         }
     };
