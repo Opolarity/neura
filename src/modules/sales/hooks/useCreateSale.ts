@@ -709,7 +709,9 @@ export const useCreateSale = () => {
 
   const filteredSituations = useMemo(() => {
     if (!salesData?.situations) return [];
-    if (!orderId) return salesData.situations;
+    // Reembolsado lo pone el sistema al registrar una devolución: no se ofrece
+    // en una venta nueva.
+    if (!orderId) return salesData.situations.filter((s) => s.code !== "REB-HDN");
 
     const baseId = savedOrderSituation || orderSituation;
     if (!baseId) return salesData.situations;
