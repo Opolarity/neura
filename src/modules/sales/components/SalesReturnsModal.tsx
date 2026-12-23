@@ -5,14 +5,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { RotateCcw, CreditCard, Eye, Package } from "lucide-react";
-import { SaleReturn } from "../types/Sales.types";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SaleReturn, SaleReturnProduct } from "../types/Sales.types";
 import { formatCurrency } from "../utils";
 import { formatDateTime } from "@/shared/utils/date";
-import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 
 interface SalesReturnsModalProps {
@@ -22,6 +19,59 @@ interface SalesReturnsModalProps {
   returns: SaleReturn[];
 }
 
+const situationVariant = (code: string | null): BadgeProps["variant"] => {
+  if (code?.includes("PHY")) return "success";
+  if (code?.includes("VIR")) return "warning";
+  return "destructive-soft";
+};
+
+const returnTitle = (ret: SaleReturn) =>
+  ret.return_type_name ||
+  (ret.products.some((p) => p.output) ? "Cambio" : "Devolución");
+
+const ProductLines = ({
+  title,
+  products,
+}: {
+  title: string;
+  products: SaleReturnProduct[];
+}) => {
+  if (products.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">{title}</p>
+      {products.map((p) => {
+        const amount = p.product_amount ?? 0;
+        return (
+          <div
+            key={p.id}
+            className="flex items-start justify-between gap-3 rounded bg-muted px-2 py-1 text-sm"
+          >
+            <span className="min-w-0 break-words">
+              {p.product_name}
+              {p.variation_terms.length > 0 &&
+                ` — ${p.variation_terms.join(" / ")}`}
+              {p.sku && (
+                <span className="ml-1 text-xs text-muted-foreground">
+                  ({p.sku})
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="mr-2 text-xs text-muted-foreground">
+                {p.return_quantity} × {formatCurrency(amount)}
+              </span>
+              <span className="font-medium">
+                {formatCurrency(p.return_quantity * amount)}
+              </span>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
 export const SalesReturnsModal = ({
   open,
   onOpenChange,
@@ -29,131 +79,99 @@ export const SalesReturnsModal = ({
   returns,
 }: SalesReturnsModalProps) => {
   const navigate = useNavigate();
+  const sorted = [...returns].sort((a, b) => b.id - a.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[640px]">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <RotateCcw className="w-5 h-5" />
-            Retornos
-            {orderId && (
-              <span className="text-muted-foreground font-normal text-sm">
-                — Pedido #{orderId}
-              </span>
-            )}
-          </DialogTitle>
+          <DialogTitle>Cambios y devoluciones</DialogTitle>
           <DialogDescription>
-            Devoluciones y retornos registrados para esta venta.
+            {orderId ? `Registrados en el pedido #${orderId}.` : "Registrados en esta venta."}
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="max-h-[500px] pr-2">
-          <div className="space-y-4 py-2">
-            {returns.map((ret) => (
-              <div
-                key={ret.id}
-                className="border rounded-lg p-4 space-y-3"
-              >
-                {/* Header del retorno */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-sm font-medium">#{ret.id}</span>
-                    <Badge variant="outline">{ret.return_type_name}</Badge>
-                    <Badge variant="secondary">{ret.status_name}</Badge>
-                    <Badge variant="outline" className="text-xs">
-                      {ret.situation_name}
-                    </Badge>
-                    {ret.order_situation_name && (
-                      <Badge variant="info" className="text-xs">
-                        Orden: {ret.order_situation_name}
+        <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+          {sorted.map((ret) => {
+            // Los importes negativos salen de caja hacia el cliente.
+            const payments = ret.payments.filter((p) => p.amount !== 0);
+            return (
+              <div key={ret.id} className="space-y-3 rounded-lg border p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">
+                      {returnTitle(ret)} #{ret.id}
+                    </span>
+                    {ret.return_situation_name && (
+                      <Badge variant={situationVariant(ret.return_situation_code)}>
+                        {ret.return_situation_name}
                       </Badge>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-muted-foreground">
-                      {formatDateTime(ret.created_at)}
-                    </span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="h-6 w-6"
-                      title="Ver retorno"
-                      onClick={() => navigate(`/returns/edit/${ret.id}`)}
-                    >
-                      <Eye className="w-4 h-4 text-muted-foreground" />
-                    </Button>
-                  </div>
+                  <span className="text-xs text-muted-foreground">
+                    {formatDateTime(ret.created_at)}
+                  </span>
                 </div>
 
-                {ret.reason && (
-                  <p className="text-sm text-muted-foreground italic">
-                    "{ret.reason}"
+                {ret.reason?.trim() && (
+                  <p className="break-words text-sm">
+                    <span className="text-muted-foreground">Motivo: </span>
+                    {ret.reason}
                   </p>
                 )}
 
-                {/* Productos */}
-                {ret.products.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                      <Package className="w-3 h-3" />
-                      Productos
-                    </div>
-                    {ret.products.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex justify-between text-sm px-2 py-1 bg-muted/40 rounded"
-                      >
-                        <span className="truncate">
-                          {p.product_name}
-                          {p.variation_terms.length > 0 &&
-                            ` — ${p.variation_terms.join(" / ")}`}
-                          <span className="text-muted-foreground text-xs ml-1">
-                            ({p.sku})
-                          </span>
-                        </span>
-                        <span className="shrink-0 ml-2 font-medium">
-                          x{p.return_quantity} · {formatCurrency(p.product_amount)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
+                <ProductLines
+                  title="El cliente devolvió"
+                  products={ret.products.filter((p) => !p.output)}
+                />
+                <ProductLines
+                  title="El cliente se llevó"
+                  products={ret.products.filter((p) => p.output)}
+                />
+
+                {ret.shipping_return && (
+                  <p className="text-sm">Incluye la devolución del envío.</p>
                 )}
 
-                {/* Pagos */}
-                {ret.payments.length > 0 && (
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                      <CreditCard className="w-3 h-3" />
-                      Pagos
-                    </div>
-                    {ret.payments.map((p) => (
-                      <div
-                        key={p.id}
-                        className="flex justify-between text-sm px-2 py-1 bg-muted/40 rounded"
-                      >
-                        <span>{p.payment_method_name}</span>
-                        <span className="font-medium">
+                <div className="space-y-1 border-t pt-3 text-sm">
+                  {payments.length === 0 ? (
+                    <p className="text-muted-foreground">Sin movimiento de dinero</p>
+                  ) : (
+                    payments.map((p) => (
+                      <div key={p.id} className="flex justify-between gap-3">
+                        <span>
+                          {p.amount < 0
+                            ? "Dinero devuelto al cliente"
+                            : "Dinero cobrado al cliente"}
+                          {p.payment_method_name && (
+                            <span className="text-muted-foreground">
+                              {" "}
+                              · {p.payment_method_name}
+                            </span>
+                          )}
+                        </span>
+                        <span className="shrink-0 font-semibold">
                           {formatCurrency(Math.abs(p.amount))}
                         </span>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    ))
+                  )}
+                </div>
 
-                <Separator />
-
-                <div className="flex justify-between text-sm font-semibold">
-                  <span>Total reembolsado</span>
-                  <span>
-                    {formatCurrency(ret.total_refund_amount)}
-                  </span>
+                <div className="flex justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate(`/returns/edit/${ret.id}`)}
+                  >
+                    Ver detalle
+                  </Button>
                 </div>
               </div>
-            ))}
-          </div>
-        </ScrollArea>
+            );
+          })}
+        </div>
       </DialogContent>
     </Dialog>
   );

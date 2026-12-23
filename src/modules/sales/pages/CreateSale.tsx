@@ -89,7 +89,6 @@ import CreateSaleSkeleton from "../components/sales/CreateSaleSkeleton";
 import { SalesHistoryModal } from "../components/SalesHistoryModal";
 import { SalesInvoicesModal } from "../components/SalesInvoicesModal";
 import { SalesReturnsModal } from "../components/SalesReturnsModal";
-import { SalesCambiosModal } from "../components/SalesCambiosModal";
 import { CancelOrderModal } from "../components/CancelOrderModal";
 import { getOrdersSituationsById } from "../services";
 import { getOrdersSituationsByIdAdapter } from "../adapters";
@@ -290,23 +289,9 @@ const CreateSale = () => {
 
   const [invoicesModalOpen, setInvoicesModalOpen] = useState(false);
   const [returnsModalOpen, setReturnsModalOpen] = useState(false);
-  const [cambiosModalOpen, setCambiosModalOpen] = useState(false);
   const [franchiseProductsModalOpen, setFranchiseProductsModalOpen] =
     useState(false);
 
-  // REB-HDN (Reembolsado) cuenta como retorno fisico: sp_create_return solo
-  // mueve la orden a ese estado cuando venia de la rama PHY, asi que un retorno
-  // creado sobre una orden ya reembolsada es la continuacion de ese mismo flujo.
-  // Sin este caso el retorno no entraba ni en phyReturns ni en cambiosReturns y
-  // quedaba invisible en los dos pop-ups.
-  const phyReturns = orderReturns.filter(
-    (r) =>
-      r.order_situation_code?.includes("PHY") ||
-      r.order_situation_code === "REB-HDN",
-  );
-  const cambiosReturns = orderReturns.filter((r) =>
-    r.order_situation_code?.includes("VIR"),
-  );
   const [showAddDiscount, setShowAddDiscount] = useState(false);
   const [newDiscountName, setNewDiscountName] = useState("");
   const [newDiscountAmount, setNewDiscountAmount] = useState("");
@@ -556,14 +541,9 @@ const CreateSale = () => {
           </h1>
         </div>
         <div className="flex flex-wrap gap-3 select-none">
-          {cambiosReturns.length > 0 && (
-            <Button variant="outline" onClick={() => setCambiosModalOpen(true)}>
-              Cambios
-            </Button>
-          )}
-          {phyReturns.length > 0 && (
+          {orderReturns.length > 0 && (
             <Button variant="outline" onClick={() => setReturnsModalOpen(true)}>
-              Retornos
+              Cambios y devoluciones
             </Button>
           )}
           <Button variant="outline" onClick={() => navigate("/sales")}>
@@ -2160,7 +2140,7 @@ const CreateSale = () => {
                 </div>
               )}
 
-              {/* Las devoluciones de dinero se listan en "Pagos de Retorno" */}
+              {/* Las devoluciones de dinero se listan en "Pagos de cambios y devoluciones" */}
 
               <input
                 ref={existingPaymentVoucherInputRef}
@@ -2579,7 +2559,7 @@ const CreateSale = () => {
                     <Separator />
                     <div className="space-y-2">
                       <Label className="text-sm font-medium text-orange-600 dark:text-orange-400">
-                        Pagos de Retorno
+                        Pagos de cambios y devoluciones
                       </Label>
                       {returnPayments.map((p) => (
                         <div
@@ -2815,14 +2795,7 @@ const CreateSale = () => {
         open={returnsModalOpen}
         onOpenChange={setReturnsModalOpen}
         orderId={createdOrderId}
-        returns={phyReturns}
-      />
-
-      <SalesCambiosModal
-        open={cambiosModalOpen}
-        onOpenChange={setCambiosModalOpen}
-        orderId={createdOrderId}
-        returns={cambiosReturns}
+        returns={orderReturns}
       />
 
       <Dialog
