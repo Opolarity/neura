@@ -149,8 +149,15 @@ export interface DocumentOrderSituation {
     status_name: string;
 }
 
+/** Lo pagado (neto de reembolsos) y lo que vale hoy el pedido, según `fn_order_refund_base`. */
+export interface RefundBase {
+    paid: number;
+    value: number;
+}
+
 export interface DocumentHeader {
     total: number;
+    refund_base?: RefundBase | null;
     discount: number;
     order_id: number;
     subtotal: number;

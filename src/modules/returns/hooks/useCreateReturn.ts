@@ -14,6 +14,7 @@ import {
     Situation,
     DocumentHeader,
     SavedReturnPayment,
+    RefundBase,
     PaymentMethodOption,
     BusinessAccountOption,
 } from "../types/Returns.types";
@@ -21,6 +22,7 @@ import { invokeFunction } from "@/integrations/supabase/invokeFunction";
 import { toastError } from "@/shared/utils/toastError";
 import { measure } from "@/lib/rum";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
+import { settleReturn } from "../utils/refund";
 import { getReturnLabels } from "../utils/returnLabels";
 import { getExchangeStockError } from "../utils/exchangeStock";
 
@@ -46,6 +48,7 @@ export const useCreateReturn = () => {
     const [moduleId, setModuleId] = useState<number>(0);
     const [userProfile, setUserProfile] = useState<any>(null);
     const [orderTotal, setOrderTotal] = useState<number>(0);
+    const [refundBase, setRefundBase] = useState<RefundBase | null>(null);
     const [orderSituationCode, setOrderSituationCode] = useState<string>("");
     const [orderSituationName, setOrderSituationName] = useState<string>("");
 
@@ -252,6 +255,7 @@ export const useCreateReturn = () => {
             setDocumentNumber(header.customer_document_number || selectedOrder.document_number);
             setShippingCost(header.shipping_cost || 0);
             setOrderTotal(header.total || orderTotal);
+            setRefundBase(header.refund_base ?? null);
 
             const situationCode = (header as any).order_situation?.code || '';
             const situationName =
@@ -381,16 +385,15 @@ export const useCreateReturn = () => {
     };
 
     // Positive = customer must pay; negative = we must refund customer
-    const calculateNetDifference = () => {
-        if (returnTypeCode === "CAM") {
-            return calculateExchangeTotal() - (calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
-        }
-        // DVT and others: always a refund
-        return -(calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
-    };
+    const settlement = settleReturn({
+        returned: calculateReturnTotal(),
+        exchanged: returnTypeCode === "CAM" ? calculateExchangeTotal() : 0,
+        shipping: shippingReturn ? shippingCost : 0,
+        base: refundBase,
+    });
 
     const returnPayments = useReturnPayments({
-        netDifference: calculateNetDifference(),
+        netDifference: settlement.net,
         enabled: returnMovesMoney(returnTypeCode, orderSituationCode),
         savedPayments: NO_SAVED_PAYMENTS,
         paymentMethods,
@@ -575,6 +578,7 @@ export const useCreateReturn = () => {
         orderTotal,
         orderSituationCode,
         orderSituationName,
+        settlement,
         calculateReturnTotal,
         calculateExchangeTotal,
         calculateDifference,

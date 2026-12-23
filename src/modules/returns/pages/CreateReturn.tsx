@@ -80,6 +80,7 @@ const CreateReturn = () => {
     updateExchangeProduct,
     orderTotal,
     orderSituationName,
+    settlement,
     calculateReturnTotal,
     calculateExchangeTotal,
     handleSubmit,
@@ -317,7 +318,7 @@ const CreateReturn = () => {
                     {returnProducts.length > 0 && (
                       <div className="mt-4 text-right">
                         <p className="text-lg font-bold">
-                          Total a Devolver:{" "}
+                          Valor de lo devuelto:{" "}
                           {formatCurrency(calculateReturnTotal())}
                         </p>
                       </div>
@@ -354,7 +355,7 @@ const CreateReturn = () => {
                     />
                     <div className="mt-4 text-right">
                       <p className="text-lg font-bold">
-                        Total a Devolver: {formatCurrency(calculateReturnTotal())}
+                        Valor de lo devuelto: {formatCurrency(calculateReturnTotal())}
                       </p>
                     </div>
                   </div>
@@ -391,7 +392,7 @@ const CreateReturn = () => {
                     {returnProducts.length > 0 && (
                       <div className="mt-4 text-right">
                         <p className="text-lg font-bold">
-                          Total a Devolver:{" "}
+                          Valor de lo devuelto:{" "}
                           {formatCurrency(calculateReturnTotal())}
                         </p>
                       </div>
@@ -429,7 +430,7 @@ const CreateReturn = () => {
                   />
                   <div className="mt-4 text-right">
                     <p className="text-lg font-bold">
-                      Total a Devolver: {formatCurrency(calculateReturnTotal())}
+                      Valor de lo devuelto: {formatCurrency(calculateReturnTotal())}
                     </p>
                   </div>
                 </CardContent>
@@ -443,6 +444,7 @@ const CreateReturn = () => {
           <div className="w-full shrink-0 space-y-5 lg:sticky lg:top-4 lg:h-fit lg:max-h-[calc(100dvh-6rem)] lg:w-80 lg:overflow-y-auto">
             <ReturnSummary
               isCAM={isCAM}
+              settlement={settlement}
               orderTotal={orderTotal}
               calculateReturnTotal={calculateReturnTotal}
               calculateExchangeTotal={calculateExchangeTotal}
