@@ -9,6 +9,31 @@ export interface Order {
     shipping_cost: number | null;
 }
 
+/** Pedido del pop-up «Nuevo cambio o devolución» (get-return-order-and-return). */
+export interface ReturnableOrder {
+    id: number;
+    date: string | null;
+    created_at?: string | null;
+    customer_name: string | null;
+    customer_lastname?: string | null;
+    document_number: string | null;
+    total: number;
+    status_code: string | null;
+    situation_name: string | null;
+    sold_units: number;
+    /** Unidades de la venta que aún se pueden devolver. */
+    pending_units: number;
+    is_delivered: boolean;
+    has_total: boolean;
+    has_partial: boolean;
+    has_exchange: boolean;
+    has_open_return: boolean;
+    /** Aun devolviendo todo lo de la venta, el cliente se queda con algo recibido en un cambio. */
+    leaves_exchanged: boolean;
+    /** Cambios con productos que el cliente todavía tiene. */
+    exchanges: Array<{ return_id: number; units: number; products: string }>;
+}
+
 export interface OrderProduct {
     id: number;
     product_variation_id: number;
