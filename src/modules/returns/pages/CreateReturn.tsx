@@ -318,7 +318,7 @@ const CreateReturn = () => {
                     {returnProducts.length > 0 && (
                       <div className="mt-4 text-right">
                         <p className="text-lg font-bold">
-                          Total a Devolver:{" "}
+                          Valor de lo devuelto:{" "}
                           {formatCurrency(calculateReturnTotal())}
                         </p>
                       </div>
@@ -355,7 +355,7 @@ const CreateReturn = () => {
                     />
                     <div className="mt-4 text-right">
                       <p className="text-lg font-bold">
-                        Total a Devolver: {formatCurrency(calculateReturnTotal())}
+                        Valor de lo devuelto: {formatCurrency(calculateReturnTotal())}
                       </p>
                     </div>
                   </div>
@@ -392,7 +392,7 @@ const CreateReturn = () => {
                     {returnProducts.length > 0 && (
                       <div className="mt-4 text-right">
                         <p className="text-lg font-bold">
-                          Total a Devolver:{" "}
+                          Valor de lo devuelto:{" "}
                           {formatCurrency(calculateReturnTotal())}
                         </p>
                       </div>
@@ -430,7 +430,7 @@ const CreateReturn = () => {
                   />
                   <div className="mt-4 text-right">
                     <p className="text-lg font-bold">
-                      Total a Devolver: {formatCurrency(calculateReturnTotal())}
+                      Valor de lo devuelto: {formatCurrency(calculateReturnTotal())}
                     </p>
                   </div>
                 </CardContent>
