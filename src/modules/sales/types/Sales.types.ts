@@ -120,24 +120,24 @@ export interface SaleReturnProduct {
 
 export interface SaleReturn {
   id: number;
-  reason: string;
+  reason: string | null;
   order_id: number;
   payments: SaleReturnPayment[];
   products: SaleReturnProduct[];
   module_id: number;
-  status_id: number;
+  return_status_id: number | null;
   created_at: string;
   created_by: string;
-  status_code: string;
-  status_name: string;
-  situation_id: number;
+  return_status_code: string | null;
+  return_status_name: string | null;
+  return_situation_id: number | null;
   return_type_id: number;
-  situation_code: string;
-  situation_name: string;
+  return_situation_code: string | null;
+  return_situation_name: string | null;
   shipping_return: boolean;
   parent_return_id: number | null;
-  return_type_code: string;
-  return_type_name: string;
+  return_type_code: string | null;
+  return_type_name: string | null;
   order_situation_id: number | null;
   order_situation_code: string | null;
   order_situation_name: string | null;
