@@ -5,12 +5,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SaleReturn, SaleReturnProduct } from "../types/Sales.types";
 import { formatCurrency } from "../utils";
 import { formatDateTime } from "@/shared/utils/date";
 import { useNavigate } from "react-router-dom";
+import { situationVariant } from "@/modules/returns/utils/returnSituation";
 
 interface SalesReturnsModalProps {
   open: boolean;
@@ -18,12 +19,6 @@ interface SalesReturnsModalProps {
   orderId?: number | null;
   returns: SaleReturn[];
 }
-
-const situationVariant = (code: string | null): BadgeProps["variant"] => {
-  if (code?.includes("PHY")) return "success";
-  if (code?.includes("VIR")) return "warning";
-  return "destructive-soft";
-};
 
 const returnTitle = (ret: SaleReturn) =>
   ret.return_type_name ||
