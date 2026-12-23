@@ -2,10 +2,16 @@ import type { BadgeProps } from "@/components/ui/badge";
 import type { ReturnableOrder } from "../types/Returns.types";
 
 type BadgeInfo = { label: string; variant: NonNullable<BadgeProps["variant"]> };
-export type ReturnOption = { code: "DVT" | "DVP" | "CAM"; blocked: string | null };
-
-/** De dónde sale el producto que trae el cliente: la venta o un cambio anterior. */
-export type ExchangeOrigin = "order" | number;
+export type ReturnChoice = {
+  key: string;
+  code: "DVT" | "DVP" | "CAM";
+  /** Cambio del que sale el producto; null si es de la venta. */
+  fromReturnId: number | null;
+  /** Sin título se usa el nombre del tipo. */
+  title?: string;
+  detail: string;
+  blocked: string | null;
+};
 
 const joinIds = (order: ReturnableOrder) => {
   const ids = order.exchanges.map((e) => `#${e.return_id}`);
@@ -30,35 +36,50 @@ export const getOrderBadges = (order: ReturnableOrder): BadgeInfo[] => {
 };
 
 /** Qué se puede hacer con el pedido y, si algo no se puede, por qué. */
-export const getReturnOptions = (order: ReturnableOrder): ReturnOption[] => {
+export const getReturnChoices = (order: ReturnableOrder): ReturnChoice[] => {
   const nothingLeft = order.pending_units > 0 ? null : "No quedan productos de la venta por devolver.";
   return [
     {
+      key: "DVT",
       code: "DVT",
+      fromReturnId: null,
+      detail: "Devuelve todo lo que queda de la venta.",
       blocked:
         nothingLeft ??
         (order.leaves_exchanged ? `El cliente tiene productos recibidos en ${joinIds(order)}.` : null) ??
         (order.is_delivered ? null : "El pedido sigue en proceso. Usa la devolución parcial."),
     },
-    { code: "DVP", blocked: nothingLeft },
     {
-      code: "CAM",
-      blocked: order.pending_units > 0 || order.exchanges.length > 0 ? null : "No quedan productos por cambiar.",
+      key: "DVP",
+      code: "DVP",
+      fromReturnId: null,
+      detail: "Devuelve solo algunos productos.",
+      blocked: nothingLeft,
     },
+    {
+      key: "CAM",
+      code: "CAM",
+      fromReturnId: null,
+      detail: "Trae un producto de la venta y se lleva otro.",
+      blocked: nothingLeft,
+    },
+    ...order.exchanges.map((e): ReturnChoice => ({
+      key: `CAM-${e.return_id}`,
+      code: "CAM",
+      fromReturnId: e.return_id,
+      title: `Cambiar lo recibido en el cambio #${e.return_id}`,
+      detail: e.products,
+      blocked: null,
+    })),
   ];
 };
 
 /** Un pedido cancelado o ya devuelto por completo se ve, pero no se elige. */
 export const isSelectable = (order: ReturnableOrder) =>
-  order.status_code !== "CAN" && !order.has_total && getReturnOptions(order).some((o) => !o.blocked);
+  order.status_code !== "CAN" && !order.has_total && getReturnChoices(order).some((c) => !c.blocked);
 
 export const getPendingLabel = (order: ReturnableOrder) => {
   if (!isSelectable(order)) return "Nada";
   if (order.pending_units === 0) return "Solo cambio";
   return `${order.pending_units} de ${order.sold_units}`;
 };
-
-export const getExchangeOrigins = (order: ReturnableOrder): ExchangeOrigin[] => [
-  ...(order.pending_units > 0 ? (["order"] as const) : []),
-  ...order.exchanges.map((e) => e.return_id),
-];
