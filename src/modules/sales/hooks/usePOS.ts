@@ -14,7 +14,7 @@ import {
   type RuleApplication,
 } from "../rules/applyPriceRules";
 import { applyShippingRule, type ShippingRule } from "../rules/shippingRule";
-import { groupRuleApplications, ruleSavingKey, ruleSavingsByVariation } from "../rules/ruleSavings";
+import { groupRuleApplications, lineRuleLabels, ruleSavingKey, ruleSavingsByVariation } from "../rules/ruleSavings";
 import { clampPercent, resolveOrderDiscounts, withPercentDiscount } from "../utils/percentDiscount";
 import {
   COUPON_PENDING_MESSAGE,
@@ -1074,6 +1074,7 @@ export const usePOS = () => {
     [ruleApplicationRows, priceRuleItems],
   );
   const variationRuleSavings = useMemo(() => ruleSavingsByVariation(ruleItems, cart), [ruleItems, cart]);
+  const cartRuleLabels = useMemo(() => lineRuleLabels(ruleItems, cart), [ruleItems, cart]);
 
   const total = useMemo(() => {
     return subtotal + discountAmount + shippingCostValue;
@@ -1597,6 +1598,7 @@ export const usePOS = () => {
     shippingRule,
     ruleApplications,
     variationRuleSavings,
+    cartRuleLabels,
     couponCode,
     couponError,
     // Aplicar uno nuevo descarta el motivo del rechazo anterior.

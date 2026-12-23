@@ -22,7 +22,13 @@ import type { POSCartItem } from "../../../types/POS.types";
 import type { PaginatedProductVariation, PaginationMeta, OrderDiscount } from "../../../types";
 import type { OrderDiscountRule, RuleApplication } from "../../../rules/applyPriceRules";
 import { shippingRuleName, type ShippingRule } from "../../../rules/shippingRule";
-import { ruleApplicationLabel, ruleSavingKey } from "../../../rules/ruleSavings";
+import {
+  discountsWithoutLine,
+  ruleApplicationLabel,
+  ruleLineKey,
+  ruleSavingKey,
+  type LineRuleLabel,
+} from "../../../rules/ruleSavings";
 import { CouponInput } from "../../CouponInput";
 import { formatCurrency } from "../../../adapters/POS.adapter";
 import { useState } from "react";
@@ -73,6 +79,8 @@ interface ProductsStepProps {
   /** T-1158: cada vez que se aplicó cada regla y lo que ahorró cada variación (ya incluido en los precios). */
   ruleApplications: Map<string, RuleApplication[]>;
   variationRuleSavings: Map<number, number>;
+  /** Reglas de cada línea del carrito (`ruleLineKey`), para nombrarlas junto a su precio. */
+  cartRuleLabels: Map<string, LineRuleLabel[]>;
   couponCode: string | null;
   couponError: string | null;
   onApplyCoupon: (code: string) => void;
@@ -110,6 +118,7 @@ export default function ProductsStep({
   shippingRule,
   ruleApplications,
   variationRuleSavings,
+  cartRuleLabels,
   couponCode,
   couponError,
   onApplyCoupon,
@@ -334,6 +343,7 @@ export default function ProductsStep({
                   const itemFinal = itemTotal - itemDiscount;
                   // T-1158: lo que las reglas le descontaron a la línea (ya está en el precio).
                   const lineRuleSaving = item.isGift ? undefined : variationRuleSavings.get(item.variationId);
+                  const ruleLabels = cartRuleLabels.get(ruleLineKey(item));
 
                   return (
                     <div
@@ -365,6 +375,11 @@ export default function ProductsStep({
                             ) : null}
                             S/ {formatCurrency(item.price)} c/u
                           </div>
+                          {ruleLabels?.map((rule, i) => (
+                            <div key={i} className="text-xs font-medium text-primary break-words">
+                              {rule.detail ? `${rule.name} · ${rule.detail}` : rule.name}
+                            </div>
+                          ))}
                         </div>
                         <Button
                           size="icon"
@@ -484,8 +499,8 @@ export default function ProductsStep({
                     onClearError={onClearCouponError}
                   />
 
-                  {/* Reglas de precio aplicadas por el motor (T-358) */}
-                  {ruleDiscounts.map((r, i) => {
+                  {/* Reglas de precio aplicadas por el motor (T-358) que su línea no nombra ya */}
+                  {discountsWithoutLine(ruleDiscounts, ruleApplications, cartRuleLabels).map((r, i) => {
                     // Monto 0 = el descuento ya viene aplicado al precio de cada línea (o al
                     // envío); debajo se lista cada vez que se aplicó (T-1158).
                     const applications =
@@ -497,13 +512,13 @@ export default function ProductsStep({
                     return (
                       <div key={`${r.code}-${r.name}-${i}`} className="flex flex-col text-xs">
                         <div className="flex justify-between gap-2">
-                          <span className="text-muted-foreground truncate max-w-[140px]">{r.name}</span>
+                          <span className="min-w-0 truncate text-muted-foreground" title={r.name}>{r.name}</span>
                           {r.discount_amount !== 0 ? (
-                            <span className={cn(r.discount_amount >= 0 ? "text-success" : "text-destructive")}>
+                            <span className={cn("shrink-0", r.discount_amount >= 0 ? "text-success" : "text-destructive")}>
                               {r.discount_amount >= 0 ? "+" : "-"}S/ {formatCurrency(Math.abs(r.discount_amount))}
                             </span>
                           ) : (
-                            <span className="text-muted-foreground">{includedIn}</span>
+                            <span className="shrink-0 text-muted-foreground">{includedIn}</span>
                           )}
                         </div>
                         {applications.length > 0 && (
@@ -521,11 +536,14 @@ export default function ProductsStep({
                       </div>
                     );
                   })}
-                  {appliedRules.map((rule, i) => (
-                    <div key={`msg-${i}`} className="text-xs text-success">
-                      {stripHtml(rule.message)}
-                    </div>
-                  ))}
+                  {/* Sin mensaje propio, el motor manda el nombre de la regla, que ya se muestra */}
+                  {appliedRules
+                    .filter((rule) => ruleSavingKey(stripHtml(rule.message)) !== ruleSavingKey(rule.rule_name))
+                    .map((rule, i) => (
+                      <div key={`msg-${i}`} className="text-xs text-success">
+                        {stripHtml(rule.message)}
+                      </div>
+                    ))}
 
                   {/* Custom order discounts */}
                   {orderDiscounts.map((d) => (

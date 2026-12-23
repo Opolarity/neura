@@ -117,6 +117,7 @@ export default function POS() {
                 shippingRule={pos.shippingRule}
                 ruleApplications={pos.ruleApplications}
                 variationRuleSavings={pos.variationRuleSavings}
+                cartRuleLabels={pos.cartRuleLabels}
                 couponCode={pos.couponCode}
                 couponError={pos.couponError}
                 onApplyCoupon={pos.applyCoupon}
