@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUserProfile } from "@/modules/auth";
 import { toast } from "@/shared/hooks/use-toast";
@@ -15,6 +15,7 @@ import {
     DocumentHeader,
     SavedReturnPayment,
     RefundBase,
+    ReturnableOrder,
     PaymentMethodOption,
     BusinessAccountOption,
 } from "../types/Returns.types";
@@ -23,6 +24,7 @@ import { toastError } from "@/shared/utils/toastError";
 import { measure } from "@/lib/rum";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
 import { settleReturn } from "../utils/refund";
+import { getExchangeOrigins, type ExchangeOrigin } from "../utils/returnableOrder";
 import { getReturnLabels } from "../utils/returnLabels";
 import { getExchangeStockError } from "../utils/exchangeStock";
 
@@ -40,7 +42,7 @@ export const useCreateReturn = () => {
     const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
     const [businessAccounts, setBusinessAccounts] = useState<BusinessAccountOption[]>([]);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
-    // Cambio del que parte este, si se eligió en "Buscar en: Retornos"
+    // Cambio del que parte este, si el cliente trae un producto recibido en otro
     const [parentReturnId, setParentReturnId] = useState<number | null>(null);
     const [selectedReturnType, setSelectedReturnType] = useState<string>("");
     const [returnTypeCode, setReturnTypeCode] = useState<string>("");
@@ -62,35 +64,20 @@ export const useCreateReturn = () => {
     const [returnProducts, setReturnProducts] = useState<ReturnProduct[]>([]);
     const [exchangeProducts, setExchangeProducts] = useState<ExchangeProduct[]>([]);
 
-    // Edge function state (used for both CAM and non-CAM order selection)
-    const [orderSourceType, setOrderSourceType] = useState<"orders" | "returns">("orders");
-    const [edgeSearch, setEdgeSearch] = useState("");
-    const [edgePagination, setEdgePagination] = useState<PaginationState>({ p_page: 1, p_size: 5, total: 0 });
-    const [edgeItems, setEdgeItems] = useState<any[]>([]);
-    const [edgeLoading, setEdgeLoading] = useState(false);
-    const [selectedEdgeItem, setSelectedEdgeItem] = useState<any>(null);
-
-    // Derived return type code from selected type (before confirmation)
-    const selectedReturnTypeCode = useMemo(() => {
-        if (!selectedReturnType) return "";
-        return returnTypes.find((t) => t.id === parseInt(selectedReturnType))?.code || "";
-    }, [selectedReturnType, returnTypes]);
-
-    // For non-CAM types always fetch orders; for CAM use orderSourceType
-    const effectiveSource = selectedReturnTypeCode === "CAM" ? orderSourceType : "orders";
+    // Pop-up: pedidos para elegir y lo elegido
+    const [orders, setOrders] = useState<ReturnableOrder[]>([]);
+    const [ordersSearch, setOrdersSearch] = useState("");
+    const [ordersPagination, setOrdersPagination] = useState<PaginationState>({ p_page: 1, p_size: 5, total: 0 });
+    const [ordersLoading, setOrdersLoading] = useState(true);
+    const ordersRequest = useRef(0);
+    const [pickedOrder, setPickedOrder] = useState<ReturnableOrder | null>(null);
+    const [exchangeOrigin, setExchangeOrigin] = useState<ExchangeOrigin | null>(null);
+    const [confirming, setConfirming] = useState(false);
 
     useEffect(() => {
         loadInitialData();
+        fetchOrders(1, "");
     }, []);
-
-    // Fetch edge data whenever a type is selected and modal is open
-    useEffect(() => {
-        if (!showOrderModal || !selectedReturnType) return;
-        const source = selectedReturnTypeCode === "CAM" ? orderSourceType : "orders";
-        setEdgeSearch("");
-        setEdgePagination({ p_page: 1, p_size: 5, total: 0 });
-        fetchEdgeData(source, selectedReturnTypeCode, 1, 5, "");
-    }, [selectedReturnType, showOrderModal]);
 
     const loadInitialData = async () => {
         try {
@@ -129,94 +116,60 @@ export const useCreateReturn = () => {
         }
     };
 
-    const fetchEdgeData = async (
-        source: "orders" | "returns",
-        code: string,
-        page: number,
-        size: number,
-        search: string
-    ) => {
-        setEdgeLoading(true);
+    const fetchOrders = async (page: number, search: string) => {
+        const request = ++ordersRequest.current;
+        setOrdersLoading(true);
         try {
             const data = await invokeFunction("get-return-order-and-return", {
-                body: {
-                    order: source === "orders",
-                    returns: source === "returns",
-                    return_type_code: code,
-                    size,
-                    page,
-                    search: search || null,
-                    // Solo se puede partir de un cambio ya aceptado
-                    status: source === "returns" ? "CFM" : null,
-                },
+                body: { order: true, returns: false, size: ordersPagination.p_size, page, search: search.trim() || null },
             });
+            if (request !== ordersRequest.current) return;
 
-            const items = Array.isArray(data) ? data : (data?.data || []);
-            const total = data?.page?.total ?? data?.total_rows ?? data?.total ?? items.length;
-
-            setEdgeItems(items);
-            setEdgePagination({ p_page: page, p_size: size, total });
-        } catch (err: any) {
-            console.error("Error fetching edge data:", err);
-            toastError(err, "Error al cargar los datos");
+            const items: ReturnableOrder[] = data?.data ?? [];
+            const total = data?.page?.total ?? data?.total_rows ?? items.length;
+            setOrders(items);
+            setOrdersPagination((prev) => ({ ...prev, p_page: page, total }));
+        } catch (error) {
+            if (request !== ordersRequest.current) return;
+            console.error("Error fetching orders:", error);
+            toastError(error, "Error al cargar los pedidos");
         } finally {
-            setEdgeLoading(false);
+            if (request === ordersRequest.current) setOrdersLoading(false);
         }
     };
 
-    const handleEdgeSourceChange = (source: "orders" | "returns") => {
-        setOrderSourceType(source);
-        setSelectedEdgeItem(null);
-        setEdgePagination((prev) => ({ ...prev, p_page: 1 }));
-        fetchEdgeData(source, selectedReturnTypeCode, 1, edgePagination.p_size, edgeSearch);
+    const handleOrdersSearch = (search: string) => {
+        setOrdersSearch(search);
+        fetchOrders(1, search);
     };
 
-    const handleEdgeSearchChange = (search: string) => {
-        setEdgeSearch(search);
-        setEdgePagination((prev) => ({ ...prev, p_page: 1 }));
-        fetchEdgeData(effectiveSource, selectedReturnTypeCode, 1, edgePagination.p_size, search);
+    const handleOrdersPageChange = (page: number) => fetchOrders(page, ordersSearch);
+
+    const handlePickOrder = (order: ReturnableOrder | null) => {
+        setPickedOrder(order);
+        setSelectedReturnType("");
+        setExchangeOrigin(null);
     };
 
-    const handleEdgePageChange = (page: number) => {
-        setEdgePagination((prev) => ({ ...prev, p_page: page }));
-        fetchEdgeData(effectiveSource, selectedReturnTypeCode, page, edgePagination.p_size, edgeSearch);
-    };
-
-    const handleEdgePageSizeChange = (size: number) => {
-        setEdgePagination((prev) => ({ ...prev, p_size: size, p_page: 1 }));
-        fetchEdgeData(effectiveSource, selectedReturnTypeCode, 1, size, edgeSearch);
-    };
-
-    const handleEdgeItemSelect = (item: any) => {
-        setSelectedEdgeItem(item);
-        // En retornos es el id del cambio: al continuar se reemplaza por el de su orden
-        setSelectedOrder({
-            id: item.id,
-            document_number: item.document_number || String(item.id),
-            customer_name: item.customer_name || item.customer_document_number || "",
-            customer_lastname: "",
-            total: item.total ?? item.total_refund_amount ?? 0,
-            created_at: item.date || item.created_at || "",
-            document_type: item.document_type || 1,
-            shipping_cost: item.shipping_cost || null,
-        });
-        setOrderTotal(item.total ?? item.total_refund_amount ?? 0);
+    const handleReturnTypeChange = (value: string) => {
+        setSelectedReturnType(value);
+        // Con un solo origen posible no se pregunta.
+        const origins = pickedOrder ? getExchangeOrigins(pickedOrder) : [];
+        setExchangeOrigin(origins.length === 1 ? origins[0] : null);
     };
 
     const handleOrderSelect = async () => {
-        if (!selectedOrder || !selectedReturnType) {
-            toast({ title: "Debe seleccionar una orden y un tipo de devolución", variant: "destructive" });
-            return;
-        }
+        if (!pickedOrder || !selectedReturnType) return;
 
         const selectedType = returnTypes.find((t) => t.id === parseInt(selectedReturnType));
-        setReturnTypeCode(selectedType?.code || "");
+        const originReturnId =
+            selectedType?.code === "CAM" && typeof exchangeOrigin === "number" ? exchangeOrigin : null;
 
+        setConfirming(true);
         try {
-            const isFromReturn = selectedType?.code === "CAM" && orderSourceType === "returns";
-            const response = isFromReturn
-                ? await returnsService.getDocumentProducts({ return_id: selectedOrder.id })
-                : await returnsService.getDocumentProducts({ order_id: selectedOrder.id });
+            const response = originReturnId
+                ? await returnsService.getDocumentProducts({ return_id: originReturnId })
+                : await returnsService.getDocumentProducts({ order_id: pickedOrder.id });
 
             const products = response?.products ?? [];
             const header: Partial<DocumentHeader> = response?.header ?? {};
@@ -235,7 +188,7 @@ export const useCreateReturn = () => {
             const returnable = orderProductsData.filter((p) => (p.pending_quantity ?? p.quantity) > 0);
             if (returnable.length === 0) {
                 toast({
-                    title: isFromReturn
+                    title: originReturnId
                         ? "Este cambio ya no tiene productos por cambiar"
                         : "Esta venta ya no tiene productos por devolver",
                     variant: "destructive",
@@ -243,18 +196,24 @@ export const useCreateReturn = () => {
                 return;
             }
 
-            // El cambio nuevo se registra sobre la orden original
-            if (isFromReturn) {
-                if (!header.order_id) throw new Error("El cambio elegido no tiene una orden");
-                setParentReturnId(selectedOrder.id);
-                setSelectedOrder({ ...selectedOrder, id: header.order_id });
-            }
-
+            // Un cambio que parte de otro también se registra sobre el pedido original.
+            setReturnTypeCode(selectedType?.code || "");
+            setParentReturnId(originReturnId);
+            setSelectedOrder({
+                id: pickedOrder.id,
+                document_number: pickedOrder.document_number ?? "",
+                customer_name: pickedOrder.customer_name ?? "",
+                customer_lastname: pickedOrder.customer_lastname ?? "",
+                total: pickedOrder.total,
+                created_at: pickedOrder.date || pickedOrder.created_at || "",
+                document_type: 1,
+                shipping_cost: null,
+            });
             setOrderProducts(orderProductsData);
-            setDocumentType((header.document_type || selectedOrder.document_type).toString());
-            setDocumentNumber(header.customer_document_number || selectedOrder.document_number);
+            setDocumentType((header.document_type || 1).toString());
+            setDocumentNumber(header.customer_document_number || pickedOrder.document_number || "");
             setShippingCost(header.shipping_cost || 0);
-            setOrderTotal(header.total || orderTotal);
+            setOrderTotal(header.total || pickedOrder.total);
             setRefundBase(header.refund_base ?? null);
 
             const situationCode = (header as any).order_situation?.code || '';
@@ -297,6 +256,8 @@ export const useCreateReturn = () => {
         } catch (error) {
             console.error("Error loading order products:", error);
             toastError(error, "Error al cargar los productos de la orden");
+        } finally {
+            setConfirming(false);
         }
     };
 
@@ -536,11 +497,8 @@ export const useCreateReturn = () => {
         paymentMethods,
         businessAccounts,
         selectedOrder,
-        setSelectedOrder,
         parentReturnId,
         selectedReturnType,
-        setSelectedReturnType,
-        selectedReturnTypeCode,
         returnTypeCode,
         orderProducts,
         reason,
@@ -558,17 +516,18 @@ export const useCreateReturn = () => {
         returnPayments,
         returnProducts,
         exchangeProducts,
-        orderSourceType,
-        edgeSearch,
-        edgePagination,
-        edgeItems,
-        edgeLoading,
-        selectedEdgeItem,
-        handleEdgeSourceChange,
-        handleEdgeSearchChange,
-        handleEdgePageChange,
-        handleEdgePageSizeChange,
-        handleEdgeItemSelect,
+        orders,
+        ordersSearch,
+        ordersPagination,
+        ordersLoading,
+        pickedOrder,
+        exchangeOrigin,
+        setExchangeOrigin,
+        confirming,
+        handleOrdersSearch,
+        handleOrdersPageChange,
+        handlePickOrder,
+        handleReturnTypeChange,
         handleOrderSelect,
         toggleReturnProduct,
         removeReturnProduct,
