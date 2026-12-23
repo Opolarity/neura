@@ -38,6 +38,7 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from "@/components/ui/collapsible"
+import { CategoryIdsPicker, parseCategoryIds } from "@/modules/ecommerce/editor/components/category-ids-picker"
 import { SettingsSection } from "@/modules/ecommerce/editor/components/settings-section"
 import { AdvancedSection, useCustomCss } from "@/modules/ecommerce/editor/components/advanced-section"
 import { BorderSection, useBorderCss } from "@/modules/ecommerce/editor/components/border-section"
@@ -72,6 +73,8 @@ interface CategorySlide {
     fit?: "cover" | "contain" | "fill"
     // Ids de categoria separados por coma. Vacio = visible en todas las categorias.
     categoryIds?: string
+    // Ids donde el banner no sale, separados por coma. Manda sobre categoryIds.
+    excludedCategoryIds?: string
     // Adonde lleva el banner. Vacio = sin enlace.
     href?: string
     openInNewTab?: boolean
@@ -116,12 +119,10 @@ const defaultSlides: CategorySlide[] = [
 ]
 
 function matchesCategory(slide: CategorySlide, categoryId: number | null): boolean {
-    const ids = (slide.categoryIds || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean)
-        .map(Number)
-        .filter((n) => !Number.isNaN(n))
+    if (categoryId !== null && parseCategoryIds(slide.excludedCategoryIds || "").includes(categoryId)) {
+        return false
+    }
+    const ids = parseCategoryIds(slide.categoryIds || "")
     if (ids.length === 0) return true
     return categoryId !== null && ids.includes(categoryId)
 }
@@ -316,6 +317,9 @@ export function EditableCategoryCarousel(props: EditableCategoryCarouselProps) {
                                             {(slide.categoryIds || "").trim()
                                                 ? `Categorías: ${slide.categoryIds}`
                                                 : "Todas las categorías"}
+                                            {(slide.excludedCategoryIds || "").trim()
+                                                ? ` · Oculto en: ${slide.excludedCategoryIds}`
+                                                : ""}
                                         </span>
                                     )}
                                 </CarouselItem>
@@ -591,12 +595,17 @@ function EditableCategoryCarouselSettings() {
                                         </div>
                                     )}
                                     <div className="flex flex-col gap-1.5">
-                                        <Label className="text-[11px] font-bold text-foreground/80">Ids de categoría (coma, vacío = todas)</Label>
-                                        <Input
-                                            className="h-8 text-[12px] md:text-[12px]"
+                                        <Label className="text-[11px] font-bold text-foreground/80">Mostrar en estas categorías</Label>
+                                        <CategoryIdsPicker
                                             value={slide.categoryIds || ""}
-                                            onChange={(e) => updateSlide(index, "categoryIds", e.target.value)}
-                                            placeholder="Ej: 12, 15"
+                                            onChange={(csv) => updateSlide(index, "categoryIds", csv)}
+                                        />
+                                    </div>
+                                    <div className="flex flex-col gap-1.5">
+                                        <Label className="text-[11px] font-bold text-foreground/80">Ocultar en estas categorías</Label>
+                                        <CategoryIdsPicker
+                                            value={slide.excludedCategoryIds || ""}
+                                            onChange={(csv) => updateSlide(index, "excludedCategoryIds", csv)}
                                         />
                                     </div>
                                     <div className="flex flex-col gap-1.5">
