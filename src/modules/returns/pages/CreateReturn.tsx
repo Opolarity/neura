@@ -66,14 +66,11 @@ const CreateReturn = () => {
     ordersPagination,
     ordersLoading,
     pickedOrder,
-    exchangeOrigin,
-    setExchangeOrigin,
-    confirming,
+    confirmingKey,
     handleOrdersSearch,
     handleOrdersPageChange,
-    handlePickOrder,
-    handleReturnTypeChange,
-    handleOrderSelect,
+    setPickedOrder,
+    handleChoose,
     toggleReturnProduct,
     removeReturnProduct,
     addExchangeProduct,
@@ -111,14 +108,10 @@ const CreateReturn = () => {
         onSearch={handleOrdersSearch}
         onPageChange={handleOrdersPageChange}
         selected={pickedOrder}
-        onSelect={handlePickOrder}
+        onSelect={setPickedOrder}
         returnTypes={returnTypes}
-        selectedReturnType={selectedReturnType}
-        onReturnTypeChange={handleReturnTypeChange}
-        exchangeOrigin={exchangeOrigin}
-        onExchangeOriginChange={setExchangeOrigin}
-        confirming={confirming}
-        onConfirm={handleOrderSelect}
+        confirmingKey={confirmingKey}
+        onChoose={handleChoose}
         formatCurrency={currencyFormatter}
       />
 
