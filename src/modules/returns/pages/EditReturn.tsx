@@ -86,6 +86,7 @@ const EditReturn = () => {
     displayOrderId,
     parentReturnId,
     orderTotal,
+    settlement,
     calculateReturnTotal,
     calculateExchangeTotal,
     handleSave,
@@ -416,6 +417,7 @@ const EditReturn = () => {
             {!isFranchiseReturn && (
               <ReturnSummary
                 isCAM={returnTypeCode === "CAM"}
+                settlement={settlement}
                 orderTotal={orderTotal}
                 calculateReturnTotal={calculateReturnTotal}
                 calculateExchangeTotal={calculateExchangeTotal}

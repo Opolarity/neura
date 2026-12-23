@@ -10,11 +10,13 @@ import {
     ExchangeProduct,
     DocumentHeader,
     SavedReturnPayment,
+    RefundBase,
     PaymentMethodOption,
     BusinessAccountOption,
 } from '../types/Returns.types';
 import { toastError } from "@/shared/utils/toastError";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
+import { settleReturn } from "../utils/refund";
 import { getReturnLabels } from "../utils/returnLabels";
 import { getExchangeStockError } from "../utils/exchangeStock";
 
@@ -43,6 +45,7 @@ export const useEditReturn = () => {
     const [moduleId, setModuleId] = useState<number>(0);
     const [userProfile, setUserProfile] = useState<any>(null);
     const [orderTotal, setOrderTotal] = useState<number>(0);
+    const [refundBase, setRefundBase] = useState<RefundBase | null>(null);
     const [shippingCost, setShippingCost] = useState<number>(0);
     // Devolución del franquiciado (returns.code): llega por la API, sin pagos, y
     // sus cantidades solo se cambian desde el sistema del franquiciado. Aquí
@@ -221,6 +224,8 @@ export const useEditReturn = () => {
                 }))
             );
             setSavedNetDifference(details.net_difference ?? null);
+            // La del detalle no cuenta esta devolución; la de la cabecera sí.
+            setRefundBase(details.refund_base ?? null);
 
         } catch (error: any) {
             console.error('Error loading return:', error);
@@ -328,21 +333,21 @@ export const useEditReturn = () => {
         return calculateReturnTotal() - calculateExchangeTotal();
     };
 
-    // Positivo = el cliente paga una diferencia; negativo = se le devuelve dinero.
-    const calculateNetDifference = () => {
-        if (returnTypeCode === 'CAM') {
-            return calculateExchangeTotal() - (calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
-        }
-        return -(calculateReturnTotal() + (shippingReturn ? shippingCost : 0));
-    };
+    const liveSettlement = settleReturn({
+        returned: calculateReturnTotal(),
+        exchanged: returnTypeCode === 'CAM' ? calculateExchangeTotal() : 0,
+        shipping: shippingReturn ? shippingCost : 0,
+        base: refundBase,
+    });
+    const settlement = isReceived && savedNetDifference !== null
+        ? { ...liveSettlement, net: savedNetDifference }
+        : liveSettlement;
 
     const currentSituation = situations.find(s => s.id === Number(situationId));
     const isCancelled = (currentSituation?.code || '').includes('HDN');
 
     const returnPayments = useReturnPayments({
-        netDifference: isReceived && savedNetDifference !== null
-            ? savedNetDifference
-            : calculateNetDifference(),
+        netDifference: settlement.net,
         enabled: !loading && !isCancelled && !isConsignment && returnMovesMoney(returnTypeCode, orderSituationCode),
         savedPayments,
         paymentMethods,
@@ -543,6 +548,7 @@ export const useEditReturn = () => {
         removeExchangeProduct,
         updateExchangeProduct,
         orderTotal,
+        settlement,
         calculateReturnTotal,
         calculateExchangeTotal,
         calculateDifference,
