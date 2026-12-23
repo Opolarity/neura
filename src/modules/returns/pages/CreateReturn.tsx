@@ -80,6 +80,7 @@ const CreateReturn = () => {
     updateExchangeProduct,
     orderTotal,
     orderSituationName,
+    settlement,
     calculateReturnTotal,
     calculateExchangeTotal,
     handleSubmit,
@@ -443,6 +444,7 @@ const CreateReturn = () => {
           <div className="w-full shrink-0 space-y-5 lg:sticky lg:top-4 lg:h-fit lg:max-h-[calc(100dvh-6rem)] lg:w-80 lg:overflow-y-auto">
             <ReturnSummary
               isCAM={isCAM}
+              settlement={settlement}
               orderTotal={orderTotal}
               calculateReturnTotal={calculateReturnTotal}
               calculateExchangeTotal={calculateExchangeTotal}
