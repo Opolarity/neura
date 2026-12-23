@@ -44,7 +44,6 @@ const CreateReturn = () => {
     selectedOrder,
     parentReturnId,
     selectedReturnType,
-    setSelectedReturnType,
     returnTypeCode,
     orderProducts,
     reason,
@@ -62,16 +61,18 @@ const CreateReturn = () => {
     returnPayments,
     returnProducts,
     exchangeProducts,
-    orderSourceType,
-    edgeSearch,
-    edgePagination,
-    edgeItems,
-    edgeLoading,
-    selectedEdgeItem,
-    handleEdgeSourceChange,
-    handleEdgeSearchChange,
-    handleEdgePageChange,
-    handleEdgeItemSelect,
+    orders,
+    ordersSearch,
+    ordersPagination,
+    ordersLoading,
+    pickedOrder,
+    exchangeOrigin,
+    setExchangeOrigin,
+    confirming,
+    handleOrdersSearch,
+    handleOrdersPageChange,
+    handlePickOrder,
+    handleReturnTypeChange,
     handleOrderSelect,
     toggleReturnProduct,
     removeReturnProduct,
@@ -103,19 +104,20 @@ const CreateReturn = () => {
           setShowOrderModal(open);
           if (!open) navigate("/returns");
         }}
+        orders={orders}
+        pagination={ordersPagination}
+        loading={ordersLoading}
+        search={ordersSearch}
+        onSearch={handleOrdersSearch}
+        onPageChange={handleOrdersPageChange}
+        selected={pickedOrder}
+        onSelect={handlePickOrder}
         returnTypes={returnTypes}
         selectedReturnType={selectedReturnType}
-        onReturnTypeChange={setSelectedReturnType}
-        edgeItems={edgeItems}
-        edgePagination={edgePagination}
-        edgeLoading={edgeLoading}
-        edgeSearch={edgeSearch}
-        onEdgeSearchChange={handleEdgeSearchChange}
-        selectedEdgeItemId={selectedEdgeItem?.id}
-        onEdgeItemSelect={handleEdgeItemSelect}
-        onEdgePageChange={handleEdgePageChange}
-        orderSourceType={orderSourceType}
-        onOrderSourceTypeChange={handleEdgeSourceChange}
+        onReturnTypeChange={handleReturnTypeChange}
+        exchangeOrigin={exchangeOrigin}
+        onExchangeOriginChange={setExchangeOrigin}
+        confirming={confirming}
         onConfirm={handleOrderSelect}
         formatCurrency={currencyFormatter}
       />
