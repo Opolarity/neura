@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import {
     Table,
     TableBody,
@@ -10,15 +11,24 @@ import { SkeletonCell, TableLoadingArea, TableStatusRow } from "@/shared/compone
 import { formatDateDisplay } from "@/shared/utils/date";
 import { cn } from "@/shared/utils/utils";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
-import type { ReturnableOrder } from "../../types/Returns.types";
-import { getPendingLabel, isSelectable } from "../../utils/returnableOrder";
+import type { ReturnableOrder, ReturnType } from "../../types/Returns.types";
+import { getPendingLabel, isSelectable, type ReturnChoice } from "../../utils/returnableOrder";
 import { OrderStatusBadges } from "./OrderStatusBadges";
+import { ReturnChoices } from "./ReturnChoices";
+
+/** Al abrirse, las opciones quedan a la vista aunque el pedido sea el último. */
+const scrollIntoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
 
 interface OrderSelectionTableProps {
     items: ReturnableOrder[];
     pagination: PaginationState;
     loading: boolean;
-    onSelect: (item: ReturnableOrder) => void;
+    /** Pedido con sus opciones abiertas. */
+    selected: ReturnableOrder | null;
+    onSelect: (item: ReturnableOrder | null) => void;
+    returnTypes: ReturnType[];
+    confirmingKey: string | null;
+    onChoose: (choice: ReturnChoice) => void;
     onPageChange: (page: number) => void;
     formatCurrency: (amount: number) => string;
 }
@@ -27,7 +37,11 @@ export const OrderSelectionTable = ({
     items,
     pagination,
     loading,
+    selected,
     onSelect,
+    returnTypes,
+    confirmingKey,
+    onChoose,
     onPageChange,
     formatCurrency,
 }: OrderSelectionTableProps) => (
@@ -69,56 +83,75 @@ export const OrderSelectionTable = ({
                             [item.customer_name, item.customer_lastname].filter(Boolean).join(" ").trim() || "-";
                         const date = item.date || item.created_at;
                         const selectable = isSelectable(item);
+                        const isOpen = selected?.id === item.id;
+                        const toggle = () => selectable && !confirmingKey && onSelect(isOpen ? null : item);
 
                         return (
-                            <TableRow
-                                key={item.id}
-                                role="button"
-                                tabIndex={selectable ? 0 : -1}
-                                aria-disabled={!selectable}
-                                title={selectable ? undefined : "Este pedido ya no tiene productos por devolver ni cambiar"}
-                                className={cn(
-                                    selectable
-                                        ? "cursor-pointer focus-visible:bg-muted focus-visible:outline-none"
-                                        : "cursor-not-allowed text-muted-foreground",
-                                )}
-                                onClick={() => selectable && onSelect(item)}
-                                onKeyDown={(e) => {
-                                    if (selectable && (e.key === "Enter" || e.key === " ")) {
-                                        e.preventDefault();
-                                        onSelect(item);
-                                    }
-                                }}
-                            >
-                                <TableCell className="whitespace-nowrap">
-                                    <p className="font-medium">#{item.id}</p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {date ? formatDateDisplay(date) : "-"}
-                                    </p>
-                                </TableCell>
-                                <TableCell className="w-full [overflow-wrap:anywhere]">
-                                    <p className="line-clamp-2" title={client}>{client}</p>
-                                    {item.document_number && (
-                                        <p className="text-xs text-muted-foreground">{item.document_number}</p>
+                            <Fragment key={item.id}>
+                                <TableRow
+                                    role="button"
+                                    tabIndex={selectable ? 0 : -1}
+                                    aria-disabled={!selectable}
+                                    aria-expanded={selectable ? isOpen : undefined}
+                                    data-state={isOpen ? "selected" : undefined}
+                                    title={selectable ? undefined : "Este pedido ya no tiene productos por devolver ni cambiar"}
+                                    className={cn(
+                                        selectable
+                                            ? "cursor-pointer focus-visible:bg-muted focus-visible:outline-none"
+                                            : "cursor-not-allowed text-muted-foreground",
                                     )}
-                                    {/* En celular el resto de columnas va aquí: no caben */}
-                                    <div className="mt-1 space-y-1 sm:hidden">
-                                        <p className="text-xs tabular-nums">
-                                            {formatCurrency(item.total)} · Por devolver: {getPendingLabel(item).toLowerCase()}
+                                    onClick={toggle}
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter" || e.key === " ") {
+                                            e.preventDefault();
+                                            toggle();
+                                        }
+                                    }}
+                                >
+                                    <TableCell className="whitespace-nowrap">
+                                        <p className="font-medium">#{item.id}</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            {date ? formatDateDisplay(date) : "-"}
                                         </p>
+                                    </TableCell>
+                                    <TableCell className="w-full [overflow-wrap:anywhere]">
+                                        <p className="line-clamp-2" title={client}>{client}</p>
+                                        {item.document_number && (
+                                            <p className="text-xs text-muted-foreground">{item.document_number}</p>
+                                        )}
+                                        {/* En celular el resto de columnas va aquí: no caben */}
+                                        <div className="mt-1 space-y-1 sm:hidden">
+                                            <p className="text-xs tabular-nums">
+                                                {formatCurrency(item.total)} · Por devolver: {getPendingLabel(item).toLowerCase()}
+                                            </p>
+                                            <OrderStatusBadges order={item} />
+                                        </div>
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums max-sm:hidden">
+                                        {formatCurrency(item.total)}
+                                    </TableCell>
+                                    <TableCell className="max-sm:hidden md:min-w-[15.5rem]">
                                         <OrderStatusBadges order={item} />
-                                    </div>
-                                </TableCell>
-                                <TableCell className="whitespace-nowrap text-right font-semibold tabular-nums max-sm:hidden">
-                                    {formatCurrency(item.total)}
-                                </TableCell>
-                                <TableCell className="max-sm:hidden md:min-w-[15.5rem]">
-                                    <OrderStatusBadges order={item} />
-                                </TableCell>
-                                <TableCell className="whitespace-nowrap tabular-nums max-sm:hidden">
-                                    {getPendingLabel(item)}
-                                </TableCell>
-                            </TableRow>
+                                    </TableCell>
+                                    <TableCell className="whitespace-nowrap tabular-nums max-sm:hidden">
+                                        {getPendingLabel(item)}
+                                    </TableCell>
+                                </TableRow>
+                                {isOpen && (
+                                    <TableRow className="bg-muted even:bg-muted">
+                                        <TableCell colSpan={5} className="!pt-0">
+                                            <div ref={scrollIntoView}>
+                                                <ReturnChoices
+                                                    order={item}
+                                                    returnTypes={returnTypes}
+                                                    confirmingKey={confirmingKey}
+                                                    onChoose={onChoose}
+                                                />
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </Fragment>
                         );
                     })}
                 </TableBody>

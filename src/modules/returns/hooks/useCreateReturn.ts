@@ -24,7 +24,7 @@ import { toastError } from "@/shared/utils/toastError";
 import { measure } from "@/lib/rum";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
 import { settleReturn } from "../utils/refund";
-import { getExchangeOrigins, type ExchangeOrigin } from "../utils/returnableOrder";
+import { isSelectable, type ReturnChoice } from "../utils/returnableOrder";
 import { getReturnLabels } from "../utils/returnLabels";
 import { getExchangeStockError } from "../utils/exchangeStock";
 
@@ -71,8 +71,7 @@ export const useCreateReturn = () => {
     const [ordersLoading, setOrdersLoading] = useState(true);
     const ordersRequest = useRef(0);
     const [pickedOrder, setPickedOrder] = useState<ReturnableOrder | null>(null);
-    const [exchangeOrigin, setExchangeOrigin] = useState<ExchangeOrigin | null>(null);
-    const [confirming, setConfirming] = useState(false);
+    const [confirmingKey, setConfirmingKey] = useState<string | null>(null);
 
     useEffect(() => {
         loadInitialData();
@@ -119,6 +118,7 @@ export const useCreateReturn = () => {
     const fetchOrders = async (page: number, search: string) => {
         const request = ++ordersRequest.current;
         setOrdersLoading(true);
+        setPickedOrder(null);
         try {
             const data = await invokeFunction("get-return-order-and-return", {
                 body: { order: true, returns: false, size: ordersPagination.p_size, page, search: search.trim() || null },
@@ -128,6 +128,8 @@ export const useCreateReturn = () => {
             const items: ReturnableOrder[] = data?.data ?? [];
             const total = data?.page?.total ?? data?.total_rows ?? items.length;
             setOrders(items);
+            // Si la búsqueda deja un solo pedido, sus opciones salen abiertas.
+            if (search.trim() && items.length === 1 && isSelectable(items[0])) setPickedOrder(items[0]);
             setOrdersPagination((prev) => ({ ...prev, p_page: page, total }));
         } catch (error) {
             if (request !== ordersRequest.current) return;
@@ -145,27 +147,12 @@ export const useCreateReturn = () => {
 
     const handleOrdersPageChange = (page: number) => fetchOrders(page, ordersSearch);
 
-    const handlePickOrder = (order: ReturnableOrder | null) => {
-        setPickedOrder(order);
-        setSelectedReturnType("");
-        setExchangeOrigin(null);
-    };
+    const handleChoose = async (choice: ReturnChoice) => {
+        const selectedType = returnTypes.find((t) => t.code === choice.code);
+        if (!pickedOrder || !selectedType) return;
+        const originReturnId = choice.fromReturnId;
 
-    const handleReturnTypeChange = (value: string) => {
-        setSelectedReturnType(value);
-        // Con un solo origen posible no se pregunta.
-        const origins = pickedOrder ? getExchangeOrigins(pickedOrder) : [];
-        setExchangeOrigin(origins.length === 1 ? origins[0] : null);
-    };
-
-    const handleOrderSelect = async () => {
-        if (!pickedOrder || !selectedReturnType) return;
-
-        const selectedType = returnTypes.find((t) => t.id === parseInt(selectedReturnType));
-        const originReturnId =
-            selectedType?.code === "CAM" && typeof exchangeOrigin === "number" ? exchangeOrigin : null;
-
-        setConfirming(true);
+        setConfirmingKey(choice.key);
         try {
             const response = originReturnId
                 ? await returnsService.getDocumentProducts({ return_id: originReturnId })
@@ -197,7 +184,8 @@ export const useCreateReturn = () => {
             }
 
             // Un cambio que parte de otro también se registra sobre el pedido original.
-            setReturnTypeCode(selectedType?.code || "");
+            setSelectedReturnType(selectedType.id.toString());
+            setReturnTypeCode(choice.code);
             setParentReturnId(originReturnId);
             setSelectedOrder({
                 id: pickedOrder.id,
@@ -227,7 +215,7 @@ export const useCreateReturn = () => {
                 setSituations((prev) => prev.filter((s) => s.code === 'PHY' || s.code === 'HDN'));
             }
 
-            if (selectedType?.code === "DVT") {
+            if (choice.code === "DVT") {
                 // La total devuelve lo que queda de cada producto. Lo pendiente viene
                 // por variación: si está en varias líneas, se reparte entre ellas.
                 const pendingByVariation = new Map<number, number>();
@@ -257,7 +245,7 @@ export const useCreateReturn = () => {
             console.error("Error loading order products:", error);
             toastError(error, "Error al cargar los productos de la orden");
         } finally {
-            setConfirming(false);
+            setConfirmingKey(null);
         }
     };
 
@@ -521,14 +509,11 @@ export const useCreateReturn = () => {
         ordersPagination,
         ordersLoading,
         pickedOrder,
-        exchangeOrigin,
-        setExchangeOrigin,
-        confirming,
+        confirmingKey,
         handleOrdersSearch,
         handleOrdersPageChange,
-        handlePickOrder,
-        handleReturnTypeChange,
-        handleOrderSelect,
+        setPickedOrder,
+        handleChoose,
         toggleReturnProduct,
         removeReturnProduct,
         addExchangeProduct,
