@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SquarePen } from 'lucide-react';
 import { ReturnItem } from '../../types/Returns.types';
+import { situationVariant } from '../../utils/returnSituation';
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card';
 import ReturnsFilterBar from './ReturnsFilterBar';
 import PaginationBar from '@/shared/components/pagination-bar/PaginationBar';
@@ -39,19 +40,6 @@ const COL_SPAN = 10;
 // Code de la columna Acciones, en una constante para que la cabecera y la celda
 // no puedan quedar con listas distintas y aparezca un th sin td o al revés.
 const ACTION_CODES = ["returns.edit"];
-
-const getSituationClassName = (code: string): string => {
-    switch (code.toLowerCase()) {
-        case "cfm": return "bg-info hover:bg-info/80 text-info-foreground";
-        case "com": return "bg-success hover:bg-success/80 text-success-foreground";
-        case "pen": return "bg-warning hover:bg-warning/80 text-warning-foreground";
-        case "drf": return "bg-info/15 hover:bg-info/25 text-info";
-        case "can": return "bg-destructive hover:bg-destructive/80 text-destructive-foreground";
-        case "phy": return "bg-info hover:bg-info/80 text-info-foreground";
-        case "hdn": return "bg-pending hover:bg-pending/80 text-pending-foreground";
-        default:    return "bg-muted text-muted-foreground";
-    }
-};
 
 export const ReturnsTable = ({ returns, loading, formatDate, formatCurrency, search, onSearchChange, pagination, onPageChange, onPageSizeChange }: ReturnsTableProps) => {
     const navigate = useNavigate();
@@ -126,7 +114,7 @@ export const ReturnsTable = ({ returns, loading, formatDate, formatCurrency, sea
                                       </Badge>
                                   </TableCell>
                                   <TableCell>
-                                      <Badge className={returnItem.status?.code ? getSituationClassName(returnItem.status.code) : "bg-muted text-muted-foreground"}>
+                                      <Badge variant={situationVariant(returnItem.situations?.code)}>
                                           {returnItem.situations?.name || 'N/A'}
                                       </Badge>
                                   </TableCell>
