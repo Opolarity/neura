@@ -16,6 +16,7 @@ import WysiwygEditor from '@/components/ui/wysiwyg-editor';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandItem } from '@/components/ui/command';
 import { useAddProduct } from '../hooks/useAddProduct';
+import { variationUnits } from '../utils/variations';
 import PromotionalTextSection from '../components/products/PromotionalTextSection';
 import CategoryQuickAddForm from '../components/products/CategoryQuickAddForm';
 import TagsComboboxInput from '../components/products/TagsComboboxInput';
@@ -66,8 +67,6 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
     productImages,
     variations,
     variationSkus,
-    selectedTermGroups,
-    setSelectedTermGroups,
     selectedTerms,
     categories,
     termGroups,
@@ -86,9 +85,9 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
     loading,
     isLoadingProduct,
     initialDataLoaded,
-    showResetVariationsDialog,
-    confirmResetVariations,
-    cancelResetVariations,
+    variationsLosingStock,
+    confirmTermChange,
+    cancelTermChange,
     handleImageUpload,
     removeImage,
     handleDragStart,
@@ -132,29 +131,28 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
 
   return (
     <div className="relative space-y-6 min-w-0 overflow-hidden">
-      {/* Reset Variations Confirmation Dialog */}
-      <AlertDialog open={showResetVariationsDialog} onOpenChange={(open) => !open && cancelResetVariations()}>
+      {/* Quitar variaciones con stock pide confirmación */}
+      <AlertDialog open={!!variationsLosingStock} onOpenChange={(open) => !open && cancelTermChange()}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Resetear variaciones</AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
-              <p>
-                Está a punto de modificar los atributos del producto. Esto reseteará todas las variaciones
-                existentes y creará nuevas combinaciones con los campos vacíos.
-              </p>
-              <p>
-                Las variaciones anteriores serán desactivadas (no se eliminarán si tienen pedidos asociados).
-              </p>
-              <p className="font-medium">
-                ¿Desea continuar?
-              </p>
+            <AlertDialogTitle>Este cambio quita variaciones con stock</AlertDialogTitle>
+            <AlertDialogDescription>
+              {isEditMode
+                ? 'Al guardar, estas variaciones se desactivan y sus unidades dejan de contar en el inventario:'
+                : 'Estas variaciones salen de la lista con el stock que escribiste:'}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <ul className="max-h-48 overflow-y-auto space-y-1 text-sm">
+            {(variationsLosingStock ?? []).map(variation => (
+              <li key={variation.id} className="flex justify-between gap-4">
+                <span>{getVariationLabel(variation)}</span>
+                <span className="text-muted-foreground">{variationUnits(variation)} unidades</span>
+              </li>
+            ))}
+          </ul>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={cancelResetVariations}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmResetVariations}>
-              Sí, resetear variaciones
-            </AlertDialogAction>
+            <AlertDialogCancel onClick={cancelTermChange}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmTermChange}>Quitar variaciones</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -318,12 +316,7 @@ const AddProduct = ({ viewOnly = false }: { viewOnly?: boolean }) => {
                                   {groupTerms.map(term => (
                                     <CommandItem
                                       key={term.id}
-                                      onSelect={() => {
-                                        toggleTermSelection(group.id, term.id);
-                                        if (!selectedTermGroups.includes(group.id)) {
-                                          setSelectedTermGroups(prev => [...prev, group.id]);
-                                        }
-                                      }}
+                                      onSelect={() => toggleTermSelection(group.id, term.id)}
                                     >
                                       <Checkbox
                                         checked={selectedGroupTerms.includes(term.id)}
