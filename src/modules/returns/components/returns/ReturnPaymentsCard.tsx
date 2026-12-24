@@ -42,20 +42,13 @@ const PaymentRow = ({
   onViewVoucher,
   onRemove,
 }: PaymentRowProps) => (
-  <div className="flex items-center justify-between gap-2 p-2 bg-muted/50 rounded-md">
-    <div className="flex flex-wrap items-center gap-x-2 min-w-0">
-      <CreditCard className="w-4 h-4 text-muted-foreground shrink-0" />
-      <span className="text-sm">{methodName}</span>
-      {accountName && (
-        <span className="text-sm text-muted-foreground">{accountName}</span>
-      )}
-    </div>
-    <div className="flex items-center gap-1 shrink-0">
-      <span
-        className={`text-sm font-medium ${amount < 0 ? "text-destructive" : "text-success"}`}
-      >
-        {formatCurrency(amount)}
-      </span>
+  // Mismo aspecto que "Pagos registrados" de la venta: verde = ya registrado.
+  <div className="flex items-center justify-between gap-2 p-2 rounded-md ring-1 bg-success-soft ring-success">
+    <div className="flex flex-wrap items-center gap-x-2 min-w-0 text-sm text-success-soft-foreground">
+      <CreditCard className="w-4 h-4 shrink-0" />
+      <span>{methodName}</span>
+      {accountName && <span>{accountName}</span>}
+      <span className="font-medium">{formatCurrency(amount)}</span>
       {voucherSrc && (
         <Button
           type="button"
@@ -68,19 +61,19 @@ const PaymentRow = ({
           <Paperclip className="w-3 h-3" />
         </Button>
       )}
-      {onRemove && (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-6 w-6"
-          onClick={onRemove}
-          title="Quitar"
-        >
-          <Trash2 className="w-3 h-3 text-destructive" />
-        </Button>
-      )}
     </div>
+    {onRemove && (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="h-6 w-6 shrink-0"
+        onClick={onRemove}
+        title="Quitar"
+      >
+        <Trash2 className="w-3 h-3 text-destructive" />
+      </Button>
+    )}
   </div>
 );
 
@@ -187,33 +180,47 @@ export const ReturnPaymentsCard = ({
     onViewVoucher: setVoucherSrc,
   });
 
+  // Los ya guardados y los que se acaban de agregar, en una sola lista.
+  const newPayments = direction === "none" ? [] : payments;
+  const registeredPayments = savedPayments.length + newPayments.length > 0 && (
+    <div className="space-y-2">
+      <Label className="text-sm font-medium">Pagos registrados</Label>
+      {savedPayments.map((p) => (
+        <PaymentRow
+          key={p.id}
+          {...describe(p)}
+          amount={p.amount}
+          voucherSrc={p.voucherUrl}
+        />
+      ))}
+      {newPayments.map((p) => (
+        <PaymentRow
+          key={p.id}
+          {...describe(p)}
+          amount={parseFloat(p.amount) * (isRefund ? -1 : 1)}
+          voucherSrc={p.voucherPreview}
+          onRemove={() => state.removePayment(p.id)}
+        />
+      ))}
+      {savedPayments.length > 1 && (
+        <p className="text-sm text-right text-muted-foreground">
+          Total ya guardado: {formatCurrency(savedTotal)}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Pagos</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {savedPayments.length > 0 && (
-          <div className="space-y-2">
-            <Label className="text-sm font-medium">Ya registrados</Label>
-            {savedPayments.map((p) => (
-              <PaymentRow
-                key={p.id}
-                {...describe(p)}
-                amount={p.amount}
-                voucherSrc={p.voucherUrl}
-              />
-            ))}
-            {savedPayments.length > 1 && (
-              <p className="text-sm text-right text-muted-foreground">
-                Total registrado: {formatCurrency(savedTotal)}
-              </p>
-            )}
-          </div>
-        )}
-
         {direction === "none" ? (
-          <p className="text-sm text-muted-foreground">No hay dinero pendiente.</p>
+          <>
+            <p className="text-sm text-muted-foreground">No hay dinero pendiente.</p>
+            {registeredPayments}
+          </>
         ) : (
           <>
             <div>
@@ -227,15 +234,7 @@ export const ReturnPaymentsCard = ({
               </p>
             </div>
 
-            {payments.map((p) => (
-              <PaymentRow
-                key={p.id}
-                {...describe(p)}
-                amount={parseFloat(p.amount) * (isRefund ? -1 : 1)}
-                voucherSrc={p.voucherPreview}
-                onRemove={() => state.removePayment(p.id)}
-              />
-            ))}
+            {registeredPayments}
 
             {/* Con todo cubierto solo se vuelve a mostrar si se quita un pago */}
             {remaining > 0 && (
