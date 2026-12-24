@@ -5,6 +5,8 @@ import { getReturnChoices, type ReturnChoice } from "../../utils/returnableOrder
 
 interface ReturnChoicesProps {
   order: ReturnableOrder;
+  /** Por omisión, las de getReturnChoices. */
+  choices?: ReturnChoice[];
   returnTypes: ReturnType[];
   /** Opción que se está abriendo; mientras tanto no se puede tocar otra. */
   confirmingKey: string | null;
@@ -12,9 +14,15 @@ interface ReturnChoicesProps {
 }
 
 /** Lo que se puede hacer con el pedido elegido: tocar una opción abre el formulario. */
-export const ReturnChoices = ({ order, returnTypes, confirmingKey, onChoose }: ReturnChoicesProps) => (
+export const ReturnChoices = ({
+  order,
+  choices = getReturnChoices(order),
+  returnTypes,
+  confirmingKey,
+  onChoose,
+}: ReturnChoicesProps) => (
   <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={`Opciones del pedido #${order.id}`}>
-    {getReturnChoices(order).map((choice) => {
+    {choices.map((choice) => {
       const type = returnTypes.find((t) => t.code === choice.code);
       if (!type) return null;
       return (

@@ -88,6 +88,7 @@ export const ReturnSelectionCambio = ({
                     onSelectProduct={handleSelectProduct}
                     isOpen={isOpen}
                     setIsOpen={setIsOpen}
+                    modal
                 />
                 <Button
                     type="button"

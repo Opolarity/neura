@@ -35,6 +35,8 @@ interface CMovementSelectProductsProps {
   search: string;
   pagination: PaginationState;
   isOpen: boolean;
+  /** Dentro de un pop-up: sin esto la lista no se desplaza con la rueda. */
+  modal?: boolean;
   setIsOpen: (isOpen: boolean) => void;
   onSearchChange: (value: string) => void;
   onPageChange: (page: number) => void;
@@ -50,6 +52,7 @@ const CMovementSelectProducts = ({
   search,
   pagination,
   isOpen,
+  modal = false,
   setIsOpen,
   onSearchChange,
   onPageChange,
@@ -62,7 +65,7 @@ const CMovementSelectProducts = ({
 
   return (
     <div className="flex flex-row gap-2">
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <Popover open={isOpen} onOpenChange={setIsOpen} modal={modal}>
         <PopoverTrigger asChild>
           <Button
             variant="outline"

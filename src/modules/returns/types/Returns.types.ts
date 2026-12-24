@@ -183,6 +183,12 @@ export interface RefundBase {
 export interface DocumentHeader {
     total: number;
     refund_base?: RefundBase | null;
+    /** Solo al pedirlo por pedido: qué queda por devolver y qué no se puede. */
+    return_summary?: Pick<
+        ReturnableOrder,
+        | "sold_units" | "pending_units" | "is_delivered" | "has_total" | "has_partial"
+        | "has_exchange" | "has_open_return" | "leaves_exchanged" | "exchanges"
+    > | null;
     discount: number;
     order_id: number;
     subtotal: number;
