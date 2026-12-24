@@ -23,8 +23,7 @@ export const ReturnChoices = ({
 }: ReturnChoicesProps) => (
   <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={`Opciones del pedido #${order.id}`}>
     {choices.map((choice) => {
-      const type = returnTypes.find((t) => t.code === choice.code);
-      if (!type) return null;
+      if (!returnTypes.some((t) => t.code === choice.code)) return null;
       return (
         <button
           key={choice.key}
@@ -37,7 +36,7 @@ export const ReturnChoices = ({
           )}
         >
           <span className="space-y-1">
-            <span className="block text-sm font-medium">{choice.title ?? type.name}</span>
+            <span className="block text-sm font-medium">{choice.title}</span>
             <span className="block text-xs text-muted-foreground">{choice.blocked ?? choice.detail}</span>
           </span>
           {confirmingKey === choice.key && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}

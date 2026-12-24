@@ -88,7 +88,7 @@ import { VoucherPreviewModal } from "../components/sales/VoucherPreviewModal";
 import CreateSaleSkeleton from "../components/sales/CreateSaleSkeleton";
 import { SalesHistoryModal } from "../components/SalesHistoryModal";
 import { SalesInvoicesModal } from "../components/SalesInvoicesModal";
-import { SalesReturnsModal } from "../components/SalesReturnsModal";
+import { SaleReturnsMenu } from "../components/SaleReturnsMenu";
 import { CancelOrderModal } from "../components/CancelOrderModal";
 import { getOrdersSituationsById } from "../services";
 import { getOrdersSituationsByIdAdapter } from "../adapters";
@@ -290,7 +290,6 @@ const CreateSale = () => {
   const codActive = !!cod?.enabled && pendingBalance > 0;
 
   const [invoicesModalOpen, setInvoicesModalOpen] = useState(false);
-  const [returnsModalOpen, setReturnsModalOpen] = useState(false);
   const canCreateReturn = canReturnOrder && permissionCodes.includes("returns.create");
   const [franchiseProductsModalOpen, setFranchiseProductsModalOpen] =
     useState(false);
@@ -544,10 +543,14 @@ const CreateSale = () => {
           </h1>
         </div>
         <div className="flex flex-wrap gap-3 select-none">
-          {!loading && (canCreateReturn || orderReturns.length > 0) && (
-            <Button variant="outline" onClick={() => setReturnsModalOpen(true)}>
-              Cambios y devoluciones
-            </Button>
+          {!loading && createdOrderId && (canCreateReturn || orderReturns.length > 0) && (
+            <SaleReturnsMenu
+              orderId={createdOrderId}
+              returns={orderReturns}
+              canCreate={canCreateReturn}
+              hasUnsavedChanges={isDirty}
+              onCreated={reloadSale}
+            />
           )}
           <Button variant="outline" onClick={() => navigate("/sales")}>
             Cancelar
@@ -2792,16 +2795,6 @@ const CreateSale = () => {
         orders={orderSituationTable}
         open={historyModalOpen}
         onOpenChange={setHistoryModalOpen}
-      />
-
-      <SalesReturnsModal
-        open={returnsModalOpen}
-        onOpenChange={setReturnsModalOpen}
-        orderId={createdOrderId}
-        returns={orderReturns}
-        canCreate={canCreateReturn}
-        hasUnsavedChanges={isDirty}
-        onCreated={reloadSale}
       />
 
       <Dialog
