@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { formatCurrency } from "@/shared/utils/currency";
@@ -6,11 +6,16 @@ import { useCreateReturn } from "../hooks/useCreateReturn";
 import { OrderSelectionDialog } from "../components/returns/OrderSelectionDialog";
 import ReturnFormSkeleton from "../components/returns/ReturnFormSkeleton";
 import { getReturnLabels } from "../utils/returnLabels";
+import { NEW_RETURN_TITLES, type ReturnTypeCode } from "../utils/returnableOrder";
 import { CreateReturnForm } from "../components/returns/CreateReturnForm";
 
 const CreateReturn = () => {
   const navigate = useNavigate();
-  const state = useCreateReturn();
+  // El menú de la lista trae el tipo; sin él se elige junto con el pedido.
+  const [searchParams] = useSearchParams();
+  const typeParam = searchParams.get("tipo");
+  const typeCode = typeParam && typeParam in NEW_RETURN_TITLES ? (typeParam as ReturnTypeCode) : null;
+  const state = useCreateReturn({ typeCode });
   const {
     loading,
     saving,
@@ -30,7 +35,7 @@ const CreateReturn = () => {
     handleChoose,
   } = state;
 
-  const labels = getReturnLabels(returnTypeCode);
+  const labels = getReturnLabels(returnTypeCode || (typeCode ?? ""));
 
   const currencyFormatter = (amount: number) => formatCurrency(amount);
 
@@ -43,6 +48,7 @@ const CreateReturn = () => {
           setShowOrderModal(open);
           if (!open) navigate("/returns");
         }}
+        typeCode={typeCode}
         orders={orders}
         pagination={ordersPagination}
         loading={ordersLoading}

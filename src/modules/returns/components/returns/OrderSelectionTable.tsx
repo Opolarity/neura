@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Loader2 } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -12,7 +13,14 @@ import { formatDateDisplay } from "@/shared/utils/date";
 import { cn } from "@/shared/utils/utils";
 import Pagination, { PaginationState } from "@/shared/components/pagination/Pagination";
 import type { ReturnableOrder, ReturnType } from "../../types/Returns.types";
-import { getPendingLabel, isSelectable, type ReturnChoice } from "../../utils/returnableOrder";
+import {
+    getOrderChoices,
+    getPendingLabel,
+    getTypeBlockedReason,
+    isSelectable,
+    type ReturnChoice,
+    type ReturnTypeCode,
+} from "../../utils/returnableOrder";
 import { OrderStatusBadges } from "./OrderStatusBadges";
 import { ReturnChoices } from "./ReturnChoices";
 
@@ -20,6 +28,8 @@ import { ReturnChoices } from "./ReturnChoices";
 const scrollIntoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" });
 
 interface OrderSelectionTableProps {
+    /** Tipo ya elegido: tocar el pedido abre el formulario sin más preguntas. */
+    typeCode: ReturnTypeCode | null;
     items: ReturnableOrder[];
     pagination: PaginationState;
     loading: boolean;
@@ -28,12 +38,13 @@ interface OrderSelectionTableProps {
     onSelect: (item: ReturnableOrder | null) => void;
     returnTypes: ReturnType[];
     confirmingKey: string | null;
-    onChoose: (choice: ReturnChoice) => void;
+    onChoose: (choice: ReturnChoice, order: ReturnableOrder) => void;
     onPageChange: (page: number) => void;
     formatCurrency: (amount: number) => string;
 }
 
 export const OrderSelectionTable = ({
+    typeCode,
     items,
     pagination,
     loading,
@@ -82,9 +93,18 @@ export const OrderSelectionTable = ({
                         const client =
                             [item.customer_name, item.customer_lastname].filter(Boolean).join(" ").trim() || "-";
                         const date = item.date || item.created_at;
-                        const selectable = isSelectable(item);
-                        const isOpen = selected?.id === item.id;
-                        const toggle = () => selectable && !confirmingKey && onSelect(isOpen ? null : item);
+                        const choices = getOrderChoices(item, typeCode);
+                        const blockedReason = getTypeBlockedReason(item, typeCode);
+                        const selectable = isSelectable(item) && !blockedReason;
+                        // Un cambio puede salir de la venta o de un cambio anterior: solo ahí se pregunta.
+                        const direct = typeCode && choices.length === 1 ? choices[0] : null;
+                        const isPicked = selected?.id === item.id;
+                        const isOpen = isPicked && !direct;
+                        const toggle = () => {
+                            if (!selectable || confirmingKey) return;
+                            if (direct) onChoose(direct, item);
+                            else onSelect(isOpen ? null : item);
+                        };
 
                         return (
                             <Fragment key={item.id}>
@@ -92,9 +112,13 @@ export const OrderSelectionTable = ({
                                     role="button"
                                     tabIndex={selectable ? 0 : -1}
                                     aria-disabled={!selectable}
-                                    aria-expanded={selectable ? isOpen : undefined}
-                                    data-state={isOpen ? "selected" : undefined}
-                                    title={selectable ? undefined : "Este pedido ya no tiene productos por devolver ni cambiar"}
+                                    aria-expanded={selectable && !direct ? isOpen : undefined}
+                                    data-state={isPicked ? "selected" : undefined}
+                                    title={
+                                        selectable
+                                            ? undefined
+                                            : blockedReason ?? "Este pedido ya no tiene productos por devolver ni cambiar"
+                                    }
                                     className={cn(
                                         selectable
                                             ? "cursor-pointer focus-visible:bg-muted focus-visible:outline-none"
@@ -109,7 +133,10 @@ export const OrderSelectionTable = ({
                                     }}
                                 >
                                     <TableCell className="whitespace-nowrap">
-                                        <p className="font-medium">#{item.id}</p>
+                                        <p className="flex items-center gap-1.5 font-medium">
+                                            #{item.id}
+                                            {direct && isPicked && confirmingKey && <Loader2 className="h-4 w-4 animate-spin" />}
+                                        </p>
                                         <p className="text-xs text-muted-foreground">
                                             {date ? formatDateDisplay(date) : "-"}
                                         </p>
@@ -119,6 +146,7 @@ export const OrderSelectionTable = ({
                                         {item.document_number && (
                                             <p className="text-xs text-muted-foreground">{item.document_number}</p>
                                         )}
+                                        {blockedReason && <p className="text-xs">{blockedReason}</p>}
                                         {/* En celular el resto de columnas va aquí: no caben */}
                                         <div className="mt-1 space-y-1 sm:hidden">
                                             <p className="text-xs tabular-nums">
@@ -143,9 +171,10 @@ export const OrderSelectionTable = ({
                                             <div ref={scrollIntoView}>
                                                 <ReturnChoices
                                                     order={item}
+                                                    choices={choices}
                                                     returnTypes={returnTypes}
                                                     confirmingKey={confirmingKey}
-                                                    onChoose={onChoose}
+                                                    onChoose={(choice) => onChoose(choice, item)}
                                                 />
                                             </div>
                                         </TableCell>
