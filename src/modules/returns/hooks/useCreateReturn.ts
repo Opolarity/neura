@@ -24,20 +24,25 @@ import { toastError } from "@/shared/utils/toastError";
 import { measure } from "@/lib/rum";
 import { returnMovesMoney, useReturnPayments } from "./useReturnPayments";
 import { settleReturn } from "../utils/refund";
-import { isSelectable, type ReturnChoice } from "../utils/returnableOrder";
+import { isSelectable, type ReturnChoice, type ReturnTypeCode } from "../utils/returnableOrder";
 import { getReturnLabels } from "../utils/returnLabels";
 import { getExchangeStockError } from "../utils/exchangeStock";
 
 const NO_SAVED_PAYMENTS: SavedReturnPayment[] = [];
 
 interface UseCreateReturnOptions {
-    /** Pedido ya elegido (desde la venta): no se carga la lista para buscarlo. */
-    orderId?: number;
+    /** Pedido y opción ya elegidos (desde la venta): abre el formulario directo, sin lista. */
+    order?: ReturnableOrder;
+    choice?: ReturnChoice;
+    /** Tipo ya elegido (desde el menú de la lista): solo falta el pedido. */
+    typeCode?: ReturnTypeCode | null;
     /** Qué hacer al terminar. Por omisión vuelve a la lista. */
     onCreated?: () => void;
+    /** El formulario no se pudo abrir con lo elegido. */
+    onAborted?: () => void;
 }
 
-export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions = {}) => {
+export const useCreateReturn = ({ order, choice, typeCode = null, onCreated, onAborted }: UseCreateReturnOptions = {}) => {
     const navigate = useNavigate();
     const { ensureProfile } = useUserProfile();
     const [loading, setLoading] = useState(true);
@@ -84,8 +89,15 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
 
     useEffect(() => {
         loadInitialData();
-        if (!orderId) fetchOrders(1, "");
+        if (!order) fetchOrders(1, "");
     }, []);
+
+    const opened = useRef(false);
+    useEffect(() => {
+        if (!order || !choice || loading || opened.current) return;
+        opened.current = true;
+        handleChoose(choice, order);
+    }, [loading]);
 
     const loadInitialData = async () => {
         try {
@@ -97,13 +109,12 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
             const moduleData = await returnsService.getModuleInfo("RTU");
             setModuleId(moduleData.id);
 
-            const [typesData, situationsData, docTypesData, paymentMethodsData, businessAccountsData, orderData] = await Promise.all([
+            const [typesData, situationsData, docTypesData, paymentMethodsData, businessAccountsData] = await Promise.all([
                 typesByModuleCode("RTU"),
                 returnsService.getSituations(moduleData.id),
                 returnsService.getDocumentTypes(),
                 returnsService.getPaymentMethods(),
                 getBusinessAccountIsActiveTrue(),
-                orderId ? returnsService.getDocumentProducts({ order_id: orderId }) : null,
             ]);
 
             setReturnTypes(typesData as ReturnType[]);
@@ -120,20 +131,6 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
             setDocumentTypes(docTypesData);
             setPaymentMethods(paymentMethodsData);
             setBusinessAccounts(businessAccountsData);
-
-            const header = orderData?.header;
-            if (header?.return_summary) {
-                setPickedOrder({
-                    ...header.return_summary,
-                    id: header.order_id,
-                    date: null,
-                    customer_name: header.customer_name,
-                    document_number: header.customer_document_number,
-                    total: header.total,
-                    status_code: header.order_situation?.status_code ?? null,
-                    situation_name: header.order_situation_name,
-                });
-            }
         } catch (error: any) {
             console.error("Error loading data:", error);
             toastError(error, "Error al cargar los datos");
@@ -156,7 +153,7 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
             const total = data?.page?.total ?? data?.total_rows ?? items.length;
             setOrders(items);
             // Si la búsqueda deja un solo pedido, sus opciones salen abiertas.
-            if (search.trim() && items.length === 1 && isSelectable(items[0])) setPickedOrder(items[0]);
+            if (!typeCode && search.trim() && items.length === 1 && isSelectable(items[0])) setPickedOrder(items[0]);
             setOrdersPagination((prev) => ({ ...prev, p_page: page, total }));
         } catch (error) {
             if (request !== ordersRequest.current) return;
@@ -174,16 +171,18 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
 
     const handleOrdersPageChange = (page: number) => fetchOrders(page, ordersSearch);
 
-    const handleChoose = async (choice: ReturnChoice) => {
+    const handleChoose = async (choice: ReturnChoice, target: ReturnableOrder | null = pickedOrder) => {
         const selectedType = returnTypes.find((t) => t.code === choice.code);
-        if (!pickedOrder || !selectedType) return;
+        // Sin tipos es que falló la carga inicial, que ya avisó.
+        if (!target || !selectedType) return onAborted?.();
+        setPickedOrder(target);
         const originReturnId = choice.fromReturnId;
 
         setConfirmingKey(choice.key);
         try {
             const response = originReturnId
                 ? await returnsService.getDocumentProducts({ return_id: originReturnId })
-                : await returnsService.getDocumentProducts({ order_id: pickedOrder.id });
+                : await returnsService.getDocumentProducts({ order_id: target.id });
 
             const products = response?.products ?? [];
             const header: Partial<DocumentHeader> = response?.header ?? {};
@@ -207,6 +206,7 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
                         : "Esta venta ya no tiene productos por devolver",
                     variant: "destructive",
                 });
+                onAborted?.();
                 return;
             }
 
@@ -215,20 +215,20 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
             setReturnTypeCode(choice.code);
             setParentReturnId(originReturnId);
             setSelectedOrder({
-                id: pickedOrder.id,
-                document_number: pickedOrder.document_number ?? "",
-                customer_name: pickedOrder.customer_name ?? "",
-                customer_lastname: pickedOrder.customer_lastname ?? "",
-                total: pickedOrder.total,
-                created_at: pickedOrder.date || pickedOrder.created_at || "",
+                id: target.id,
+                document_number: target.document_number ?? "",
+                customer_name: target.customer_name ?? "",
+                customer_lastname: target.customer_lastname ?? "",
+                total: target.total,
+                created_at: target.date || target.created_at || "",
                 document_type: 1,
                 shipping_cost: null,
             });
             setOrderProducts(orderProductsData);
             setDocumentType((header.document_type || 1).toString());
-            setDocumentNumber(header.customer_document_number || pickedOrder.document_number || "");
+            setDocumentNumber(header.customer_document_number || target.document_number || "");
             setShippingCost(header.shipping_cost || 0);
-            setOrderTotal(header.total || pickedOrder.total);
+            setOrderTotal(header.total || target.total);
             setRefundBase(header.refund_base ?? null);
 
             const situationCode = (header as any).order_situation?.code || '';
@@ -271,6 +271,7 @@ export const useCreateReturn = ({ orderId, onCreated }: UseCreateReturnOptions =
         } catch (error) {
             console.error("Error loading order products:", error);
             toastError(error, "Error al cargar los productos de la orden");
+            onAborted?.();
         } finally {
             setConfirmingKey(null);
         }

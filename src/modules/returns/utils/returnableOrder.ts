@@ -2,13 +2,20 @@ import type { BadgeProps } from "@/components/ui/badge";
 import type { ReturnableOrder } from "../types/Returns.types";
 
 type BadgeInfo = { label: string; variant: NonNullable<BadgeProps["variant"]> };
+export type ReturnTypeCode = "DVT" | "DVP" | "CAM";
+/** Título de cada tipo cuando ya se sabe qué se va a registrar. */
+export const NEW_RETURN_TITLES: Record<ReturnTypeCode, string> = {
+  DVT: "Nueva devolución total",
+  DVP: "Nueva devolución parcial",
+  CAM: "Nuevo cambio",
+};
+
 export type ReturnChoice = {
   key: string;
-  code: "DVT" | "DVP" | "CAM";
+  code: ReturnTypeCode;
   /** Cambio del que sale el producto; null si es de la venta. */
   fromReturnId: number | null;
-  /** Sin título se usa el nombre del tipo. */
-  title?: string;
+  title: string;
   detail: string;
   blocked: string | null;
 };
@@ -43,6 +50,7 @@ export const getReturnChoices = (order: ReturnableOrder): ReturnChoice[] => {
       key: "DVT",
       code: "DVT",
       fromReturnId: null,
+      title: "Devolución total",
       detail: "Devuelve todo lo que queda de la venta.",
       blocked:
         nothingLeft ??
@@ -53,6 +61,7 @@ export const getReturnChoices = (order: ReturnableOrder): ReturnChoice[] => {
       key: "DVP",
       code: "DVP",
       fromReturnId: null,
+      title: "Devolución parcial",
       detail: "Devuelve solo algunos productos.",
       blocked: nothingLeft,
     },
@@ -60,6 +69,7 @@ export const getReturnChoices = (order: ReturnableOrder): ReturnChoice[] => {
       key: "CAM",
       code: "CAM",
       fromReturnId: null,
+      title: "Cambio",
       detail: "Trae un producto de la venta y se lleva otro.",
       blocked: nothingLeft,
     },
@@ -89,6 +99,18 @@ export const getSaleReturnChoices = (order: ReturnableOrder): ReturnChoice[] =>
 /** Un pedido cancelado o ya devuelto por completo se ve, pero no se elige. */
 export const isSelectable = (order: ReturnableOrder) =>
   order.status_code !== "CAN" && !order.has_total && getReturnChoices(order).some((c) => !c.blocked);
+
+/** Lo que se ofrece al tocar un pedido: con el tipo ya elegido, solo lo de ese tipo que se puede. */
+export const getOrderChoices = (order: ReturnableOrder, typeCode: ReturnTypeCode | null) =>
+  typeCode
+    ? getReturnChoices(order).filter((c) => c.code === typeCode && !c.blocked)
+    : getReturnChoices(order);
+
+/** Por qué ese tipo no se puede en un pedido que sí admite otros. */
+export const getTypeBlockedReason = (order: ReturnableOrder, typeCode: ReturnTypeCode | null) =>
+  typeCode && isSelectable(order) && getOrderChoices(order, typeCode).length === 0
+    ? getReturnChoices(order).find((c) => c.code === typeCode)?.blocked ?? null
+    : null;
 
 export const getPendingLabel = (order: ReturnableOrder) => {
   if (!isSelectable(order)) return "Nada";
