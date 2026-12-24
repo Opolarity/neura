@@ -88,6 +88,7 @@ import { getParameter } from "@/modules/settings/services/Parameters.service";
 import { useAuth, useUserProfile } from "@/modules/auth";
 import { invokeFunction } from "@/integrations/supabase/invokeFunction";
 import { toastError } from "@/shared/utils/toastError";
+import { stockShortageFromError, type StockShortage } from "../utils/stockShortage";
 
 // Clave con la que se empareja un descuento devuelto por el motor de reglas contra la fila
 // que ya está guardada en order_discounts. Se usa (code, name) porque los codes del motor son
@@ -206,6 +207,9 @@ export const useCreateSale = () => {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [cancelPaidAmount, setCancelPaidAmount] = useState(0);
   const [cancelling, setCancelling] = useState(false);
+
+  // Prendas sin stock que no dejaron pasar la venta a una entrega física
+  const [stockShortage, setStockShortage] = useState<StockShortage | null>(null);
 
   const [orderSaleType, setOrderSaleType] = useState<{ id: number; name: string } | null>(null);
 
@@ -2496,6 +2500,11 @@ export const useCreateSale = () => {
 
   const handleSaveError = (error: unknown) => {
     console.error("Error saving sale:", error);
+    const shortage = stockShortageFromError(error);
+    if (shortage) {
+      setStockShortage(shortage);
+      return;
+    }
     const couponReason = orderId ? null : couponErrorFromSave(error);
     if (couponReason) {
       // create-order no creó la venta porque el cupón ya no se puede usar. Se
@@ -2755,6 +2764,8 @@ export const useCreateSale = () => {
     cancelling,
     openCancelModal,
     confirmCancelOrder,
+    stockShortage,
+    setStockShortage,
     availableSaleTypes,
     filteredPaymentMethods,
     allPaymentMethods: salesData?.paymentMethods ?? [],
