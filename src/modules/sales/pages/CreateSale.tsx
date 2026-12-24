@@ -90,6 +90,7 @@ import { SalesHistoryModal } from "../components/SalesHistoryModal";
 import { SalesInvoicesModal } from "../components/SalesInvoicesModal";
 import { SaleReturnsMenu } from "../components/SaleReturnsMenu";
 import { CancelOrderModal } from "../components/CancelOrderModal";
+import { StockShortageModal } from "../components/StockShortageModal";
 import { getOrdersSituationsById } from "../services";
 import { getOrdersSituationsByIdAdapter } from "../adapters";
 import placeholderImage from "@/assets/product-placeholder.png";
@@ -178,6 +179,8 @@ const CreateSale = () => {
     cancelPaidAmount,
     cancelling,
     confirmCancelOrder,
+    stockShortage,
+    setStockShortage,
     availableSaleTypes,
     filteredPaymentMethods,
     allPaymentMethods,
@@ -2924,6 +2927,11 @@ const CreateSale = () => {
         paymentMethods={allPaymentMethods}
         saving={cancelling}
         onConfirm={confirmCancelOrder}
+      />
+
+      <StockShortageModal
+        shortage={stockShortage}
+        onClose={() => setStockShortage(null)}
       />
 
       {createdOrderId && (
