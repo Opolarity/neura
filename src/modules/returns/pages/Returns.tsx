@@ -1,7 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
 import { useReturns } from '../hooks/useReturns';
+import { NewReturnMenu } from '../components/returns/NewReturnMenu';
 import { ReturnsTable } from '../components/returns/ReturnsTable';
 import { ComponentPermission } from '@/shared/components/component-permission';
 
@@ -17,10 +16,7 @@ const Returns = () => {
             returns.create. Se reutiliza ese mismo code aquí para no ofrecer un
             botón que acaba en una pantalla bloqueada. */}
         <ComponentPermission codeIn={["returns.create"]}>
-          <Button onClick={() => navigate('/returns/add')}>
-            <Plus className="w-4 h-4 mr-2" />
-            Nuevo cambio o devolución
-          </Button>
+          <NewReturnMenu onSelect={(code) => navigate(`/returns/add?tipo=${code}`)} />
         </ComponentPermission>
       </div>
 

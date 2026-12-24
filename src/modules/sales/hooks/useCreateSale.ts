@@ -694,6 +694,18 @@ export const useCreateSale = () => {
     return currentStatusCode === "COM";
   }, [currentStatusCode, orderId]);
 
+  // Computed: con la entrega ya hecha, la venta se cancela, devuelve o cambia
+  // desde «Cambios y devoluciones».
+  // Las de consignación las registra el franquiciado desde su sistema.
+  const canReturnOrder = useMemo(
+    () => !!orderId && currentSituationCode.endsWith("-PHY") && !isConsignment,
+    [orderId, currentSituationCode, isConsignment],
+  );
+
+  const reloadSale = () => {
+    if (orderId) loadOrderData(parseInt(orderId), { silent: true });
+  };
+
   // Computed: Filter situations to only show those with order >= saved (DB) situation's order
   // Computed: una orden con entrega física ya no se cancela — su stock fue
   // descontado y liberarlo devolvería mercadería que salió (o que un retorno
@@ -2818,6 +2830,8 @@ export const useCreateSale = () => {
 
     // Returns
     orderReturns,
+    canReturnOrder,
+    reloadSale,
     orderRefunded,
 
     // Customer points / level

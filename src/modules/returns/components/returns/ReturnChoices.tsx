@@ -5,6 +5,8 @@ import { getReturnChoices, type ReturnChoice } from "../../utils/returnableOrder
 
 interface ReturnChoicesProps {
   order: ReturnableOrder;
+  /** Por omisión, las de getReturnChoices. */
+  choices?: ReturnChoice[];
   returnTypes: ReturnType[];
   /** Opción que se está abriendo; mientras tanto no se puede tocar otra. */
   confirmingKey: string | null;
@@ -12,11 +14,16 @@ interface ReturnChoicesProps {
 }
 
 /** Lo que se puede hacer con el pedido elegido: tocar una opción abre el formulario. */
-export const ReturnChoices = ({ order, returnTypes, confirmingKey, onChoose }: ReturnChoicesProps) => (
+export const ReturnChoices = ({
+  order,
+  choices = getReturnChoices(order),
+  returnTypes,
+  confirmingKey,
+  onChoose,
+}: ReturnChoicesProps) => (
   <div className="grid gap-2 sm:grid-cols-3" role="group" aria-label={`Opciones del pedido #${order.id}`}>
-    {getReturnChoices(order).map((choice) => {
-      const type = returnTypes.find((t) => t.code === choice.code);
-      if (!type) return null;
+    {choices.map((choice) => {
+      if (!returnTypes.some((t) => t.code === choice.code)) return null;
       return (
         <button
           key={choice.key}
@@ -29,7 +36,7 @@ export const ReturnChoices = ({ order, returnTypes, confirmingKey, onChoose }: R
           )}
         >
           <span className="space-y-1">
-            <span className="block text-sm font-medium">{choice.title ?? type.name}</span>
+            <span className="block text-sm font-medium">{choice.title}</span>
             <span className="block text-xs text-muted-foreground">{choice.blocked ?? choice.detail}</span>
           </span>
           {confirmingKey === choice.key && <Loader2 className="h-4 w-4 shrink-0 animate-spin" />}

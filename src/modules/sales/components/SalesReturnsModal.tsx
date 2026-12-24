@@ -1,17 +1,18 @@
+import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { situationVariant } from "@/modules/returns/utils/returnSituation";
 import { SaleReturn, SaleReturnProduct } from "../types/Sales.types";
 import { formatCurrency } from "../utils";
 import { formatDateTime } from "@/shared/utils/date";
-import { useNavigate } from "react-router-dom";
-import { situationVariant } from "@/modules/returns/utils/returnSituation";
 
 interface SalesReturnsModalProps {
   open: boolean;
@@ -67,26 +68,22 @@ const ProductLines = ({
   );
 };
 
-export const SalesReturnsModal = ({
-  open,
-  onOpenChange,
-  orderId,
-  returns,
-}: SalesReturnsModalProps) => {
+/** Cambios y devoluciones ya registrados en la venta. */
+export const SalesReturnsModal = ({ open, onOpenChange, orderId, returns }: SalesReturnsModalProps) => {
   const navigate = useNavigate();
   const sorted = [...returns].sort((a, b) => b.id - a.id);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[640px]">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Cambios y devoluciones</DialogTitle>
           <DialogDescription>
-            {orderId ? `Registrados en el pedido #${orderId}.` : "Registrados en esta venta."}
+            {orderId ? `Pedido #${orderId}` : "Registrados en esta venta."}
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-[65vh] space-y-4 overflow-y-auto pr-1">
+        <div className="max-h-[65vh] space-y-4 overflow-y-auto px-1 py-1">
           {sorted.map((ret) => {
             // Los importes negativos salen de caja hacia el cliente.
             const payments = ret.payments.filter((p) => p.amount !== 0);
@@ -167,6 +164,12 @@ export const SalesReturnsModal = ({
             );
           })}
         </div>
+
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            Cerrar
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
