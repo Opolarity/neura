@@ -293,9 +293,10 @@ const slideOptions = [
 ]
 
 const orderOptions = [
-    { value: "date-desc", label: "Orden de creación" },
-    { value: "alp-asc", label: "Alfabéticamente: A-Z" },
-    { value: "alp-desc", label: "Alfabéticamente: Z-A" },
+    { value: "date-desc", label: "Fecha: nuevo a antiguo" },
+    { value: "date-asc", label: "Fecha: antiguo a nuevo" },
+    { value: "alp-asc", label: "Nombre: A-Z" },
+    { value: "alp-desc", label: "Nombre: Z-A" },
     { value: "pri-asc", label: "Precio: menor a mayor" },
     { value: "pri-desc", label: "Precio: mayor a menor" },
 ]
