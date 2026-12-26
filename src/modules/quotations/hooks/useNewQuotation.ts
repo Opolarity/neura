@@ -14,7 +14,7 @@ import {
   productionOrderLinkPayload,
 } from "@/modules/suppliers/types/productionOrderLink.types";
 import { createSupplierQuotationApi } from "../services/Quotations.service";
-import { QuotationServiceLine, ServiceTab } from "../types/Quotations.types";
+import { QuotationServiceLine } from "../types/Quotations.types";
 import { toastError } from "@/shared/utils/toastError";
 
 
@@ -41,12 +41,6 @@ export const useNewQuotation = () => {
   const [currency, setCurrency] = useState("PEN");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [lines, setLines] = useState<QuotationServiceLine[]>([]);
-  /**
-   * Qué se está añadiendo. No filtra las líneas ni viaja en el payload -- la
-   * naturaleza la deriva el backend de `material_id` -- solo decide cómo nace
-   * la línea y cómo se rotula el botón.
-   */
-  const [kind, setKind] = useState<ServiceTab>("SERVICE");
 
   const [supplierSearch, setSupplierSearch] = useState("");
   const debouncedSupplierSearch = useDebounce(supplierSearch, 300);
@@ -126,7 +120,7 @@ export const useNewQuotation = () => {
 
   const handleSubmit = async () => {
     if (!canSubmit || supplierId === null) {
-      toast({ title: "Completa el proveedor, la descripción y al menos un servicio", variant: "destructive" });
+      toast({ title: "Completa el proveedor, la descripción y al menos un servicio o material", variant: "destructive" });
       return;
     }
 
@@ -142,7 +136,7 @@ export const useNewQuotation = () => {
       const error =
         materialLinkError(line.materialLink) ??
         productionOrderLinkError(line.productionOrderLink);
-      toast({ title: `Servicio ${invalidIndex + 1}: ${error}`, variant: "destructive" });
+      toast({ title: `${line.materialLink.linked ? "Material" : "Servicio"} (línea ${invalidIndex + 1}): ${error}`, variant: "destructive" });
       return;
     }
 
@@ -188,8 +182,6 @@ export const useNewQuotation = () => {
   };
 
   return {
-    kind,
-    setKind,
     suppliers,
     loadingCatalogs,
     supplierId,

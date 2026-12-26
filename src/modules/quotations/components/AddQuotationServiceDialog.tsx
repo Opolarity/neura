@@ -40,7 +40,7 @@ interface AddQuotationServiceDialogProps {
   quotationId: number | null;
   /** Proveedor de la cotización, con el que se crea un material nuevo. */
   supplierId: number | null;
-  /** Pestaña desde la que se abre: decide qué campos tienen sentido. */
+  /** Servicio o compra, según la cotización: decide qué campos tienen sentido. */
   kind?: ServiceTab;
   /** Solo con `quotationId` en null. */
   onAddLine?: (line: QuotationServiceLine) => void;
@@ -58,6 +58,8 @@ export const AddQuotationServiceDialog = ({
 }: AddQuotationServiceDialogProps) => {
   const {
     classes,
+    askClass,
+    loadingSupplierClass,
     materials,
     materialClasses,
     loadingCatalogs,
@@ -91,12 +93,13 @@ export const AddQuotationServiceDialog = ({
     },
   });
 
+  const isMaterial = kind === "MATERIAL";
+
   const classOptions = classes
     .filter((cls) => cls.name.toLowerCase().includes(classSearch.toLowerCase()))
     .map((cls) => ({ id: cls.id, label: cls.name }));
 
   // Con material vinculado, la unidad la impone el material.
-  const unitLocked = materialLink.linked;
   const linkedUnit = materialLinkUnit(materialLink);
 
   /**
@@ -128,46 +131,70 @@ export const AddQuotationServiceDialog = ({
     return unitario * cantidad;
   })();
 
+  /*
+   * Sin este campo el servicio nacía huérfano de orden: no hay otra pantalla
+   * donde vincularlo después, y sin orden no entra en el costo de ninguna prenda.
+   *
+   * En compra también se ofrece, más abajo: la compra queda con su orden de
+   * PROCEDENCIA y aparece en «Compras de esta orden», sin entrar en la ruta (el
+   * backend no la mete en production_order_info).
+   */
+  const productionOrderField = (
+    <ProductionOrderLinkField
+      value={productionOrderLink}
+      onChange={setProductionOrderLink}
+      productionOrders={productionOrders}
+      productionOrderSearch={productionOrderSearch}
+      onProductionOrderSearchChange={setProductionOrderSearch}
+      disabled={loadingCatalogs}
+    />
+  );
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {kind === "MATERIAL" ? "Agregar material" : "Agregar servicio"}
+            {isMaterial ? "Agregar material" : "Agregar servicio"}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-2">
-          <div className="space-y-2">
-            <Label>Descripción *</Label>
-            <Input
-              value={form.description}
-              onChange={(e) => setField("description", e.target.value)}
-              placeholder="Ej: Confección de polos"
-              autoFocus
-            />
-          </div>
+          {/* En una compra la descripción es el nombre del material. */}
+          {!isMaterial && (
+            <div className="space-y-2">
+              <Label required>Descripción</Label>
+              <Input
+                value={form.description}
+                onChange={(e) => setField("description", e.target.value)}
+                placeholder="Ej: Confección de polos"
+                autoFocus
+              />
+            </div>
+          )}
 
-          <div className="space-y-2">
-            <Label>Clase de proveedor *</Label>
-            <EntityCombobox
-              options={classOptions}
-              value={form.supplier_class_id === "" ? null : Number(form.supplier_class_id)}
-              onSelect={(option) => setField("supplier_class_id", option.id.toString())}
-              search={classSearch}
-              onSearchChange={setClassSearch}
-              placeholder="Seleccionar clase..."
-              searchPlaceholder="Buscar clase..."
-              fallbackLabel={selectedClassName}
-              disabled={loadingCatalogs}
-            />
-          </div>
+          {askClass && (
+            <div className="space-y-2">
+              <Label required>Clase de proveedor</Label>
+              <EntityCombobox
+                options={classOptions}
+                value={form.supplier_class_id === "" ? null : Number(form.supplier_class_id)}
+                onSelect={(option) => setField("supplier_class_id", option.id.toString())}
+                search={classSearch}
+                onSearchChange={setClassSearch}
+                placeholder="Seleccionar clase..."
+                searchPlaceholder="Buscar clase..."
+                fallbackLabel={selectedClassName}
+                disabled={loadingCatalogs}
+              />
+            </div>
+          )}
 
           {/* Solo en compra, y sin casilla: una línea de compra ES un material,
               no hay nada que decidir. En servicios ni se ofrece — `kind` se
               deriva de `material_id`, así que asignarle uno la convertiría en
-              línea de compra y saltaría a la otra pestaña. */}
-          {kind === "MATERIAL" && (
+              línea de compra y no se vería en esta orden. */}
+          {isMaterial && (
             <MaterialLinkField
               value={materialLink}
               onChange={setMaterialLink}
@@ -178,34 +205,19 @@ export const AddQuotationServiceDialog = ({
               materialClassSearch={materialClassSearch}
               onMaterialClassSearchChange={setMaterialClassSearch}
               supplierId={supplierId}
-              nameSuggestion={form.description}
+              nameSuggestion={materialSearch}
               onMaterialCreated={handleMaterialCreated}
               disabled={loadingCatalogs}
               alwaysLinked
             />
           )}
 
-          {/*
-            Sin este campo el servicio nacía huérfano de orden: no hay otra
-            pantalla donde vincularlo después, y sin orden no entra en el
-            costo de ninguna prenda.
-
-            En compra también se ofrece: la compra queda con su orden de
-            PROCEDENCIA y aparece en «Compras de esta orden», sin entrar en
-            la ruta (el backend no la mete en production_order_info). Antes
-            solo se podía ligar desde «Comprar materiales» de la propia orden.
-          */}
-          <ProductionOrderLinkField
-            value={productionOrderLink}
-            onChange={setProductionOrderLink}
-            productionOrders={productionOrders}
-            productionOrderSearch={productionOrderSearch}
-            onProductionOrderSearchChange={setProductionOrderSearch}
-            disabled={loadingCatalogs}
-          />
+          {!isMaterial && productionOrderField}
 
           <div className="space-y-2">
-            <Label>Cantidad</Label>
+            <Label required={isMaterial}>
+              {isMaterial && linkedUnit ? `Cantidad (${linkedUnit})` : "Cantidad"}
+            </Label>
             <Input
               type="number"
               /* Si un SERVICIO cuelga de una orden, la cantidad la pone la
@@ -253,7 +265,7 @@ export const AddQuotationServiceDialog = ({
           </div>
 
           <div className="space-y-2">
-            <Label>IGV *</Label>
+            <Label required>IGV</Label>
             <Select
               value={form.price_includes_tax}
               onValueChange={(value) => setField("price_includes_tax", value)}
@@ -274,6 +286,8 @@ export const AddQuotationServiceDialog = ({
             </p>
           </div>
 
+          {isMaterial && productionOrderField}
+
           {/* Lo pactado con el proveedor. Es por línea, no por cotización,
               porque cada servicio se promete para un día distinto. */}
           <div className="space-y-2">
@@ -287,28 +301,24 @@ export const AddQuotationServiceDialog = ({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label>Unidad de medida</Label>
-            <Input
-              value={unitLocked ? linkedUnit ?? "" : form.measurement_unit}
-              onChange={(e) => setField("measurement_unit", e.target.value)}
-              placeholder="UND"
-              readOnly={unitLocked}
-              disabled={unitLocked}
-            />
-            {unitLocked && (
-              <p className="text-xs text-muted-foreground">
-                La unidad la define el material vinculado.
-              </p>
-            )}
-          </div>
+          {/* En una compra la unidad la pone el material y ya se ve en la cantidad. */}
+          {!isMaterial && (
+            <div className="space-y-2">
+              <Label>Unidad de medida</Label>
+              <Input
+                value={form.measurement_unit}
+                onChange={(e) => setField("measurement_unit", e.target.value)}
+                placeholder="UND"
+              />
+            </div>
+          )}
         </div>
 
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={submitting}>
+          <Button type="button" onClick={handleSubmit} disabled={submitting || loadingSupplierClass}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Guardar
           </Button>
