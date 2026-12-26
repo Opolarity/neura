@@ -2,17 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toastError } from "@/shared/utils/toastError";
 import { isQueryReloading } from "@/modules/reports/utils/queryLoading";
-import { addCalendarDays, getTodayDate } from "@/shared/utils/date";
+import { getFirstDayOfMonth, getTodayDate } from "@/shared/utils/date";
 import type { DateRangeValue } from "@/shared/components/date-range";
 import { fetchFranchiseTenants } from "../services/FranchiseStock.service";
 import { fetchFranchisePriceRulePerformance } from "../services/FranchisePriceRules.service";
 import type { FranchiseeTenant } from "../types/FranchiseStock.types";
 
-// Mismo rango por defecto que el reporte de la sucursal: los últimos 30 días.
-const defaultRange = (): DateRangeValue => {
-  const today = getTodayDate();
-  return { startDate: addCalendarDays(today, -29), endDate: today };
-};
+// Mismo rango por defecto que el reporte de la sucursal: el mes en curso. Así las
+// dos pantallas abren con las mismas cifras.
+const defaultRange = (): DateRangeValue => ({
+  startDate: getFirstDayOfMonth(),
+  endDate: getTodayDate(),
+});
 
 /**
  * S-387: estado de "Reglas de precios de franquicias". Un franquiciado a la
