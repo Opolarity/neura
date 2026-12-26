@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { CalendarClock, Gift, PackageSearch, Target } from 'lucide-react';
+import { CalendarClock, Gift, Info, PackageSearch, Target } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { MultiSelect } from '@/shared/components/MultiSelect';
 import PaginationBar from '@/shared/components/pagination-bar/PaginationBar';
 import { formatCurrency } from '@/shared/utils/currency';
-import { formatDateDisplay } from '@/shared/utils/date';
+import { addCalendarDays, formatDateDisplay, getTodayDate } from '@/shared/utils/date';
 import { KpiCard } from '../shared/KpiCard';
 import { usePriceRulePerformance } from '../../hooks/usePriceRulePerformance';
 import { useClientPagination } from '../../hooks/useClientPagination';
@@ -32,8 +33,10 @@ export interface PriceRulePerformanceViewProps {
   loading: boolean;
   /** Al cambiar el filtro quedan los datos anteriores: las tablas lo avisan con el velo. */
   reloading: boolean;
-  ruleOptions: { value: string; label: string }[];
-  selectedRuleIds: string[];
+  /** Selector de reglas dentro de la sección. Sin él, el filtro lo pone la página. */
+  ruleFilter?: { options: { value: string; label: string }[]; value: string[] };
+  /** De quién son los datos. Si llega, se muestra con las fechas y el texto largo pasa a una ayuda. */
+  scopeName?: string;
   setSelectedRuleIds: (ids: string[]) => void;
   hasSelection: boolean;
   /** Rango pedido ("YYYY-MM-DD"), para avisar qué parte cubre el detalle. */
@@ -58,8 +61,7 @@ export function PriceRulePerformance({ filters }: Props) {
       data={report.data}
       loading={report.isLoading}
       reloading={isQueryReloading(report)}
-      ruleOptions={ruleOptions}
-      selectedRuleIds={selectedRuleIds}
+      ruleFilter={{ options: ruleOptions, value: selectedRuleIds }}
       setSelectedRuleIds={setSelectedRuleIds}
       hasSelection={hasSelection}
       startDate={filters.startDate}
@@ -77,8 +79,8 @@ export function PriceRulePerformanceView({
   data,
   loading,
   reloading,
-  ruleOptions,
-  selectedRuleIds,
+  ruleFilter,
+  scopeName,
   setSelectedRuleIds,
   hasSelection,
   startDate,
@@ -103,6 +105,7 @@ export function PriceRulePerformanceView({
   // antes se avisa qué parte se cuenta, y si termina antes no hay nada que medir.
   const coverage = getPerformanceCoverage(data?.tracked_from, startDate, endDate);
   const noCoverage = coverage.kind === 'none';
+  const since = coverage.kind === 'empty' ? null : coverage.since;
 
   return (
     <Card>
@@ -113,22 +116,26 @@ export function PriceRulePerformanceView({
               <Target className="w-4 h-4" />
               Desempeño por regla
             </CardTitle>
-            <p className="text-xs text-muted-foreground mt-1">
-              {coverage.kind !== 'empty'
-                ? `Solo cuenta ventas creadas desde el ${formatDateDisplay(coverage.since)}, cuando empezó a registrarse qué vendió y cuánto descontó cada regla. Las ventas anteriores no aparecen aquí, aunque se hayan editado después.`
-                : 'Todavía no hay ventas con este detalle: se registra desde que se activó en el sistema.'}
-            </p>
+            {scopeName ? (
+              <ScopeDescription name={scopeName} startDate={startDate} endDate={endDate} since={since} ready={!!data} />
+            ) : (
+              <p className="text-xs text-muted-foreground mt-1">
+                {coverage.kind !== 'empty'
+                  ? `Solo cuenta ventas creadas desde el ${formatDateDisplay(coverage.since)}, cuando empezó a registrarse qué vendió y cuánto descontó cada regla. Las ventas anteriores no aparecen aquí, aunque se hayan editado después.`
+                  : 'Todavía no hay ventas con este detalle: se registra desde que se activó en el sistema.'}
+              </p>
+            )}
           </div>
-          {!noCoverage && (
+          {ruleFilter && !noCoverage && (
             <div className="w-full sm:w-80">
               <MultiSelect
-                options={ruleOptions}
-                value={selectedRuleIds}
+                options={ruleFilter.options}
+                value={ruleFilter.value}
                 onChange={setSelectedRuleIds}
                 placeholder="Todas las reglas"
                 showSearch
                 showClear
-                disabled={ruleOptions.length === 0 && !hasSelection}
+                disabled={ruleFilter.options.length === 0 && !hasSelection}
               />
             </div>
           )}
@@ -373,6 +380,65 @@ export function PriceRulePerformanceView({
         </CardContent>
       )}
     </Card>
+  );
+}
+
+/** De quién y de qué fechas son los datos, una frase corta y el resto en la ayuda. */
+function ScopeDescription({
+  name,
+  startDate,
+  endDate,
+  since,
+  ready,
+}: {
+  name: string;
+  startDate: string | null;
+  endDate: string | null;
+  since: string | null;
+  ready: boolean;
+}) {
+  // Sin una de las fechas, el SP usa hoy y los 30 días anteriores a hoy.
+  const today = getTodayDate();
+  const from = formatDateDisplay(startDate ?? addCalendarDays(today, -30));
+  const to = formatDateDisplay(endDate ?? today);
+
+  return (
+    <div className="mt-1 space-y-1">
+      <p className="text-sm">
+        <span className="font-medium">{name}</span>
+        <span className="text-muted-foreground"> · {from} – {to}</span>
+      </p>
+      {ready && (
+        <p className="text-xs text-muted-foreground">
+          {since
+            ? `Cuenta las ventas creadas desde el ${formatDateDisplay(since)}.`
+            : 'Todavía no hay ventas con este detalle.'}{' '}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                aria-label="Cómo se cuentan las ventas"
+                className="inline-flex shrink-0 align-middle"
+              >
+                <Info className="h-3.5 w-3.5" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] space-y-2 text-sm text-foreground">
+              {since ? (
+                <>
+                  <p>
+                    El {formatDateDisplay(since)} empezó a registrarse qué vendió y cuánto descontó cada regla.
+                  </p>
+                  <p>Las ventas anteriores no aparecen aquí, aunque se hayan editado después.</p>
+                </>
+              ) : (
+                <p>Qué vendió y cuánto descontó cada regla se registra desde que se activó en el sistema.</p>
+              )}
+            </PopoverContent>
+          </Popover>
+        </p>
+      )}
+    </div>
   );
 }
 

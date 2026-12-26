@@ -25,7 +25,8 @@ export const useFranchisePriceRules = () => {
   const [loadingFranchisees, setLoadingFranchisees] = useState(true);
   const [tenantReference, setTenantReference] = useState<string | null>(null);
   const [range, setRange] = useState<DateRangeValue>(defaultRange);
-  const [selectedRuleIds, setSelectedRuleIds] = useState<string[]>([]);
+  const [selectedRules, setSelectedRules] = useState<{ value: string; label: string }[]>([]);
+  const selectedRuleIds = useMemo(() => selectedRules.map((r) => r.value), [selectedRules]);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,14 +72,20 @@ export const useFranchisePriceRules = () => {
     if (report.error) toastError(report.error, "No se pudo cargar el reporte del franquiciado");
   }, [report.error]);
 
-  const ruleOptions = useMemo(
-    () => (report.data?.rule_options ?? []).map((r) => ({ value: String(r.id), label: r.name })),
-    [report.data],
-  );
+  // El reporte solo ofrece reglas con ventas en el rango: las elegidas se conservan
+  // con su nombre para que el filtro se siga viendo al cambiar las fechas.
+  const ruleOptions = useMemo(() => {
+    const options = (report.data?.rule_options ?? []).map((r) => ({ value: String(r.id), label: r.name }));
+    const missing = selectedRules.filter((s) => !options.some((o) => o.value === s.value));
+    return [...options, ...missing];
+  }, [report.data, selectedRules]);
+
+  const setSelectedRuleIds = (ids: string[]) =>
+    setSelectedRules(ruleOptions.filter((o) => ids.includes(o.value)));
 
   // Las reglas son de cada franquiciado: al cambiarlo, la selección no aplica.
   const onSelectFranchisee = (code: string) => {
-    setSelectedRuleIds([]);
+    setSelectedRules([]);
     setTenantReference(code || null);
   };
 

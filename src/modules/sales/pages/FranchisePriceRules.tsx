@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Store } from "lucide-react";
+import { ArrowLeft, Store, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { MultiSelect } from "@/shared/components/MultiSelect";
 import { DateRangeFilter } from "@/shared/components/date-range";
 import { PriceRulePerformanceView } from "@/modules/reports/components/price-rules/PriceRulePerformance";
 import FranchiseeEntryModal from "../components/franchise-stock/FranchiseeEntryModal";
@@ -37,6 +39,8 @@ const FranchisePriceRules = () => {
     setSelectedRuleIds,
     hasSelection,
   } = useFranchisePriceRules();
+
+  const franchisee = franchisees.find((f) => f.code === tenantReference);
 
   // Igual que Stock y Conciliación: se entra eligiendo franquiciado.
   const [showEntryModal, setShowEntryModal] = useState(true);
@@ -74,9 +78,11 @@ const FranchisePriceRules = () => {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-card p-4 flex flex-wrap items-end gap-3">
-        <div className="space-y-1.5">
-          <span className="text-sm font-medium text-foreground">Franquiciado</span>
+      {/* Todos los filtros en una fila; en pantallas angostas, uno debajo de otro.
+          Los atajos y "Quitar" van debajo de su campo para no desalinearla. */}
+      <div className="rounded-lg border bg-card p-4 grid items-start gap-4 xl:grid-cols-[240px_400px_minmax(0,1fr)] [&_label]:text-xs [&_label]:text-muted-foreground">
+        <div className="grid gap-2">
+          <Label>Franquiciado</Label>
           <FranchiseeSelect
             franchisees={franchisees}
             value={tenantReference ?? ""}
@@ -87,7 +93,6 @@ const FranchisePriceRules = () => {
                 ? "Cargando franquiciados..."
                 : "Selecciona un franquiciado"
             }
-            triggerClassName="w-[260px]"
           />
         </div>
         <DateRangeFilter
@@ -96,9 +101,33 @@ const FranchisePriceRules = () => {
           onChange={setRange}
           startLabel="Desde"
           endLabel="Hasta"
-          layout="inline"
+          presetsPosition="bottom"
           maxRangeDays={MAX_RANGE_DAYS}
         />
+        <div className="space-y-3">
+          <div className="grid gap-2">
+            <Label>Reglas</Label>
+            <MultiSelect
+              options={ruleOptions}
+              value={selectedRuleIds}
+              onChange={setSelectedRuleIds}
+              placeholder="Todas las reglas"
+              showSearch
+              disabled={ruleOptions.length === 0}
+            />
+          </div>
+          {hasSelection && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSelectedRuleIds([])}
+              className="h-7 gap-1.5 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            >
+              <X className="w-3.5 h-3.5" />
+              Quitar filtro de reglas
+            </Button>
+          )}
+        </div>
       </div>
 
       {tenantReference ? (
@@ -106,8 +135,7 @@ const FranchisePriceRules = () => {
           data={data}
           loading={loading}
           reloading={reloading}
-          ruleOptions={ruleOptions}
-          selectedRuleIds={selectedRuleIds}
+          scopeName={franchisee?.name?.trim() || tenantReference}
           setSelectedRuleIds={setSelectedRuleIds}
           hasSelection={hasSelection}
           startDate={range.startDate}
