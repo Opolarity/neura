@@ -20,6 +20,8 @@ export interface DateRangeFilterProps extends DateRangeValue {
   endLabel?: string;
   /** Atajos rápidos (Hoy, Últimos 7 días, …). */
   showPresets?: boolean;
+  /** Dónde van los atajos. "bottom" deja los campos alineados con otros filtros de la fila. */
+  presetsPosition?: "top" | "bottom";
   /** Máximo de días entre "desde" y "hasta". Acota el calendario y los presets. */
   maxRangeDays?: number;
   /** Tope inferior duro "YYYY-MM-DD". */
@@ -73,6 +75,7 @@ const DateRangeFilter = ({
   startLabel = "Fecha Desde",
   endLabel = "Fecha Hasta",
   showPresets = true,
+  presetsPosition = "top",
   maxRangeDays,
   minDate,
   maxDate = getTodayDate(),
@@ -119,30 +122,32 @@ const DateRangeFilter = ({
 
   const isInline = layout === "inline";
 
+  const presetButtons = presets.length > 0 && (
+    <div className="flex flex-wrap gap-2">
+      {presets.map((preset) => {
+        const isActive =
+          startDate === preset.range.startDate &&
+          endDate === preset.range.endDate;
+        return (
+          <Button
+            key={preset.label}
+            type="button"
+            size="sm"
+            variant={isActive ? "default" : "outline"}
+            className="h-7 px-2.5 text-xs font-normal"
+            disabled={disabled}
+            onClick={() => onChange(preset.range)}
+          >
+            {preset.label}
+          </Button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <div className={cn(isInline ? "space-y-2" : "space-y-3", className)}>
-      {presets.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {presets.map((preset) => {
-            const isActive =
-              startDate === preset.range.startDate &&
-              endDate === preset.range.endDate;
-            return (
-              <Button
-                key={preset.label}
-                type="button"
-                size="sm"
-                variant={isActive ? "default" : "outline"}
-                className="h-7 px-2.5 text-xs font-normal"
-                disabled={disabled}
-                onClick={() => onChange(preset.range)}
-              >
-                {preset.label}
-              </Button>
-            );
-          })}
-        </div>
-      )}
+      {presetsPosition === "top" && presetButtons}
 
       <div
         className={cn(
@@ -185,6 +190,8 @@ const DateRangeFilter = ({
           />
         </div>
       </div>
+
+      {presetsPosition === "bottom" && presetButtons}
     </div>
   );
 };
