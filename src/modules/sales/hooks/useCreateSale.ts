@@ -162,6 +162,29 @@ export const MAX_VOUCHERS = 3;
 const voucherCount = (p: SalePayment): number =>
   (p.voucherUrls?.length ?? 0) + (p.voucherFiles?.length ?? 0);
 
+interface SaleSnapshot {
+  formData: SaleFormData;
+  products: SaleProduct[];
+  payments: SalePayment[];
+  changeEntries: SalePayment[];
+  orderSituation: string;
+  orderDiscounts: OrderDiscount[];
+}
+
+// Copia comparable de la venta, para saber si tiene cambios sin guardar. Las filas de
+// pago vacías no cuentan: no se guardan, y una venta sin pagos se abre con una.
+const serializeSale = (sale: SaleSnapshot): string => {
+  const comparable = (entries: SalePayment[]) =>
+    entries
+      .filter((p) => p.paymentMethodId && p.amount)
+      .map((p) => ({ ...p, voucherFiles: [] }));
+  return JSON.stringify({
+    ...sale,
+    payments: comparable(sale.payments),
+    changeEntries: comparable(sale.changeEntries),
+  });
+};
+
 export const useCreateSale = () => {
   const {user, appUser} = useAuth();
   const { ensureProfile } = useUserProfile();
@@ -983,15 +1006,14 @@ export const useCreateSale = () => {
       }
 
       // Snapshot for dirty checking
-      const snap = {
+      setOriginalState(serializeSale({
         formData: adapted.formData,
-        products: adaptedProducts.map(p => ({ ...p })),
-        payments: adapted.payments.map(p => ({ ...p, voucherFiles: [] })),
-        changeEntries: adapted.changeEntries ? adapted.changeEntries.map(c => ({ ...c, voucherFiles: [] })) : [],
+        products: adaptedProducts,
+        payments: adapted.payments,
+        changeEntries: adapted.changeEntries || [],
         orderSituation: adapted.currentSituation,
         orderDiscounts: adapted.orderDiscounts || [],
-      };
-      setOriginalState(JSON.stringify(snap));
+      }));
 
     } catch (error) {
       console.error("Error loading order:", error);
@@ -2189,15 +2211,14 @@ export const useCreateSale = () => {
       payments.some((p) => (p.voucherFiles?.length ?? 0) > 0) ||
       changeEntries.some((c) => (c.voucherFiles?.length ?? 0) > 0);
     if (hasPendingVoucher) return true;
-    const currentSnap = {
+    return serializeSale({
       formData,
-      products: products.map(p => ({ ...p })),
-      payments: payments.map(p => ({ ...p, voucherFiles: [] })),
-      changeEntries: changeEntries.map(c => ({ ...c, voucherFiles: [] })),
+      products,
+      payments,
+      changeEntries,
       orderSituation,
       orderDiscounts,
-    };
-    return JSON.stringify(currentSnap) !== originalState;
+    }) !== originalState;
   }, [formData, products, payments, changeEntries, orderSituation, orderDiscounts, orderId, originalState]);
 
   // Build and send changed products via change-order-products edge function
