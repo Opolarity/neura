@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "@/shared/hooks/use-toast";
 import type { PaginationState } from "@/shared/components/pagination/Pagination";
-import type {
-  PriceRule,
-  PriceRuleFilters,
+import {
+  DEFAULT_PRICE_RULE_SELECTION,
+  type PriceRule,
+  type PriceRuleFilters,
+  type PriceRuleSelection,
 } from "../types/priceRule.types";
 import {
   getPriceRules,
@@ -19,9 +21,7 @@ const DEFAULT_FILTERS: PriceRuleFilters = {
   page: 1,
   size: 20,
   search: "",
-  rule_type: null,
-  is_active: "true",
-  price_list_id: null,
+  ...DEFAULT_PRICE_RULE_SELECTION,
 };
 
 export function usePriceRules() {
@@ -35,6 +35,7 @@ export function usePriceRules() {
     p_size: 20,
     total: 0,
   });
+  const [isFilterModalOpen, setIsFilterModalOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedRule, setSelectedRule] = useState<PriceRule | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -79,9 +80,16 @@ export function usePriceRules() {
     setFilters((prev) => ({ ...prev, search, page: 1 }));
   };
 
-  const onFilterChange = (key: keyof PriceRuleFilters, value: string | null) => {
-    setFilters((prev) => ({ ...prev, [key]: value, page: 1 }));
+  const onApplyFilters = (selection: PriceRuleSelection) => {
+    setFilters((prev) => ({ ...prev, ...selection, page: 1 }));
+    setIsFilterModalOpen(false);
   };
+
+  // Respecto a lo que se ve al entrar, no a "sin filtros".
+  const hasActiveFilters =
+    filters.scope !== DEFAULT_PRICE_RULE_SELECTION.scope ||
+    filters.rule_type !== DEFAULT_PRICE_RULE_SELECTION.rule_type ||
+    filters.is_active !== DEFAULT_PRICE_RULE_SELECTION.is_active;
 
   // Tras eliminar, si la página actual se quedó sin filas hay que retroceder en
   // vez de mostrar una tabla vacía. Cambiar `filters` ya dispara el useEffect
@@ -235,7 +243,10 @@ export function usePriceRules() {
     onPageChange,
     onPageSizeChange,
     onSearchChange,
-    onFilterChange,
+    onApplyFilters,
+    hasActiveFilters,
+    isFilterModalOpen,
+    setIsFilterModalOpen,
     openDeleteDialog,
     setDeleteDialogOpen,
     handleDelete,

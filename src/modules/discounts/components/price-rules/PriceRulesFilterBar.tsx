@@ -1,62 +1,33 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import type { PriceRuleFilters } from "../../types/priceRule.types";
+import { ListFilter } from "lucide-react";
 import { SearchInput } from "@/shared/components/search-input";
+import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
 
 interface PriceRulesFilterBarProps {
-  filters: PriceRuleFilters;
+  search: string;
   onSearchChange: (search: string) => void;
-  onFilterChange: (key: keyof PriceRuleFilters, value: string | null) => void;
+  onOpen: () => void;
+  hasActiveFilters: boolean;
 }
 
 export const PriceRulesFilterBar = ({
-  filters,
+  search,
   onSearchChange,
-  onFilterChange,
+  onOpen,
+  hasActiveFilters,
 }: PriceRulesFilterBarProps) => {
   return (
-    <div className="flex flex-wrap gap-3">
+    <div className="flex items-center gap-2">
       <SearchInput
-        value={filters.search}
+        value={search}
         onSearch={onSearchChange}
         placeholder="Buscar por nombre o código..."
-        className="flex-1 min-w-[200px]"
       />
-      <Select
-        value={filters.rule_type || "all"}
-        onValueChange={(val) =>
-          onFilterChange("rule_type", val === "all" ? null : val)
-        }
-      >
-        <SelectTrigger className="w-[160px]">
-          <SelectValue placeholder="Tipo" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos los tipos</SelectItem>
-          <SelectItem value="automatic">Automática</SelectItem>
-          <SelectItem value="coupon">Cupón</SelectItem>
-        </SelectContent>
-      </Select>
-      <Select
-        value={filters.is_active || "all"}
-        onValueChange={(val) =>
-          onFilterChange("is_active", val === "all" ? null : val)
-        }
-      >
-        <SelectTrigger className="w-[140px]">
-          <SelectValue placeholder="Estado" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Todos</SelectItem>
-          <SelectItem value="true">Activas</SelectItem>
-          <SelectItem value="false">Inactivas</SelectItem>
-        </SelectContent>
-      </Select>
+      <TooltipIconButton
+        onClick={onOpen}
+        variant={hasActiveFilters ? "default" : "outline"}
+        icon={<ListFilter className="w-4 h-4" />}
+        label="Filtrar"
+      />
     </div>
   );
 };
