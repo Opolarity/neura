@@ -3,6 +3,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { usePriceRules } from "../hooks/usePriceRules";
 import { PriceRulesHeader } from "../components/price-rules/PriceRulesHeader";
 import { PriceRulesFilterBar } from "../components/price-rules/PriceRulesFilterBar";
+import { PriceRulesFilterModal } from "../components/price-rules/PriceRulesFilterModal";
 import { PriceRulesTable } from "../components/price-rules/PriceRulesTable";
 import { PriceRuleDeleteDialog } from "../components/price-rules/PriceRuleDeleteDialog";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
@@ -25,7 +26,10 @@ const PriceRulesPage = () => {
     onPageChange,
     onPageSizeChange,
     onSearchChange,
-    onFilterChange,
+    onApplyFilters,
+    hasActiveFilters,
+    isFilterModalOpen,
+    setIsFilterModalOpen,
     openDeleteDialog,
     setDeleteDialogOpen,
     handleDelete,
@@ -64,18 +68,15 @@ const PriceRulesPage = () => {
       />
 
       <Card className="flex flex-col min-h-0 overflow-hidden">
-        <CardHeader className="!p-4 space-y-0 flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
-          <div className="flex-1 min-w-0">
-            <PriceRulesFilterBar
-              filters={filters}
-              onSearchChange={(search) =>
-                guardSelection(() => onSearchChange(search))
-              }
-              onFilterChange={(key, value) =>
-                guardSelection(() => onFilterChange(key, value))
-              }
-            />
-          </div>
+        <CardHeader className="!p-4 space-y-0 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <PriceRulesFilterBar
+            search={filters.search}
+            onSearchChange={(search) =>
+              guardSelection(() => onSearchChange(search))
+            }
+            onOpen={() => setIsFilterModalOpen(true)}
+            hasActiveFilters={hasActiveFilters}
+          />
           <SelectedCount count={selectedIds.size} />
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
@@ -97,6 +98,15 @@ const PriceRulesPage = () => {
           />
         </CardFooter>
       </Card>
+
+      <PriceRulesFilterModal
+        isOpen={isFilterModalOpen}
+        onClose={() => setIsFilterModalOpen(false)}
+        onApply={(selection) =>
+          guardSelection(() => onApplyFilters(selection))
+        }
+        filters={filters}
+      />
 
       <PriceRuleDeleteDialog
         open={deleteDialogOpen}

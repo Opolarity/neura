@@ -1,7 +1,8 @@
-import type {
-  FranchiseeAccount,
-  PriceRuleFormData,
-  PriceRuleFilters,
+import {
+  CONSIGNMENT_SCOPE,
+  type FranchiseeAccount,
+  type PriceRuleFormData,
+  type PriceRuleFilters,
 } from "../types/priceRule.types";
 import { invokeFunction } from "@/integrations/supabase/invokeFunction";
 
@@ -12,7 +13,12 @@ export const getPriceRules = async (filters: PriceRuleFilters) => {
   if (filters.search) params.set("search", filters.search);
   if (filters.rule_type) params.set("rule_type", filters.rule_type);
   if (filters.is_active !== null) params.set("is_active", filters.is_active);
-  if (filters.price_list_id) params.set("price_list_id", filters.price_list_id);
+  if (filters.scope === CONSIGNMENT_SCOPE) {
+    params.set("consignment", "true");
+  } else if (filters.scope) {
+    params.set("price_list_id", filters.scope);
+    params.set("consignment", "false");
+  }
 
   const data = await invokeFunction(
     `get-price-rules?${params.toString()}`,

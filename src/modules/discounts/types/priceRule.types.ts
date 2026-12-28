@@ -242,14 +242,33 @@ export interface PriceRuleFormData {
 }
 
 // --- List/Filter Types ---
+// Valor de `scope` para las promociones de consignación. Van aparte porque
+// también llevan lista de precios y se mezclarían con las de esa lista.
+export const CONSIGNMENT_SCOPE = "consignment";
+
 export interface PriceRuleFilters {
   page: number;
   size: number;
   search: string;
   rule_type: string | null;
   is_active: string | null;
-  price_list_id: string | null;
+  // A quién va dirigida: id de la lista de precios, CONSIGNMENT_SCOPE para las
+  // de franquiciados, o null para todas.
+  scope: string | null;
 }
+
+// Lo que se elige en el modal de filtros (la búsqueda y la paginación van aparte).
+export type PriceRuleSelection = Pick<
+  PriceRuleFilters,
+  "scope" | "rule_type" | "is_active"
+>;
+
+// El listado abre mostrando solo las activas; "Limpiar" vuelve a esto.
+export const DEFAULT_PRICE_RULE_SELECTION: PriceRuleSelection = {
+  scope: null,
+  rule_type: null,
+  is_active: "true",
+};
 
 export interface PriceRulePagination {
   current: number;

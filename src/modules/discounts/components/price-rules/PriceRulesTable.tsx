@@ -74,7 +74,7 @@ export const PriceRulesTable = ({
             <TableHead>Cupón</TableHead>
             <TableHead>Validez</TableHead>
             <ComponentPermission codeIn={ACTION_CODES}>
-              <TableHead className="text-right">Acciones</TableHead>
+              <TableHead>Acciones</TableHead>
             </ComponentPermission>
           </TableRow>
         </TableHeader>
@@ -96,7 +96,7 @@ export const PriceRulesTable = ({
                 <SkeletonCell variant="badge" />
                 <SkeletonCell />
                 <ComponentPermission codeIn={ACTION_CODES}>
-                  <SkeletonCell variant="actions" count={2} align="right" />
+                  <SkeletonCell variant="actions" count={2} />
                 </ComponentPermission>
               </>
             }
@@ -132,7 +132,7 @@ export const PriceRulesTable = ({
               </TableCell>
               <TableCell>{rule.priority}</TableCell>
               <TableCell>
-                <Badge variant={rule.is_active ? "default" : "destructive"}>
+                <Badge variant={rule.is_active ? "success" : "destructive"}>
                   {rule.is_active ? "Activa" : "Inactiva"}
                 </Badge>
               </TableCell>
@@ -159,8 +159,8 @@ export const PriceRulesTable = ({
                 )}
               </TableCell>
               <ComponentPermission codeIn={ACTION_CODES}>
-                <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                <TableCell>
+                  <div className="flex gap-2">
                     <ComponentPermission codeIn={["price_rules.edit"]}>
                       <Button
                         variant="outline"

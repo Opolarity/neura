@@ -74,8 +74,11 @@ export const PriceRulesHeader = ({
             price_rules.create: se reutiliza ese code para no ofrecer un botón
             que acaba en una pantalla bloqueada. */}
         <ComponentPermission codeIn={["price_rules.create"]}>
-          <Button onClick={onNewRule} className={selectedCount > 0 ? "hidden" : ""}>
-            <Plus className="w-4 h-4 mr-2" />
+          <Button
+            onClick={onNewRule}
+            className={selectedCount > 0 ? "hidden" : "gap-2"}
+          >
+            <Plus className="w-4 h-4" />
             Nueva Regla
           </Button>
         </ComponentPermission>
