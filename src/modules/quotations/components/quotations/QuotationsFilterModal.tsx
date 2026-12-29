@@ -57,7 +57,7 @@ export const QuotationsFilterModal = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Filtrar Cotizaciones</DialogTitle>
+          <DialogTitle>Filtrar cotizaciones</DialogTitle>
         </DialogHeader>
 
         <div className="max-h-[50vh]">

@@ -202,6 +202,8 @@ export interface QuotationServiceLine {
   description: string;
   supplierClassId: number | null;
   supplierClassName: string;
+  /** El proveedor con el que se agregó: si cambia, su clase ya no vale. */
+  supplierId?: number | null;
   /** Vínculo con material: sin material, o vinculado a uno existente. */
   materialLink: MaterialLinkValue;
   /** Vínculo con orden de producción: sin orden, o vinculado a una existente. */

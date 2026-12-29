@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,11 +60,12 @@ export const EntityCombobox = ({
   disabled = false,
   className,
 }: EntityComboboxProps) => {
+  const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.id === value);
   const selectedLabel = selected?.label ?? fallbackLabel ?? "";
 
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           type="button"
@@ -99,7 +101,10 @@ export const EntityCombobox = ({
                   key={option.id}
                   value={option.label}
                   disabled={option.disabled}
-                  onSelect={() => onSelect(option)}
+                  onSelect={() => {
+                    onSelect(option);
+                    setOpen(false);
+                  }}
                 >
                   <Check
                     className={cn(

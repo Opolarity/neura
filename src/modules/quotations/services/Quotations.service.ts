@@ -427,3 +427,54 @@ export const purchaseOrderHeaderApi = async (
     supplierPhone: profile?.data?.phone ? String(profile.data.phone) : null,
   };
 };
+
+export interface OwnGarment {
+  id: number;
+  sku: string;
+  title: string;
+}
+
+/**
+ * Prendas activas, por SKU o por nombre.
+ *
+ * Son dos consultas: PostgREST rechaza un `or` que mezcla una columna propia
+ * con una del producto embebido.
+ */
+export const searchOwnGarmentsApi = async (term: string): Promise<OwnGarment[]> => {
+  const search = term.trim();
+  if (!search) return [];
+
+  const garments = () =>
+    supabase
+      .from("variations")
+      .select("id, sku, products!inner(title), variation_terms(terms(name))")
+      .eq("is_active", true)
+      .eq("products.is_active", true)
+      .order("id")
+      .limit(20);
+
+  const [bySku, byTitle] = await Promise.all([
+    garments().ilike("sku", `%${search}%`),
+    garments().ilike("products.title", `%${search}%`),
+  ]);
+  if (bySku.error) throw bySku.error;
+  if (byTitle.error) throw byTitle.error;
+
+  const rows = [...(bySku.data ?? []), ...(byTitle.data ?? [])] as unknown as {
+    id: number;
+    sku: string | null;
+    products: { title: string };
+    variation_terms: { terms: { name: string } | null }[] | null;
+  }[];
+
+  const found = new Map<number, OwnGarment>();
+  rows.forEach((row) => {
+    const terms = (row.variation_terms ?? []).map((vt) => vt.terms?.name).filter(Boolean);
+    found.set(row.id, {
+      id: row.id,
+      sku: row.sku ?? "",
+      title: [row.products.title, terms.join(" / ")].filter(Boolean).join(" - "),
+    });
+  });
+  return [...found.values()];
+};

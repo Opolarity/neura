@@ -15,6 +15,9 @@ import { QuotationServiceLine } from "../types/Quotations.types";
 interface QuotationLinesTableProps {
   lines: QuotationServiceLine[];
   onRemove: (index: number) => void;
+  /** Solo cuando el proveedor tiene varias clases. */
+  showClass?: boolean;
+  emptyText?: string;
 }
 
 const fmt = (value: number | null) =>
@@ -33,11 +36,13 @@ const fmt = (value: number | null) =>
 export const QuotationLinesTable = ({
   lines,
   onRemove,
+  showClass = false,
+  emptyText = "Todavía no has añadido ninguna línea.",
 }: QuotationLinesTableProps) => {
   if (lines.length === 0) {
     return (
       <div className="text-muted-foreground rounded-lg border border-dashed p-10 text-center text-sm">
-        Todavía no has añadido ninguna línea.
+        {emptyText}
       </div>
     );
   }
@@ -49,7 +54,6 @@ export const QuotationLinesTable = ({
           <TableRow>
             <TableHead>Tipo</TableHead>
             <TableHead>Descripción</TableHead>
-            <TableHead>Clase</TableHead>
             <TableHead>Vínculo</TableHead>
             <TableHead className="text-right">Cantidad</TableHead>
             {/* Es el TOTAL de la línea, no el unitario. */}
@@ -63,12 +67,12 @@ export const QuotationLinesTable = ({
           {lines.map((line, index) => (
             <TableRow key={`${line.description}-${index}`}>
               <TableCell>{line.materialLink.linked ? "Material" : "Servicio"}</TableCell>
-              <TableCell className="font-medium">{line.description}</TableCell>
-              <TableCell>
-                {line.supplierClassName ? (
-                  <Badge variant="secondary">{line.supplierClassName}</Badge>
-                ) : (
-                  <span className="text-muted-foreground text-sm">—</span>
+              <TableCell className="font-medium">
+                {line.description}
+                {showClass && line.supplierClassName && (
+                  <div className="text-xs font-normal text-muted-foreground">
+                    {line.supplierClassName}
+                  </div>
                 )}
               </TableCell>
               <TableCell>
