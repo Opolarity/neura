@@ -25,10 +25,10 @@ import type { Warehouse } from "@/types/warehouse";
 import {
   allQuotationServicesApi,
   fetchSituationsByModuleId,
-  forwardSituations,
   updateServiceSituation,
   type SituationOption,
 } from "@/modules/quotations/services/Quotations.service";
+import { situationOptionsFor } from "@/modules/quotations/utils/situationOptions";
 import type { QuotationServiceApi } from "@/modules/quotations/types/Quotations.types";
 
 interface PurchaseSituationDialogProps {
@@ -113,8 +113,8 @@ export const PurchaseSituationDialog = ({
 
     try {
       const todas = await fetchSituationsByModuleId(line.module_id);
-      // Solo hacia delante: una compra no retrocede de recibida a cotizada.
-      setSituations(forwardSituations(todas, line.last_situation?.situation_id ?? null));
+      // Solo hacia delante, y sin «Pagado»: esa la pone el pago.
+      setSituations(situationOptionsFor(todas, line));
     } catch (error) {
       toastError(error, "No se pudieron cargar las situaciones");
       setEditing(null);
@@ -195,7 +195,7 @@ export const PurchaseSituationDialog = ({
           ) : editing ? (
             <div className="space-y-4 px-1">
               <div className="space-y-2">
-                <Label htmlFor="compra-situacion">Nueva situación *</Label>
+                <Label htmlFor="compra-situacion" required>Nueva situación</Label>
                 <Select value={situationId} onValueChange={setSituationId}>
                   <SelectTrigger id="compra-situacion">
                     <SelectValue placeholder="Selecciona una situación" />
@@ -228,7 +228,7 @@ export const PurchaseSituationDialog = ({
                   almacén el ingreso no se registra en ninguna parte. */}
               {esRecepcion && (
                 <div className="space-y-2">
-                  <Label htmlFor="compra-almacen">Almacén de ingreso *</Label>
+                  <Label htmlFor="compra-almacen" required>Almacén de ingreso</Label>
                   <Select value={warehouseId} onValueChange={setWarehouseId}>
                     <SelectTrigger id="compra-almacen">
                       <SelectValue placeholder="Selecciona un almacén" />

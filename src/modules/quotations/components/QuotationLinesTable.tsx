@@ -47,6 +47,7 @@ export const QuotationLinesTable = ({
       <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>Tipo</TableHead>
             <TableHead>Descripción</TableHead>
             <TableHead>Clase</TableHead>
             <TableHead>Vínculo</TableHead>
@@ -61,6 +62,7 @@ export const QuotationLinesTable = ({
         <TableBody>
           {lines.map((line, index) => (
             <TableRow key={`${line.description}-${index}`}>
+              <TableCell>{line.materialLink.linked ? "Material" : "Servicio"}</TableCell>
               <TableCell className="font-medium">{line.description}</TableCell>
               <TableCell>
                 {line.supplierClassName ? (
