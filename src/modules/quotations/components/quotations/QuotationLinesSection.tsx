@@ -23,6 +23,7 @@ import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { QuotationLines } from "../../hooks/useQuotationLines";
 import { QuotationServiceApi, ServiceTab } from "../../types/Quotations.types";
 import { linePaymentStatus } from "../../utils/linePayment";
+import { situationVariant } from "../../utils/situationVariant";
 import { STICKY_ACTIONS_CELL, STICKY_ACTIONS_HEAD } from "../../utils/stickyActions";
 import { formatAmount, formatUnitAmount } from "../../utils/quotationAmounts";
 
@@ -205,7 +206,7 @@ export const QuotationLinesSection = ({
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         {s?.situation_name ? (
-                          <Badge variant="secondary">{s.situation_name}</Badge>
+                          <Badge variant={situationVariant(s.situation_code)}>{s.situation_name}</Badge>
                         ) : (
                           "—"
                         )}
