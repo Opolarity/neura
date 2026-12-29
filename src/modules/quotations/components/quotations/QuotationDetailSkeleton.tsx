@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/table";
 import { SkeletonBlock, SkeletonField } from "@/shared/components/page-skeleton";
 import { SkeletonCell, TableSkeletonRows } from "@/shared/components/table-loading";
+import { STICKY_ACTIONS_HEAD } from "../../utils/stickyActions";
 
 interface QuotationDetailSkeletonProps {
   viewOnly: boolean;
@@ -26,16 +27,10 @@ export default function QuotationDetailSkeleton({ viewOnly, rows }: QuotationDet
     <>
       <Card aria-busy="true">
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>Información General</CardTitle>
-            <div className="flex items-center gap-2" aria-hidden="true">
-              <SkeletonBlock className="h-9 w-28" />
-            </div>
-          </div>
+          <CardTitle>Información general</CardTitle>
         </CardHeader>
         <CardContent aria-hidden="true">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <SkeletonField />
             <SkeletonField />
             <SkeletonField />
             <SkeletonField />
@@ -47,16 +42,27 @@ export default function QuotationDetailSkeleton({ viewOnly, rows }: QuotationDet
         </CardContent>
       </Card>
 
-      {/* Lo de toda la cotización: los totales de pago y, al editar, sus botones. */}
-      <div className="flex flex-wrap items-center justify-between gap-3" aria-hidden="true">
-        <SkeletonBlock className="h-5 w-72" />
-        {!viewOnly && (
-          <div className="flex flex-wrap items-center gap-2">
-            <SkeletonBlock className="h-9 w-36" />
-            <SkeletonBlock className="h-9 w-40" />
+      {/* Los totales de pago de toda la cotización. */}
+      <Card aria-busy="true">
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>Pagos</CardTitle>
+            <div className="flex flex-wrap items-center gap-2" aria-hidden="true">
+              <SkeletonBlock className="h-9 w-28" />
+              {!viewOnly && <SkeletonBlock className="h-9 w-36" />}
+            </div>
           </div>
-        )}
-      </div>
+        </CardHeader>
+        <CardContent aria-hidden="true">
+          <SkeletonBlock className="h-5 w-72" />
+        </CardContent>
+      </Card>
+
+      {!viewOnly && (
+        <div className="flex justify-end" aria-hidden="true">
+          <SkeletonBlock className="h-9 w-28" />
+        </div>
+      )}
 
       {/* Una Card de líneas: si son materiales o servicios todavía no se sabe. */}
       <Card aria-busy="true">
@@ -83,7 +89,7 @@ export default function QuotationDetailSkeleton({ viewOnly, rows }: QuotationDet
                 <TableHead className="text-right">Pagado</TableHead>
                 <TableHead className="text-right">Pendiente</TableHead>
                 <TableHead>Pago</TableHead>
-                <TableHead className="text-center">Acciones</TableHead>
+                <TableHead className={STICKY_ACTIONS_HEAD}>Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

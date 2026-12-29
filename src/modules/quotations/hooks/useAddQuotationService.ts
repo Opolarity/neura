@@ -5,7 +5,6 @@ import {
   materialVariationLinkOptionsApi,
   supplierClassesApi,
 } from "@/modules/suppliers/services/supplierServices.service";
-import { supplierClassIdsApi } from "@/modules/suppliers/services/suppliers.service";
 import { materialClassesApi } from "@/modules/suppliers/services/materials.service";
 import {
   MaterialOption,
@@ -19,6 +18,7 @@ import {
   materialLinkPayload,
   materialLinkUnit,
 } from "@/modules/suppliers/types/materialLink.types";
+import { useSupplierClassIds } from "./useSupplierClassIds";
 import { nextLineDescription } from "../utils/materialLineName";
 import {
   ProductionOrderLinkValue,
@@ -88,8 +88,7 @@ export const useAddQuotationService = ({
   const [materials, setMaterials] = useState<MaterialOption[]>([]);
   const [materialClasses, setMaterialClasses] = useState<MaterialClass[]>([]);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
-  /** Las clases del proveedor de la cotización. Null = todavía cargando. */
-  const [supplierClassIds, setSupplierClassIds] = useState<number[] | null>(null);
+  const supplierClassIds = useSupplierClassIds(supplierId);
 
   const [form, setForm] = useState(emptyForm);
   // En compra el vínculo entra activo: una línea de compra ES un material.
@@ -146,28 +145,10 @@ export const useAddQuotationService = ({
     loadCatalogs();
   }, []);
 
-  // Solo en una compra: un servicio elige su clase, porque un mismo taller
-  // puede hacer trabajos distintos.
+  // Otro proveedor, otras clases: lo elegido con el anterior no vale.
   useEffect(() => {
-    if (kind !== "MATERIAL") return;
     setForm((prev) => ({ ...prev, supplier_class_id: "" }));
-    if (supplierId === null) {
-      setSupplierClassIds([]);
-      return;
-    }
-    let current = true;
-    setSupplierClassIds(null);
-    supplierClassIdsApi(supplierId)
-      .then((ids) => current && setSupplierClassIds(ids))
-      .catch((error) => {
-        console.error("Error al cargar las clases del proveedor:", error);
-        // Sin saber cuál tiene, se pregunta.
-        if (current) setSupplierClassIds([]);
-      });
-    return () => {
-      current = false;
-    };
-  }, [kind, supplierId]);
+  }, [supplierId]);
 
   useEffect(() => {
     if (debouncedMaterialSearch === "") return;
@@ -199,15 +180,15 @@ export const useAddQuotationService = ({
   };
 
   /**
-   * La clase de una compra ya la dice el proveedor: con una sola no se pregunta.
-   * Con varias se elige entre las suyas, y sin ninguna, entre todas.
+   * La clase ya la dice el proveedor: con una sola no se pregunta. Con varias
+   * (un taller que corta y cose) se elige entre las suyas, y sin ninguna, entre
+   * todas.
    */
   const ownClasses = classes.filter((c) => supplierClassIds?.includes(c.id));
-  const loadingSupplierClass =
-    kind === "MATERIAL" && (loadingCatalogs || supplierClassIds === null);
-  const onlyClass = kind === "MATERIAL" && ownClasses.length === 1 ? ownClasses[0] : null;
+  const loadingSupplierClass = loadingCatalogs || supplierClassIds === null;
+  const onlyClass = ownClasses.length === 1 ? ownClasses[0] : null;
   const askClass = !loadingSupplierClass && onlyClass === null;
-  const classChoices = kind === "MATERIAL" && ownClasses.length > 1 ? ownClasses : classes;
+  const classChoices = ownClasses.length > 1 ? ownClasses : classes;
   const classId = onlyClass ? onlyClass.id.toString() : form.supplier_class_id;
 
   const selectedClassName = classes.find((c) => c.id.toString() === classId)?.name ?? "";
@@ -227,7 +208,7 @@ export const useAddQuotationService = ({
       return;
     }
     if (!classId) {
-      toast({ title: "La clase de proveedor es obligatoria", variant: "destructive" });
+      toast({ title: "La clase es obligatoria", variant: "destructive" });
       return;
     }
     if (kind === "MATERIAL" && !(Number(form.quantity) > 0)) {

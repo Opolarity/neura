@@ -106,6 +106,7 @@ export const useQuotationLines = (id: number, kind: ServiceTab) => {
     pagination,
     loading,
     lineCount,
+    search,
     reset,
     refetch,
     onPageChange,
