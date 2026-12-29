@@ -35,9 +35,9 @@ import {
 import {
   ArrowLeft,
   CreditCard,
+  Eye,
   History,
   Loader2,
-  Plus,
   Search,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -62,6 +62,8 @@ import {
   fetchServicePayments,
   PaymentItem,
   updateSupplierQuotationNotesApi,
+  searchOwnGarmentsApi,
+  OwnGarment,
 } from "../services/Quotations.service";
 import { ServiceSituationHistoryItem, ServiceTab } from "../types/Quotations.types";
 import QuotationDetailSkeleton from "../components/quotations/QuotationDetailSkeleton";
@@ -93,12 +95,6 @@ interface QuotationDetailProps {
 interface StockTypeOption {
   id: number;
   name: string;
-}
-
-interface VariationResult {
-  id: number;
-  sku: string;
-  title: string;
 }
 
 const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
@@ -355,9 +351,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
   const [loadingIngreso, setLoadingIngreso] = useState(false);
   const [ingresoSearch, setIngresoSearch] = useState<string>("");
   const [ingresoSearchInput, setIngresoSearchInput] = useState<string>("");
-  const [variationResults, setVariationResults] = useState<VariationResult[]>(
-    [],
-  );
+  const [variationResults, setVariationResults] = useState<OwnGarment[] | null>(null);
   const [searchingVariations, setSearchingVariations] = useState(false);
 
   // Bulk ingreso modal state
@@ -1064,7 +1058,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     setIngresoVariationLabel("");
     setIngresoSearch("");
     setIngresoSearchInput("");
-    setVariationResults([]);
+    setVariationResults(null);
     setIngresoStockTypeId("");
     setIngresoQuantity(String(selectedService.last_situation?.quantity ?? ""));
 
@@ -1125,7 +1119,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
     setIngresoVariationLabel("");
     setIngresoSearch("");
     setIngresoSearchInput("");
-    setVariationResults([]);
+    setVariationResults(null);
     setIngresoStockTypeId("");
     setIngresoQuantity("");
     setUserWarehouse(null);
@@ -1134,27 +1128,15 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
 
   const searchVariations = async (term: string) => {
     if (!term.trim()) {
-      setVariationResults([]);
+      setVariationResults(null);
       return;
     }
     setSearchingVariations(true);
     try {
-      const { data } = await supabase
-        .from("variations")
-        .select("id, sku, products!inner(title)")
-        .or(`sku.ilike.%${term}%,products.title.ilike.%${term}%`)
-        .eq("is_active", true)
-        .eq("products.is_active", true)
-        .limit(10);
-      setVariationResults(
-        (data ?? []).map((v) => ({
-          id: v.id,
-          sku: v.sku ?? "",
-          title: (v.products as { title: string } | null)?.title ?? "",
-        })),
-      );
-    } catch {
-      setVariationResults([]);
+      setVariationResults(await searchOwnGarmentsApi(term));
+    } catch (error) {
+      setVariationResults(null);
+      toastError(error, "No se pudieron buscar las prendas");
     } finally {
       setSearchingVariations(false);
     }
@@ -1282,23 +1264,24 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => navigate("/quotations")}
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Volver
-        </Button>
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/quotations")} aria-label="Volver">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="flex flex-wrap items-center gap-x-2 text-2xl font-bold text-foreground">
             {viewOnly ? "Ver cotización" : "Editar cotización"}
-            {quotation ? ` #${quotation.id}` : ""}
-            {/* El número llega con la cotización. */}
-            {loading && !quotation && <SkeletonBlock className="h-7 w-16" />}
+            {quotation && (
+              <span className="whitespace-nowrap">{quotation.code ?? `#${quotation.id}`}</span>
+            )}
+            {/* El código llega con la cotización. */}
+            {loading && !quotation && <SkeletonBlock className="h-7 w-24" />}
           </h1>
         </div>
+        <Button onClick={handleSaveNotes} disabled={loading || !notesDirty || savingNotes}>
+          {savingNotes && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Guardar cambios
+        </Button>
       </div>
 
       {/* Mientras llega la cotización se ven sus Cards en gris, no un spinner
@@ -1320,32 +1303,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
           {/* Info general */}
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>Información General</CardTitle>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={openQuotationPaymentsModal}
-                  >
-                    <CreditCard className="h-4 w-4 mr-2" />
-                    Ver pagos
-                  </Button>
-                </div>
-              </div>
+              <CardTitle>Información general</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {quotation.code && (
-                  <div className="space-y-2">
-                    <Label>Código</Label>
-                    <Input
-                      disabled
-                      value={quotation.code}
-                      className="bg-muted text-muted-foreground cursor-not-allowed"
-                    />
-                  </div>
-                )}
                 <div className="space-y-2">
                   <Label>Fecha</Label>
                   <Input
@@ -1427,81 +1388,85 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                     rows={3}
                     disabled={savingNotes}
                   />
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-muted-foreground text-xs">
-                      Se imprimen en las Observaciones de{" "}
-                      {kinds
-                        .map((kind) =>
-                          kind === "MATERIAL" ? "la Orden de Compra" : "la Orden de Servicio",
-                        )
-                        .join(" y ") || "la orden"}
-                      .
-                    </p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={handleSaveNotes}
-                      disabled={!notesDirty || savingNotes}
-                    >
-                      {savingNotes ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        "Guardar cambios"
-                      )}
-                    </Button>
-                  </div>
+                  <p className="text-muted-foreground text-xs">
+                    Se imprimen en las Observaciones de{" "}
+                    {kinds
+                      .map((kind) =>
+                        kind === "MATERIAL" ? "la Orden de Compra" : "la Orden de Servicio",
+                      )
+                      .join(" y ") || "la orden"}
+                    .
+                  </p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
           {/* Lo de TODA la cotización, una sola vez aunque tenga dos tablas. */}
-          {(!viewOnly || (paymentTotals?.payable ?? 0) > 0) && (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                {paymentTotals && paymentTotals.payable > 0 && (
-                  <>
-                    <span>
-                      Por pagar{" "}
-                      <span className="font-semibold tabular-nums">
-                        {formatAmount(paymentTotals.payable)}
-                      </span>
-                    </span>
-                    <span>
-                      Pagado{" "}
-                      <span className="font-semibold tabular-nums">
-                        {formatAmount(paymentTotals.paid)}
-                      </span>
-                    </span>
-                    {/* Calculado, como en las ventas: a medias sigue Pendiente. */}
-                    <Badge variant={paymentTotals.pending > 0.005 ? "warning" : "success"}>
-                      {paymentTotals.pending > 0.005
-                        ? `Pendiente ${formatAmount(paymentTotals.pending)}`
-                        : "Pagado"}
-                    </Badge>
-                  </>
-                )}
-              </div>
-              {!viewOnly && (
+          <Card>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <CardTitle>Pagos</CardTitle>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
-                    size="sm"
                     variant="outline"
+                    size="sm"
                     className="gap-2"
-                    disabled={pago.opening || (paymentTotals?.pending ?? 0) <= 0}
-                    onClick={() => void pago.open(Array.from(selectedServiceRows.keys()))}
+                    onClick={openQuotationPaymentsModal}
                   >
-                    {pago.opening ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CreditCard className="h-4 w-4" />
-                    )}
-                    {selectedToPay > 0 ? `Registrar pago (${selectedToPay})` : "Registrar pago"}
+                    <Eye className="h-4 w-4" />
+                    Ver pagos
                   </Button>
-                  <AddLineMenu onAdd={openAddLine} />
+                  {!viewOnly && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-2"
+                      disabled={pago.opening || (paymentTotals?.pending ?? 0) <= 0}
+                      onClick={() => void pago.open(Array.from(selectedServiceRows.keys()))}
+                    >
+                      {pago.opening ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <CreditCard className="h-4 w-4" />
+                      )}
+                      {selectedToPay > 0 ? `Registrar pago (${selectedToPay})` : "Registrar pago"}
+                    </Button>
+                  )}
                 </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {paymentTotals && paymentTotals.payable > 0 ? (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                  <span>
+                    Por pagar{" "}
+                    <span className="font-semibold tabular-nums">
+                      {formatAmount(paymentTotals.payable)}
+                    </span>
+                  </span>
+                  <span>
+                    Pagado{" "}
+                    <span className="font-semibold tabular-nums">
+                      {formatAmount(paymentTotals.paid)}
+                    </span>
+                  </span>
+                  {/* Calculado, como en las ventas: a medias sigue Pendiente. */}
+                  <Badge variant={paymentTotals.pending > 0.005 ? "warning" : "success"}>
+                    {paymentTotals.pending > 0.005
+                      ? `Pendiente ${formatAmount(paymentTotals.pending)}`
+                      : "Pagado"}
+                  </Badge>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Todavía no hay nada por pagar.</p>
               )}
+            </CardContent>
+          </Card>
+
+          {!viewOnly && (
+            <div className="flex justify-end">
+              <AddLineMenu onAdd={openAddLine} />
             </div>
           )}
 
@@ -1906,7 +1871,10 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                         Buscando...
                       </div>
                     )}
-                    {variationResults.length > 0 && !ingresoVariationId && (
+                    {variationResults?.length === 0 && !searchingVariations && (
+                      <p className="text-sm text-muted-foreground">No se encontraron prendas</p>
+                    )}
+                    {variationResults && variationResults.length > 0 && !ingresoVariationId && (
                       <div className="border rounded-md max-h-40 overflow-y-auto">
                         {variationResults.map((v) => (
                           <button
@@ -1918,7 +1886,7 @@ const QuotationDetail = ({ viewOnly = false }: QuotationDetailProps) => {
                               setIngresoVariationLabel(`${v.title} — ${v.sku}`);
                               setIngresoSearch("");
                               setIngresoSearchInput("");
-                              setVariationResults([]);
+                              setVariationResults(null);
                             }}
                           >
                             <span className="font-medium">{v.title}</span>

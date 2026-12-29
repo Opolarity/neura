@@ -36,6 +36,7 @@ const NewQuotation = () => {
     lines,
     addLineFromDialog,
     removeLine,
+    showLineClass,
     reloadSuppliers,
     canSubmit,
     submitting,
@@ -56,13 +57,21 @@ const NewQuotation = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/quotations")}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Volver
-        </Button>
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/quotations")} aria-label="Volver">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
           <h1 className="text-2xl font-bold text-foreground">Nueva cotización</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate("/quotations")} disabled={submitting}>
+            Cancelar
+          </Button>
+          <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
+            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Guardar cotización
+          </Button>
         </div>
       </div>
 
@@ -110,8 +119,9 @@ const NewQuotation = () => {
             {/* Se rotula «Descripción» porque es el campo de siempre, en su
                 sitio; por debajo viaja como `subject`: el título que lista la
                 pantalla y que los papeles imprimen en «Solicitud». */}
-            <Label required>Descripción</Label>
+            <Label required htmlFor="new-quotation-subject">Descripción</Label>
             <Input
+              id="new-quotation-subject"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ej: Confección de temporada verano"
@@ -158,12 +168,27 @@ const NewQuotation = () => {
       </Card>
 
       <Card>
-        <CardContent className="space-y-4 pt-6">
-          <div className="flex justify-end">
-            <AddLineMenu onAdd={openAddLine} disabled={loadingCatalogs} />
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>Servicios y materiales</CardTitle>
+            {/* Sin proveedor no se sabe la clase de la línea. */}
+            <AddLineMenu
+              onAdd={openAddLine}
+              disabled={loadingCatalogs || supplierId === null}
+            />
           </div>
-
-          <QuotationLinesTable lines={lines} onRemove={removeLine} />
+        </CardHeader>
+        <CardContent>
+          <QuotationLinesTable
+            lines={lines}
+            onRemove={removeLine}
+            showClass={showLineClass}
+            emptyText={
+              supplierId === null
+                ? "Elige un proveedor para agregar servicios o materiales."
+                : "Agrega al menos un servicio o material."
+            }
+          />
         </CardContent>
       </Card>
 
@@ -186,13 +211,6 @@ const NewQuotation = () => {
         onOpenChange={setAddSupplierOpen}
         onCreated={reloadSuppliers}
       />
-
-      <div className="flex justify-end">
-        <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
-          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Guardar cotización
-        </Button>
-      </div>
     </div>
   );
 };

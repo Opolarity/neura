@@ -135,7 +135,7 @@ export const AddQuotationServiceDialog = ({
    * Sin este campo el servicio nacía huérfano de orden: no hay otra pantalla
    * donde vincularlo después, y sin orden no entra en el costo de ninguna prenda.
    *
-   * En compra también se ofrece, más abajo: la compra queda con su orden de
+   * En compra también se ofrece: la compra queda con su orden de
    * PROCEDENCIA y aparece en «Compras de esta orden», sin entrar en la ruta (el
    * backend no la mete en production_order_info).
    */
@@ -148,6 +148,21 @@ export const AddQuotationServiceDialog = ({
       onProductionOrderSearchChange={setProductionOrderSearch}
       disabled={loadingCatalogs}
     />
+  );
+
+  /* Lo pactado con el proveedor. Es por línea, no por cotización, porque cada
+     servicio se promete para un día distinto. */
+  const promisedDateField = (
+    <div className="space-y-2">
+      <Label htmlFor="line-promised-date">Fecha pactada</Label>
+      {/* maxDate null: lo pactado es a futuro. */}
+      <DateField
+        id="line-promised-date"
+        value={form.promised_date || null}
+        onChange={(value) => setField("promised_date", value ?? "")}
+        maxDate={null}
+      />
+    </div>
   );
 
   return (
@@ -169,23 +184,6 @@ export const AddQuotationServiceDialog = ({
                 onChange={(e) => setField("description", e.target.value)}
                 placeholder="Ej: Confección de polos"
                 autoFocus
-              />
-            </div>
-          )}
-
-          {askClass && (
-            <div className="space-y-2">
-              <Label required>Clase de proveedor</Label>
-              <EntityCombobox
-                options={classOptions}
-                value={form.supplier_class_id === "" ? null : Number(form.supplier_class_id)}
-                onSelect={(option) => setField("supplier_class_id", option.id.toString())}
-                search={classSearch}
-                onSearchChange={setClassSearch}
-                placeholder="Seleccionar clase..."
-                searchPlaceholder="Buscar clase..."
-                fallbackLabel={selectedClassName}
-                disabled={loadingCatalogs}
               />
             </div>
           )}
@@ -212,106 +210,115 @@ export const AddQuotationServiceDialog = ({
             />
           )}
 
-          {!isMaterial && productionOrderField}
-
-          <div className="space-y-2">
-            <Label required={isMaterial}>
-              {isMaterial && linkedUnit ? `Cantidad (${linkedUnit})` : "Cantidad"}
-            </Label>
-            <Input
-              type="number"
-              /* Si un SERVICIO cuelga de una orden, la cantidad la pone la
-                 orden y sigue a la orden cuando cambia. Se teclea cuando no
-                 hay orden detrás -- el servicio sobre prendas ya terminadas --
-                 y SIEMPRE en una compra: cuánto material se pide lo decide
-                 quien compra, con orden vinculada o sin ella. */
-              disabled={cantidadLaPoneLaOrden}
-              value={cantidadLaPoneLaOrden ? "" : form.quantity}
-              onChange={(e) => setField("quantity", e.target.value)}
-              placeholder={
-                cantidadLaPoneLaOrden
-                  ? "La pone la orden de producción"
-                  : "Ej: 100"
-              }
-              className={cn(
-                cantidadLaPoneLaOrden &&
-                  "bg-muted text-muted-foreground cursor-not-allowed",
-              )}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label>{precioEsTotal ? "Precio total" : "Precio unitario"}</Label>
-            <Input
-              type="number"
-              step="0.01"
-              value={form.price}
-              onChange={(e) => setField("price", e.target.value)}
-              placeholder={precioEsTotal ? "Ej: 250.00" : "Ej: 12.50"}
-            />
-            {/* El total en vivo, para que se vea lo que va a quedar guardado
-                antes de pulsar Agregar. */}
-            {costoTotal !== null && (
-              <p className="text-muted-foreground text-xs">
-                Costo total: {formatCurrency(costoTotal)}
-              </p>
-            )}
-            {precioEsTotal && (
-              <p className="text-muted-foreground text-xs">
-                Con orden vinculada la cantidad la pone la orden: indica el
-                total de la línea.
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label required>IGV</Label>
-            <Select
-              value={form.price_includes_tax}
-              onValueChange={(value) => setField("price_includes_tax", value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="¿El precio incluye IGV?" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="true">El precio incluye IGV</SelectItem>
-                {/* «+ IGV»: como se dice al pactar, «cien más IGV». */}
-                <SelectItem value="false">+ IGV</SelectItem>
-              </SelectContent>
-            </Select>
-            {/* Solo rotula: dice si el precio pactado llega con el IGV
-                dentro. No cambia ningún costo. */}
-            <p className="text-muted-foreground text-xs">
-              Solo informa si el precio pactado incluye el IGV.
-            </p>
-          </div>
-
-          {isMaterial && productionOrderField}
-
-          {/* Lo pactado con el proveedor. Es por línea, no por cotización,
-              porque cada servicio se promete para un día distinto. */}
-          <div className="space-y-2">
-            <Label htmlFor="line-promised-date">Fecha pactada</Label>
-            {/* maxDate null: lo pactado es a futuro. */}
-            <DateField
-              id="line-promised-date"
-              value={form.promised_date || null}
-              onChange={(value) => setField("promised_date", value ?? "")}
-              maxDate={null}
-            />
-          </div>
-
-          {/* En una compra la unidad la pone el material y ya se ve en la cantidad. */}
-          {!isMaterial && (
+          {askClass && (
             <div className="space-y-2">
-              <Label>Unidad de medida</Label>
-              <Input
-                value={form.measurement_unit}
-                onChange={(e) => setField("measurement_unit", e.target.value)}
-                placeholder="UND"
+              <Label required>Clase</Label>
+              <EntityCombobox
+                options={classOptions}
+                value={form.supplier_class_id === "" ? null : Number(form.supplier_class_id)}
+                onSelect={(option) => setField("supplier_class_id", option.id.toString())}
+                search={classSearch}
+                onSearchChange={setClassSearch}
+                placeholder="Seleccionar clase..."
+                searchPlaceholder="Buscar clase..."
+                fallbackLabel={selectedClassName}
+                disabled={loadingCatalogs}
               />
             </div>
           )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label required={isMaterial}>
+                {isMaterial && linkedUnit ? `Cantidad (${linkedUnit})` : "Cantidad"}
+              </Label>
+              <Input
+                type="number"
+                /* Si un SERVICIO cuelga de una orden, la cantidad la pone la
+                   orden y sigue a la orden cuando cambia. Se teclea cuando no
+                   hay orden detrás -- el servicio sobre prendas ya terminadas --
+                   y SIEMPRE en una compra: cuánto material se pide lo decide
+                   quien compra, con orden vinculada o sin ella. */
+                disabled={cantidadLaPoneLaOrden}
+                value={cantidadLaPoneLaOrden ? "" : form.quantity}
+                onChange={(e) => setField("quantity", e.target.value)}
+                placeholder={
+                  cantidadLaPoneLaOrden
+                    ? "La pone la orden de producción"
+                    : "Ej: 100"
+                }
+                className={cn(
+                  cantidadLaPoneLaOrden &&
+                    "bg-muted text-muted-foreground cursor-not-allowed",
+                )}
+              />
+            </div>
+
+            {/* En una compra la unidad la pone el material y ya se ve en la cantidad. */}
+            {!isMaterial && (
+              <div className="space-y-2">
+                <Label htmlFor="line-unit">Unidad de medida</Label>
+                <Input
+                  id="line-unit"
+                  value={form.measurement_unit}
+                  onChange={(e) => setField("measurement_unit", e.target.value)}
+                  placeholder="UND"
+                />
+              </div>
+            )}
+
+            {isMaterial && promisedDateField}
+
+            <div className="space-y-2">
+              <Label>{precioEsTotal ? "Precio total" : "Precio unitario"}</Label>
+              <Input
+                type="number"
+                step="0.01"
+                value={form.price}
+                onChange={(e) => setField("price", e.target.value)}
+                placeholder={precioEsTotal ? "Ej: 250.00" : "Ej: 12.50"}
+              />
+              {/* El total en vivo, para que se vea lo que va a quedar guardado
+                  antes de pulsar Agregar. */}
+              {costoTotal !== null && (
+                <p className="text-muted-foreground text-xs">
+                  Costo total: {formatCurrency(costoTotal)}
+                </p>
+              )}
+              {precioEsTotal && (
+                <p className="text-muted-foreground text-xs">
+                  Con orden vinculada la cantidad la pone la orden: indica el
+                  total de la línea.
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label required>IGV</Label>
+              <Select
+                value={form.price_includes_tax}
+                onValueChange={(value) => setField("price_includes_tax", value)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="¿El precio incluye IGV?" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="true">El precio incluye IGV</SelectItem>
+                  {/* «+ IGV»: como se dice al pactar, «cien más IGV». */}
+                  <SelectItem value="false">+ IGV</SelectItem>
+                </SelectContent>
+              </Select>
+              {/* Solo rotula: dice si el precio pactado llega con el IGV
+                  dentro. No cambia ningún costo. */}
+              <p className="text-muted-foreground text-xs">
+                Solo informa si el precio pactado incluye el IGV.
+              </p>
+            </div>
+
+            {!isMaterial && promisedDateField}
+          </div>
+
+          {productionOrderField}
         </div>
 
         <DialogFooter>

@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { ChevronDown, Eye, FileText, Loader2, Search, SquarePen } from "lucide-react";
+import { ChevronDown, Eye, FileText, Loader2, SquarePen } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +9,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/shared/components/search-input";
 import {
   Table,
   TableBody,
@@ -24,6 +23,7 @@ import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { QuotationLines } from "../../hooks/useQuotationLines";
 import { QuotationServiceApi, ServiceTab } from "../../types/Quotations.types";
 import { linePaymentStatus } from "../../utils/linePayment";
+import { STICKY_ACTIONS_CELL, STICKY_ACTIONS_HEAD } from "../../utils/stickyActions";
 import { formatAmount, formatUnitAmount } from "../../utils/quotationAmounts";
 
 interface QuotationLinesSectionProps {
@@ -64,7 +64,6 @@ export const QuotationLinesSection = ({
   onEdit,
 }: QuotationLinesSectionProps) => {
   const { services, loading, pagination } = lines;
-  const [searchInput, setSearchInput] = useState("");
 
   const allPageSelected =
     services.length > 0 &&
@@ -93,25 +92,12 @@ export const QuotationLinesSection = ({
       </CardHeader>
       <CardContent className="p-0">
         <div className="flex items-center gap-3 px-4 py-2">
-          <div className="flex flex-row gap-2">
-            <Input
-              placeholder="Buscar por descripción..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") onSearch(searchInput);
-              }}
-            />
-            <Button
-              className="flex-shrink-0"
-              size="icon"
-              variant="outline"
-              type="button"
-              onClick={() => onSearch(searchInput)}
-            >
-              <Search />
-            </Button>
-          </div>
+          <SearchInput
+            value={lines.search}
+            onSearch={onSearch}
+            placeholder="Buscar por descripción..."
+            className="w-[280px]"
+          />
           {!viewOnly && selectedRows.length > 0 && (
             <>
               <span className="text-sm text-muted-foreground">
@@ -157,7 +143,7 @@ export const QuotationLinesSection = ({
                 <TableHead className="text-right">Pagado</TableHead>
                 <TableHead className="text-right">Pendiente</TableHead>
                 <TableHead>Pago</TableHead>
-                <TableHead className="text-center">Acciones</TableHead>
+                <TableHead className={STICKY_ACTIONS_HEAD}>Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -248,7 +234,7 @@ export const QuotationLinesSection = ({
                           "—"
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className={STICKY_ACTIONS_CELL}>
                         <div className="flex items-center justify-center gap-2">
                           <Button
                             variant="outline"
