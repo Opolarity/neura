@@ -56,7 +56,6 @@ const hasAdvancedValues = (
 ) =>
   hasFranchiseeMarker ||
   !!formData.description.trim() ||
-  !!formData.landing_url.trim() ||
   formData.price_list_id !== null ||
   formData.exclusions !== null ||
   formData.priority !== DEFAULT_FORM_DATA.priority ||
@@ -198,7 +197,7 @@ export const RuleAdvancedSection = ({
               </span>
               <span className="block text-sm text-muted-foreground">
                 Exclusiones, combinación con otras promociones, franquiciados,
-                lista de precios, página y descripción.
+                lista de precios y descripción.
               </span>
             </span>
             <ChevronDown
@@ -364,29 +363,6 @@ export const RuleAdvancedSection = ({
 
             <Separator />
 
-            {/* T-718: el chatbot manda este link cuando el cliente pregunta por
-                esta promoción, en vez del link de la categoría —que muestra
-                todo el rubro y no solo los productos de la oferta. Vacío =
-                sigue mandando el de categoría, como hasta ahora. */}
-            <div className="space-y-2">
-              <LabelRow>
-                <Label htmlFor="landing_url">Página de la promoción</Label>
-                <OptionalBadge />
-              </LabelRow>
-              <Input
-                id="landing_url"
-                placeholder="Ej: https://overtake.com.pe/p/3-x-99"
-                value={formData.landing_url}
-                onChange={(e) => updateField("landing_url", e.target.value)}
-              />
-              <Hint>
-                El chatbot de WhatsApp envía este link cuando preguntan por la
-                promoción. Vacío: envía el de la categoría.
-              </Hint>
-            </div>
-
-            <Separator />
-
             <div className="space-y-2">
               <LabelRow>
                 <Label>Descripción</Label>
@@ -401,6 +377,11 @@ export const RuleAdvancedSection = ({
                 height="150px"
                 toolbar="basic"
               />
+              <Hint>
+                Se muestra en el carrito de la tienda cuando la promoción no
+                tiene mensajes propios. El bot de WhatsApp solo la usa si su
+                mensaje está vacío.
+              </Hint>
             </div>
           </CardContent>
         </CollapsibleContent>

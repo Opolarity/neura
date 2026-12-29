@@ -62,9 +62,9 @@ const CAMPOS: Array<{
 ];
 
 /**
- * S-289: textos del carrito del ecommerce según el estado de la promoción. La
- * descripción la sigue usando el chatbot; estos solo los ve el carrito. Vacíos,
- * el carrito muestra la descripción como siempre.
+ * S-289: textos del carrito del ecommerce según el estado de la promoción. Solo
+ * los ve el carrito: el bot tiene su propio mensaje (BotSection). Vacíos, el
+ * carrito muestra la descripción como siempre.
  */
 export const CartMessagesSection = ({ formData, updateField }: CartMessagesSectionProps) => {
   return (
@@ -73,7 +73,8 @@ export const CartMessagesSection = ({ formData, updateField }: CartMessagesSecti
         <Label>Mensajes en el carrito de la tienda</Label>
         <p className="text-xs text-muted-foreground">
           Si los dejas vacíos, el carrito muestra la descripción de la promoción.
-          El chatbot siempre usa la descripción.
+          El bot de WhatsApp no los usa: su mensaje va en la sección «Bot de
+          WhatsApp».
         </p>
       </div>
 

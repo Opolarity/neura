@@ -5174,6 +5174,7 @@ export type Database = {
       price_rules: {
         Row: {
           actions: NonNullable<Json>
+          bot_message: string | null
           cart_message: string | null
           cart_message_applied: string | null
           cart_message_pending: string | null
@@ -5200,6 +5201,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actions?: NonNullable<Json>
+          bot_message?: string | null
           cart_message?: string | null
           cart_message_applied?: string | null
           cart_message_pending?: string | null
@@ -5225,6 +5227,7 @@ export type Database = {
         }
         Update: {
           actions?: NonNullable<Json>
+          bot_message?: string | null
           cart_message?: string | null
           cart_message_applied?: string | null
           cart_message_pending?: string | null

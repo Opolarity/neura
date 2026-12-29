@@ -6,6 +6,7 @@ import { usePriceRuleForm } from "../hooks/usePriceRuleForm";
 import { RuleBasicInfoSection } from "../components/rule-form/RuleBasicInfoSection";
 import { RuleValiditySection } from "../components/rule-form/RuleValiditySection";
 import { RuleAdvancedSection } from "../components/rule-form/RuleAdvancedSection";
+import { BotSection } from "../components/rule-form/BotSection";
 import { ConditionBuilder } from "../components/rule-form/ConditionBuilder";
 import { ActionBuilder } from "../components/rule-form/ActionBuilder";
 import { PriceRuleReferencesProvider } from "../context/PriceRuleReferencesContext";
@@ -111,6 +112,18 @@ const PriceRuleFormPage = () => {
           formData={formData}
           updateField={updateField}
           isEditMode={isEditMode}
+        />
+      </FormSection>
+
+      <FormSection
+        title="Bot de WhatsApp"
+        description="Cómo cuenta el bot esta promoción. Nada de esto se muestra en la tienda."
+        optional
+      >
+        <BotSection
+          formData={formData}
+          updateField={updateField}
+          isConsignmentPromo={isConsignmentPromo}
         />
       </FormSection>
 
