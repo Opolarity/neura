@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { TimeField } from "@/shared/components/date-range";
 import { Schedule, SchedulePayload, WEEKDAY_LABELS } from "../../types/attendance.types";
 
 interface DayRow {
@@ -114,19 +115,17 @@ export const ScheduleFormDialog = ({ open, onOpenChange, schedule, saving, onSav
                   <Checkbox checked={d.enabled} onCheckedChange={(v) => setDay(d.weekday, { enabled: v === true })} />
                   {WEEKDAY_LABELS[d.weekday]}
                 </label>
-                <Input
-                  type="time"
+                <TimeField
                   aria-label={`Entrada ${WEEKDAY_LABELS[d.weekday]}`}
                   disabled={!d.enabled}
                   value={d.startTime}
-                  onChange={(e) => setDay(d.weekday, { startTime: e.target.value })}
+                  onChange={(v) => setDay(d.weekday, { startTime: v })}
                 />
-                <Input
-                  type="time"
+                <TimeField
                   aria-label={`Salida ${WEEKDAY_LABELS[d.weekday]}`}
                   disabled={!d.enabled}
                   value={d.endTime}
-                  onChange={(e) => setDay(d.weekday, { endTime: e.target.value })}
+                  onChange={(v) => setDay(d.weekday, { endTime: v })}
                 />
               </div>
             ))}

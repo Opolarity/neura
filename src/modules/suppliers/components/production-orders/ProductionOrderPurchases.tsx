@@ -159,10 +159,10 @@ export const ProductionOrderPurchases = ({
                     size="sm"
                     className="gap-2"
                     onClick={() => setCambiando(purchase)}
-                    title="Cambiar la situación de sus líneas sin salir de la orden"
+                    title="Cotizar, recibir e ingresar el material a stock, sin salir de la orden"
                   >
                     <Package className="h-4 w-4" />
-                    Situación
+                    Recibir
                   </Button>
                   <Button
                     type="button"

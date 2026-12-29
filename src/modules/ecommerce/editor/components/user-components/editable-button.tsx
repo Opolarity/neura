@@ -962,6 +962,15 @@ export function EditableButton({
     borderColor,
   } as const;
 
+  // "ghost" y "outline" se rellenan con --accent al pasar el cursor. El color
+  // propio del texto pesa mas que el `hover:text-accent-foreground` de la
+  // variante, y sin esta regla el texto se queda con el suyo encima de ese
+  // fondo y no se lee. Con fondo propio no hace falta: va en linea y no cambia.
+  const hoverTextRule =
+    (variant === "ghost" || variant === "outline") && !backgroundColor
+      ? `.${buttonClass} .btn-inner:hover { color: hsl(var(--accent-foreground)); }`
+      : "";
+
   const iconGapValue = resolveUnitValue(iconGap, iconGapUnit, iconGapCustom);
   const iconSizeValue = resolveUnitValue(iconSize, iconSizeUnit, iconSizeCustom);
   const iconStyle = {
@@ -1010,6 +1019,7 @@ export function EditableButton({
                     ${activeRadiusRules}
                     ${activeTypographyRules}
                 }
+                ${hoverTextRule}
             ` : `
                 @media (max-width: 767px) {
                     .${buttonClass} {
@@ -1053,6 +1063,7 @@ export function EditableButton({
                         ${letra.desktop}
                     }
                 }
+                ${hoverTextRule}
             `}</style>
       {linkType === "button" || linkType === "popup" ? (
         <Button
