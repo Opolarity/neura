@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { LearningTutorial } from "../../types/Learning.types";
+import { CopyTutorialLink } from "./CopyTutorialLink";
 
 interface TutorialPlayerDialogProps {
   tutorial: LearningTutorial | null;
@@ -84,6 +85,8 @@ export const TutorialPlayerDialog = ({ tutorial, onClose }: TutorialPlayerDialog
               ))}
             </div>
           )}
+
+          <CopyTutorialLink tutorialId={tutorial.id} display="button" className="justify-self-start" />
         </>
       )}
     </DialogContent>

@@ -1,10 +1,13 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import { PropsWithChildren } from "react";
 import { useAuth } from "@/modules/auth";
+import { loginUrlWithNext } from "@/modules/auth/utils/safeNext";
+import { isTutorialPath } from "@/modules/support/utils/tutorialLink";
 import SplashPage from "@/shared/components/splash/SplashPage";
 
 export default function ProtectedLayout({ children }: PropsWithChildren) {
   const { user, loading, permissionsLoading, appUserLoading, companyShortNameLoading, signingOut } = useAuth();
+  const { pathname } = useLocation();
   const isLoading = permissionsLoading || appUserLoading || companyShortNameLoading;
 
   // Va antes que nada y desmontando el árbol (no como overlay): durante el
@@ -17,7 +20,8 @@ export default function ProtectedLayout({ children }: PropsWithChildren) {
   if (loading) return <SplashPage message="Iniciando sesión..." />;
 
   if (!user) {
-    return <Navigate to="/login" replace />;
+    // El link compartido de un tutorial vuelve a su video tras iniciar sesión.
+    return <Navigate to={isTutorialPath(pathname) ? loginUrlWithNext(pathname) : "/login"} replace />;
   }
 
   // El contenido se monta y carga por debajo; el splash sólo tapa mientras

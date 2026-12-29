@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { useLearningTutorials } from "../hooks/useLearningTutorials";
+import { useTutorialLink } from "../hooks/useTutorialLink";
 import { LearningFilterBar } from "../components/learning/LearningFilterBar";
 import { TutorialCard } from "../components/learning/TutorialCard";
 import { LearningSkeleton } from "../components/learning/LearningSkeleton";
@@ -9,7 +9,6 @@ import {
   LearningErrorState,
   LearningNoResults,
 } from "../components/learning/LearningStates";
-import type { LearningTutorial } from "../types/Learning.types";
 
 /**
  * "Aprender": videos tutoriales que OPOLARITY publica para este ERP. Es una
@@ -32,7 +31,10 @@ const LearningPage = () => {
     clearFilters,
   } = useLearningTutorials();
 
-  const [selected, setSelected] = useState<LearningTutorial | null>(null);
+  const { selected, openTutorial, closeTutorial } = useTutorialLink(
+    catalog.tutorials,
+    loaded && !loading && !errorState,
+  );
 
   // La primera carga se ve con el buscador y las tarjetas en gris, no con un
   // «Cargando…» que tape la página.
@@ -72,7 +74,7 @@ const LearningPage = () => {
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {tutorials.map((tutorial) => (
-                <TutorialCard key={tutorial.id} tutorial={tutorial} onOpen={setSelected} />
+                <TutorialCard key={tutorial.id} tutorial={tutorial} onOpen={openTutorial} />
               ))}
             </div>
           )}
@@ -85,7 +87,7 @@ const LearningPage = () => {
         </>
       )}
 
-      <TutorialPlayerDialog tutorial={selected} onClose={() => setSelected(null)} />
+      <TutorialPlayerDialog tutorial={selected} onClose={closeTutorial} />
     </div>
   );
 };
