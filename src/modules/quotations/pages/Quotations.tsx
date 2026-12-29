@@ -25,22 +25,9 @@ import { formatCurrency } from "@/shared/utils/currency";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { useNavigate } from "react-router-dom";
 import QuotationsHeader from "../components/quotations/QuotationsHeader";
+import { situationVariant } from "../utils/situationVariant";
 import { STICKY_ACTIONS_CELL, STICKY_ACTIONS_HEAD } from "../utils/stickyActions";
 import { QuotationsFilterModal } from "../components/quotations/QuotationsFilterModal";
-
-/**
- * La situación de la cotización (la más temprana de sus líneas), por código:
- * se pinta por variante del Badge. Códigos SPS de personalizado.
- */
-const SITUACION_VARIANT: Record<string, NonNullable<BadgeProps["variant"]>> = {
-  "INQUO-HDN": "pending",
-  "QUOT-HDN": "pending",
-  "SENDP-HDN": "info",
-  "PROC-HDN": "info",
-  "REC-PHY": "success",
-  "PAID-PHY": "success",
-  "CAN-HDN": "destructive-soft",
-};
 
 /** Sin situación conocida, el estado (PEN / COM / CAN de SPS en personalizado). */
 const ESTADO_VARIANT: Record<string, NonNullable<BadgeProps["variant"]>> = {
@@ -160,7 +147,7 @@ const Quotations = () => {
                       </TableCell>
                       <TableCell className="whitespace-nowrap">
                         {q.situationName ? (
-                          <Badge variant={SITUACION_VARIANT[q.situationCode ?? ""] ?? "outline"}>
+                          <Badge variant={situationVariant(q.situationCode)}>
                             {q.situationName}
                           </Badge>
                         ) : q.statusName ? (

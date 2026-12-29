@@ -13,6 +13,6 @@ export const linePaymentStatus = (
 ): { label: string; variant: BadgeProps["variant"] } | null => {
   if (Number(service.payable ?? 0) <= 0) return null;
   if (Number(service.pending ?? 0) <= CENT_TOLERANCE) return { label: "Pagado", variant: "success" };
-  if (Number(service.paid ?? 0) > 0) return { label: "Parcial", variant: "info" };
+  if (Number(service.paid ?? 0) > 0) return { label: "Parcial", variant: "warning" };
   return { label: "Pendiente", variant: "warning" };
 };
