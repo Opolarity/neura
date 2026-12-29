@@ -151,6 +151,9 @@ export interface PriceRule {
   // T-718: link de la pagina publica de la promocion. El chatbot lo manda en
   // vez del link de categoria cuando el cliente pregunta por esta promo.
   landing_url: string | null;
+  // Texto plano con el que el bot de WhatsApp cuenta la promoción. No se muestra
+  // en la tienda. NULL = el bot usa la descripción.
+  bot_message: string | null;
   // S-186: solo cupones. HTML que el carrito del ecommerce muestra para invitar
   // a usar el cupón mientras todavía no está aplicado.
   cart_message: string | null;
@@ -221,6 +224,7 @@ export interface PriceRuleFormData {
   description: string;
   code: string;
   landing_url: string;
+  bot_message: string;
   cart_message: string;
   cart_message_pending: string;
   cart_message_applied: string;

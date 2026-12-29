@@ -49,6 +49,11 @@ export default function PriceRuleFormSkeleton() {
         </div>
       </SectionSkeleton>
 
+      <SectionSkeleton title="Bot de WhatsApp" optional>
+        <SkeletonBlock className="h-20 w-full" />
+        <SkeletonField />
+      </SectionSkeleton>
+
       <SectionSkeleton title="Descuento">
         <SkeletonBlock className="h-24 w-full rounded-lg" />
         <SkeletonBlock className="h-9 w-44" />
@@ -79,7 +84,7 @@ export default function PriceRuleFormSkeleton() {
             <span className="block text-base font-semibold">Opciones avanzadas</span>
             <span className="block text-sm text-muted-foreground">
               Exclusiones, combinación con otras promociones, franquiciados,
-              lista de precios, página y descripción.
+              lista de precios y descripción.
             </span>
           </span>
           <ChevronDown className="h-5 w-5 text-muted-foreground" />

@@ -144,6 +144,7 @@ export const DEFAULT_FORM_DATA: PriceRuleFormData = {
   description: "",
   code: "",
   landing_url: "",
+  bot_message: "",
   cart_message: "",
   cart_message_pending: "",
   cart_message_applied: "",
@@ -224,6 +225,7 @@ export function adaptPriceRuleToForm(rule: PriceRule): PriceRuleFormData {
     description: rule.description || "",
     code: rule.code || "",
     landing_url: rule.landing_url || "",
+    bot_message: rule.bot_message || "",
     cart_message: rule.cart_message || "",
     cart_message_pending: rule.cart_message_pending || "",
     cart_message_applied: rule.cart_message_applied || "",
@@ -251,6 +253,8 @@ export function adaptFormToPayload(formData: PriceRuleFormData): PriceRuleFormDa
     ...formData,
     valid_from: dateTimeLocalToISO(formData.valid_from),
     valid_to: dateTimeLocalToISO(formData.valid_to),
+    // Solo espacios = sin mensaje: el bot vuelve a usar la descripción.
+    bot_message: formData.bot_message.trim(),
     // S-186: el mensaje del carrito es solo de cupones. Si la regla pasa a
     // automática, se borra ("" → NULL en el backend) en vez de quedar oculto.
     cart_message: formData.rule_type === "coupon" ? formData.cart_message : "",

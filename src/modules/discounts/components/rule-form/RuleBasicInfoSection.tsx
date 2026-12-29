@@ -13,8 +13,8 @@ interface RuleBasicInfoSectionProps {
 }
 
 // Nombre y forma de aplicarse: lo primero que se decide al crear una
-// promoción. La descripción, la prioridad, la página de la promoción y los
-// franquiciados viven en las opciones avanzadas.
+// promoción. La página de la promoción vive en la sección del bot; la
+// descripción, la prioridad y los franquiciados, en las opciones avanzadas.
 export const RuleBasicInfoSection = ({
   formData,
   updateField,
