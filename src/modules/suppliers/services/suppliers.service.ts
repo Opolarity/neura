@@ -154,6 +154,17 @@ export const setSupplierClassesApi = async (
   if (error) throw error;
 };
 
+/** Las clases que tiene un proveedor. */
+export const supplierClassIdsApi = async (supplierId: number): Promise<number[]> => {
+  const { data, error } = await supabase
+    .from("supplier_classes")
+    .select("supplier_class_id")
+    .eq("supplier_id", supplierId);
+
+  if (error) throw error;
+  return (data ?? []).map((row) => row.supplier_class_id);
+};
+
 export const supplierClassesApi = async (): Promise<SupplierClass[]> => {
   const { data: moduleData, error: moduleError } = await (supabase as any)
     .from("modules")

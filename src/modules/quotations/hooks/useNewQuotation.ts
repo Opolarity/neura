@@ -13,8 +13,9 @@ import {
   productionOrderLinkError,
   productionOrderLinkPayload,
 } from "@/modules/suppliers/types/productionOrderLink.types";
+import { useSupplierClassIds } from "./useSupplierClassIds";
 import { createSupplierQuotationApi } from "../services/Quotations.service";
-import { QuotationServiceLine, ServiceTab } from "../types/Quotations.types";
+import { QuotationServiceLine } from "../types/Quotations.types";
 import { toastError } from "@/shared/utils/toastError";
 
 
@@ -41,12 +42,6 @@ export const useNewQuotation = () => {
   const [currency, setCurrency] = useState("PEN");
   const [paymentTerms, setPaymentTerms] = useState("");
   const [lines, setLines] = useState<QuotationServiceLine[]>([]);
-  /**
-   * Qué se está añadiendo. No filtra las líneas ni viaja en el payload -- la
-   * naturaleza la deriva el backend de `material_id` -- solo decide cómo nace
-   * la línea y cómo se rotula el botón.
-   */
-  const [kind, setKind] = useState<ServiceTab>("SERVICE");
 
   const [supplierSearch, setSupplierSearch] = useState("");
   const debouncedSupplierSearch = useDebounce(supplierSearch, 300);
@@ -105,7 +100,7 @@ export const useNewQuotation = () => {
    * cotizacion al editarse. Aqui solo se guarda hasta que la cotizacion exista.
    */
   const addLineFromDialog = (line: QuotationServiceLine) =>
-    setLines((prev) => [...prev, line]);
+    setLines((prev) => [...prev, { ...line, supplierId }]);
 
   const removeLine = (index: number) =>
     setLines((prev) => prev.filter((_, i) => i !== index));
@@ -117,16 +112,31 @@ export const useNewQuotation = () => {
   // para que aparezca seleccionado sin esperar un refetch.
 
 
-  const validLines = lines.filter(
-    (line) => line.description.trim() !== "" && line.supplierClassId !== null
-  );
+  /**
+   * La clase de una línea sale del proveedor con el que se agregó. Si después
+   * se cambió de proveedor, toma la del nuevo; si no se puede saber cuál, queda
+   * sin clase y al guardar se avisa.
+   */
+  const supplierClassIds = useSupplierClassIds(supplierId);
+  const classIdOf = (line: QuotationServiceLine): number | null => {
+    if (line.supplierId === supplierId) return line.supplierClassId;
+    if (supplierClassIds?.length === 1) return supplierClassIds[0];
+    return line.supplierClassId !== null && supplierClassIds?.includes(line.supplierClassId)
+      ? line.supplierClassId
+      : null;
+  };
+
+  const validLines = lines.filter((line) => line.description.trim() !== "");
 
   const canSubmit =
-    supplierId !== null && description.trim() !== "" && validLines.length > 0;
+    supplierId !== null &&
+    supplierClassIds !== null &&
+    description.trim() !== "" &&
+    validLines.length > 0;
 
   const handleSubmit = async () => {
     if (!canSubmit || supplierId === null) {
-      toast({ title: "Completa el proveedor, la descripción y al menos un servicio", variant: "destructive" });
+      toast({ title: "Completa el proveedor, la descripción y al menos un servicio o material", variant: "destructive" });
       return;
     }
 
@@ -142,7 +152,17 @@ export const useNewQuotation = () => {
       const error =
         materialLinkError(line.materialLink) ??
         productionOrderLinkError(line.productionOrderLink);
-      toast({ title: `Servicio ${invalidIndex + 1}: ${error}`, variant: "destructive" });
+      toast({ title: `${line.materialLink.linked ? "Material" : "Servicio"} (línea ${invalidIndex + 1}): ${error}`, variant: "destructive" });
+      return;
+    }
+
+    const withoutClass = validLines.find((line) => classIdOf(line) === null);
+    if (withoutClass) {
+      toast({
+        title: `Vuelve a agregar «${withoutClass.description.trim()}»`,
+        description: "Cambiaste de proveedor y hay que elegir la clase de esta línea.",
+        variant: "destructive",
+      });
       return;
     }
 
@@ -163,7 +183,7 @@ export const useNewQuotation = () => {
 
           return {
             description: line.description.trim(),
-            supplier_class_id: line.supplierClassId as number,
+            supplier_class_id: classIdOf(line),
             ...materialLinkPayload(line.materialLink),
             ...productionOrderLinkPayload(line.productionOrderLink),
             code: null,
@@ -188,8 +208,6 @@ export const useNewQuotation = () => {
   };
 
   return {
-    kind,
-    setKind,
     suppliers,
     loadingCatalogs,
     supplierId,
@@ -209,6 +227,8 @@ export const useNewQuotation = () => {
     lines,
     addLineFromDialog,
     removeLine,
+    /** Con una sola clase no se muestra: es la misma en todas las líneas. */
+    showLineClass: (supplierClassIds?.length ?? 0) > 1,
     canSubmit,
     submitting,
     handleSubmit,

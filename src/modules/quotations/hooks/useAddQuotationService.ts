@@ -18,6 +18,7 @@ import {
   materialLinkPayload,
   materialLinkUnit,
 } from "@/modules/suppliers/types/materialLink.types";
+import { useSupplierClassIds } from "./useSupplierClassIds";
 import { nextLineDescription } from "../utils/materialLineName";
 import {
   ProductionOrderLinkValue,
@@ -46,7 +47,7 @@ interface UseAddQuotationServiceOptions {
   /** Proveedor de la cotización, con el que se crea un material nuevo. */
   supplierId: number | null;
   /**
-   * Qué se está dando de alta, según la pestaña desde la que se abrió. En
+   * Qué se está dando de alta, según el tipo de la cotización. En
    * compra la línea nace apuntando a un material; en servicios nunca lleva
    * material y sí puede ir a una orden de producción.
    */
@@ -55,6 +56,10 @@ interface UseAddQuotationServiceOptions {
   onAddLine?: (line: QuotationServiceLine) => void;
   onSuccess?: () => void;
 }
+
+/** El vínculo en blanco: en una compra la línea ES un material, siempre va. */
+const blankMaterialLink = (kind: ServiceTab): MaterialLinkValue =>
+  kind === "MATERIAL" ? { ...emptyMaterialLink(), linked: true } : emptyMaterialLink();
 
 const emptyForm = {
   description: "",
@@ -83,20 +88,19 @@ export const useAddQuotationService = ({
   const [materials, setMaterials] = useState<MaterialOption[]>([]);
   const [materialClasses, setMaterialClasses] = useState<MaterialClass[]>([]);
   const [loadingCatalogs, setLoadingCatalogs] = useState(true);
+  const supplierClassIds = useSupplierClassIds(supplierId);
 
   const [form, setForm] = useState(emptyForm);
   // En compra el vínculo entra activo: una línea de compra ES un material.
   // Y con `linked` en true, materialLinkError() ya lo hace obligatorio al
   // guardar, sin necesidad de una validación aparte.
   const [materialLink, setMaterialLink] = useState<MaterialLinkValue>(() =>
-    kind === "MATERIAL"
-      ? { ...emptyMaterialLink(), linked: true }
-      : emptyMaterialLink()
+    blankMaterialLink(kind)
   );
   const [productionOrderLink, setProductionOrderLink] =
     useState<ProductionOrderLinkValue>(emptyProductionOrderLink());
 
-  // El diálogo puede seguir montado al cambiar de pestaña, y entonces el
+  // El diálogo puede seguir montado al cambiar de tipo, y entonces el
   // estado inicial de arriba ya no se recalcula: pasar de Servicios a Compra
   // dejaría la línea sin material. Al revés, volver a Servicios lo limpia.
   useEffect(() => {
@@ -141,6 +145,11 @@ export const useAddQuotationService = ({
     loadCatalogs();
   }, []);
 
+  // Otro proveedor, otras clases: lo elegido con el anterior no vale.
+  useEffect(() => {
+    setForm((prev) => ({ ...prev, supplier_class_id: "" }));
+  }, [supplierId]);
+
   useEffect(() => {
     if (debouncedMaterialSearch === "") return;
     materialVariationLinkOptionsApi(debouncedMaterialSearch)
@@ -164,20 +173,46 @@ export const useAddQuotationService = ({
 
   const resetForm = () => {
     setForm(emptyForm);
-    setMaterialLink(emptyMaterialLink());
+    // En compra sigue pidiendo material: sin esto, la segunda línea se abría
+    // sin el selector y se guardaba como servicio.
+    setMaterialLink(blankMaterialLink(kind));
     setProductionOrderLink(emptyProductionOrderLink());
   };
 
-  const selectedClassName =
-    classes.find((c) => c.id.toString() === form.supplier_class_id)?.name ?? "";
+  /**
+   * La clase ya la dice el proveedor: con una sola no se pregunta. Con varias
+   * (un taller que corta y cose) se elige entre las suyas, y sin ninguna, entre
+   * todas.
+   */
+  const ownClasses = classes.filter((c) => supplierClassIds?.includes(c.id));
+  const loadingSupplierClass = loadingCatalogs || supplierClassIds === null;
+  const onlyClass = ownClasses.length === 1 ? ownClasses[0] : null;
+  const askClass = !loadingSupplierClass && onlyClass === null;
+  const classChoices = ownClasses.length > 1 ? ownClasses : classes;
+  const classId = onlyClass ? onlyClass.id.toString() : form.supplier_class_id;
+
+  const selectedClassName = classes.find((c) => c.id.toString() === classId)?.name ?? "";
 
   const handleSubmit = async () => {
+    // En una compra la descripción es el nombre del material: sin material, lo que
+    // falta es eso.
+    if (kind === "MATERIAL") {
+      const missingMaterial = materialLinkError(materialLink);
+      if (missingMaterial) {
+        toast({ title: missingMaterial, variant: "destructive" });
+        return;
+      }
+    }
     if (!form.description.trim()) {
       toast({ title: "La descripción es obligatoria", variant: "destructive" });
       return;
     }
-    if (!form.supplier_class_id) {
-      toast({ title: "La clase de proveedor es obligatoria", variant: "destructive" });
+    if (!classId) {
+      toast({ title: "La clase es obligatoria", variant: "destructive" });
+      return;
+    }
+    if (kind === "MATERIAL" && !(Number(form.quantity) > 0)) {
+      toast({ title: "Indica la cantidad a comprar", variant: "destructive" });
       return;
     }
     if (form.quantity !== "" && isNaN(Number(form.quantity))) {
@@ -237,7 +272,7 @@ export const useAddQuotationService = ({
     if (quotationId === null) {
       onAddLine?.({
         description: form.description.trim(),
-        supplierClassId: parseInt(form.supplier_class_id),
+        supplierClassId: parseInt(classId),
         supplierClassName: selectedClassName,
         materialLink,
         productionOrderLink,
@@ -260,7 +295,7 @@ export const useAddQuotationService = ({
       await addSupplierQuotationServiceApi({
         supplier_quotation_id: quotationId,
         description: form.description.trim(),
-        supplier_class_id: parseInt(form.supplier_class_id),
+        supplier_class_id: parseInt(classId),
         ...materialLinkPayload(materialLink),
         // Sin esto el servicio nace huérfano de orden: no hay otra pantalla
         // donde vincularlo después, y sin orden no entra en su costo.
@@ -280,7 +315,10 @@ export const useAddQuotationService = ({
         measurement_unit: unit === "" ? null : unit,
         promised_date: form.promised_date || null,
       });
-      toast({ title: "Servicio agregado exitosamente", variant: "success" });
+      toast({
+        title: `${kind === "MATERIAL" ? "Material" : "Servicio"} agregado exitosamente`,
+        variant: "success",
+      });
       resetForm();
       onSuccess?.();
     } catch (error: any) {
@@ -308,7 +346,9 @@ export const useAddQuotationService = ({
   };
 
   return {
-    classes,
+    classes: classChoices,
+    askClass,
+    loadingSupplierClass,
     materials,
     materialClasses,
     loadingCatalogs,

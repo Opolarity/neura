@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, Plus, UserPlus } from "lucide-react";
+import { ArrowLeft, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { CurrencySelect } from "@/shared/components/CurrencySelect";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EntityCombobox } from "@/modules/suppliers/components/EntityCombobox";
 import { AddSupplierModal } from "@/modules/suppliers/components/suppliers/AddSupplierModal";
 import { ServiceTab } from "../types/Quotations.types";
 import { useNewQuotation } from "../hooks/useNewQuotation";
 import { AddQuotationServiceDialog } from "../components/AddQuotationServiceDialog";
+import { AddLineMenu } from "../components/quotations/AddLineMenu";
 import { QuotationLinesTable } from "../components/QuotationLinesTable";
 
 const NewQuotation = () => {
@@ -36,29 +36,42 @@ const NewQuotation = () => {
     lines,
     addLineFromDialog,
     removeLine,
+    showLineClass,
     reloadSuppliers,
     canSubmit,
     submitting,
     handleSubmit,
-    kind,
-    setKind,
   } = useNewQuotation();
 
   const supplierOptions = suppliers.map((s) => ({ id: s.id, label: s.name }));
 
   /** Alta de línea. El modal es el MISMO que al editar una cotización. */
   const [addLineOpen, setAddLineOpen] = useState(false);
+  /** Servicio o material: se elige en cada «Agregar». */
+  const [addLineKind, setAddLineKind] = useState<ServiceTab>("SERVICE");
+  const openAddLine = (kind: ServiceTab) => {
+    setAddLineKind(kind);
+    setAddLineOpen(true);
+  };
   const [addSupplierOpen, setAddSupplierOpen] = useState(false);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="sm" onClick={() => navigate("/quotations")}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Volver
-        </Button>
-        <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/quotations")} aria-label="Volver">
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
           <h1 className="text-2xl font-bold text-foreground">Nueva cotización</h1>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate("/quotations")} disabled={submitting}>
+            Cancelar
+          </Button>
+          <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
+            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Guardar cotización
+          </Button>
         </div>
       </div>
 
@@ -68,7 +81,7 @@ const NewQuotation = () => {
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label>Proveedor *</Label>
+            <Label required>Proveedor</Label>
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1">
                 <EntityCombobox
@@ -106,8 +119,9 @@ const NewQuotation = () => {
             {/* Se rotula «Descripción» porque es el campo de siempre, en su
                 sitio; por debajo viaja como `subject`: el título que lista la
                 pantalla y que los papeles imprimen en «Solicitud». */}
-            <Label>Descripción *</Label>
+            <Label required htmlFor="new-quotation-subject">Descripción</Label>
             <Input
+              id="new-quotation-subject"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Ej: Confección de temporada verano"
@@ -154,46 +168,41 @@ const NewQuotation = () => {
       </Card>
 
       <Card>
-        <CardContent className="space-y-4 pt-6">
-          {/* Las mismas pestañas que al editar, con los mismos valores: una
-              línea con material es una compra y sin material un servicio, y
-              eso lo deriva el backend de `material_id`.
-
-              NO filtran las líneas. La cotización es una sola y se guarda
-              entera; la pestaña dice qué estás añadiendo, no esconde lo
-              añadido -- ocultar filas que se van a guardar igual sería peor
-              que verlas. */}
-          <Tabs value={kind} onValueChange={(value) => setKind(value as ServiceTab)}>
-            <TabsList>
-              <TabsTrigger value="SERVICE">Orden de Servicios</TabsTrigger>
-              <TabsTrigger value="MATERIAL">Orden de Compra</TabsTrigger>
-            </TabsList>
-          </Tabs>
-
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              className="gap-2"
-              onClick={() => setAddLineOpen(true)}
-              disabled={loadingCatalogs}
-            >
-              <Plus className="h-4 w-4" />
-              {kind === "SERVICE" ? "Agregar servicio" : "Agregar material"}
-            </Button>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <CardTitle>Servicios y materiales</CardTitle>
+            {/* Sin proveedor no se sabe la clase de la línea. */}
+            <AddLineMenu
+              onAdd={openAddLine}
+              disabled={loadingCatalogs || supplierId === null}
+            />
           </div>
-
-          <QuotationLinesTable lines={lines} onRemove={removeLine} />
+        </CardHeader>
+        <CardContent>
+          <QuotationLinesTable
+            lines={lines}
+            onRemove={removeLine}
+            showClass={showLineClass}
+            emptyText={
+              supplierId === null
+                ? "Elige un proveedor para agregar servicios o materiales."
+                : "Agrega al menos un servicio o material."
+            }
+          />
         </CardContent>
       </Card>
 
       {/* quotationId en null: la cotizacion todavia no existe, asi que el
           dialogo devuelve la linea en vez de guardarla. */}
       <AddQuotationServiceDialog
+        // Otro tipo, otro formulario: lo escrito a medias en un servicio (su
+        // orden de producción, por ejemplo) no puede acabar en una compra.
+        key={addLineKind}
         open={addLineOpen}
         onOpenChange={setAddLineOpen}
         quotationId={null}
         supplierId={supplierId}
-        kind={kind}
+        kind={addLineKind}
         onAddLine={addLineFromDialog}
       />
 
@@ -202,13 +211,6 @@ const NewQuotation = () => {
         onOpenChange={setAddSupplierOpen}
         onCreated={reloadSuppliers}
       />
-
-      <div className="flex justify-end">
-        <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
-          {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Guardar cotización
-        </Button>
-      </div>
     </div>
   );
 };
