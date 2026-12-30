@@ -15,8 +15,9 @@ interface BotSectionProps {
 
 /**
  * Lo que usa solo el bot de WhatsApp, separado de los textos de la tienda. El
- * mensaje es texto plano: WhatsApp no muestra HTML. Vacío, el bot usa la
- * descripción de la promoción, como antes de tener esta sección.
+ * mensaje es texto plano: WhatsApp no muestra HTML. El bot lo envía tal cual,
+ * con el link de abajo. Vacío, el bot cuenta la promoción con sus palabras a
+ * partir de la descripción.
  */
 export const BotSection = ({
   formData,
@@ -32,6 +33,7 @@ export const BotSection = ({
   }
 
   const message = formData.bot_message.trim();
+  const link = formData.landing_url.trim();
 
   return (
     <div className="space-y-5">
@@ -42,22 +44,22 @@ export const BotSection = ({
         </LabelRow>
         <Textarea
           id="bot_message"
-          rows={3}
-          placeholder="Ej: Llévate 2 polos por S/99, puedes combinar los modelos que más te gusten"
+          rows={5}
+          placeholder="Ej: 👕 Llévate 2 polos por S/99, puedes combinar los modelos que más te gusten"
           value={formData.bot_message}
           onChange={(e) => updateField("bot_message", e.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          Escríbelo como se lo dirías a un cliente por chat, en una sola frase y
-          sin emoji al inicio: el bot pone el suyo. Vacío: usa la descripción.
+          Si un cliente pregunta por esta promoción, el bot envía este texto tal
+          cual, con sus emojis y saltos de línea. Vacío: usa la descripción.
         </p>
         {message && (
           <div className="rounded-md border bg-muted/30 px-3 py-2">
             <p className="mb-1 text-xs text-muted-foreground">
               Ejemplo en el chat
             </p>
-            <p className="whitespace-pre-line text-sm">
-              {`¡Sí! Estas son las promos de polos:\n👕 ${message}\n\n¿Cuál te interesa? 😎`}
+            <p className="whitespace-pre-line break-words text-sm">
+              {link && !message.includes(link) ? `${message}\n🔗 ${link}` : message}
             </p>
           </div>
         )}
@@ -78,8 +80,7 @@ export const BotSection = ({
           onChange={(e) => updateField("landing_url", e.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          El bot envía este link cuando preguntan por la promoción. Vacío: envía
-          el de la categoría.
+          El bot envía este link debajo del mensaje, si el mensaje no lo trae.
         </p>
       </div>
     </div>
