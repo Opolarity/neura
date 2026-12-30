@@ -10,23 +10,43 @@ import {
   updateChatbotTemplateApi,
 } from "../services/crm.service";
 import { toChatbotTemplate, toFriendlyText } from "../adapters/chatbotTemplates.adapter";
-import type {
-  ChatbotTagApi,
-  ChatbotTemplate,
-  ChatbotTemplateCreateInput,
-  ChatbotTemplateMeta,
+import {
+  EMPTY_TEMPLATE_FILTERS,
+  SYSTEM_CREATOR,
+  type ChatbotTagApi,
+  type ChatbotTemplate,
+  type ChatbotTemplateCreateInput,
+  type ChatbotTemplateFilters,
+  type ChatbotTemplateMeta,
+  type ChatbotTemplateOrder,
+  type ChatbotTemplateUser,
 } from "../types/chatbotTemplates.types";
 
-/**
- * Filtro por etiqueta (T-917): el id de una etiqueta, "none" (sin etiqueta
- * principal) o "" (todas). Una plantilla entra si la etiqueta es su principal
- * o una de sus extra.
- */
-export type TagFilter = string;
+const time = (date: string | null): number | null => (date ? new Date(date).getTime() : null);
+
+/** Las que no tienen la fecha (p. ej. nunca editadas) van al final en los dos sentidos. */
+const compareDates = (a: number | null, b: number | null, dir: 1 | -1): number => {
+  if (a == null || b == null) return a === b ? 0 : a == null ? 1 : -1;
+  return (a - b) * dir;
+};
+
+/** El backend ya las manda por nombre: con fechas iguales se conserva ese orden. */
+const sortTemplates = (list: ChatbotTemplate[], order: ChatbotTemplateOrder): ChatbotTemplate[] => {
+  if (order === "name") return list;
+  const dir = order.endsWith("-asc") ? 1 : -1;
+  const dateOf = order.startsWith("created")
+    ? (t: ChatbotTemplate) => time(t.createdAt)
+    : (t: ChatbotTemplate) => (t.edited ? time(t.updatedAt) : null);
+  return [...list].sort((a, b) => compareDates(dateOf(a), dateOf(b), dir));
+};
+
+/** Las personas de la lista, sin repetir y por nombre, para las opciones de un filtro. */
+const uniqueUsers = (users: ChatbotTemplateUser[]): ChatbotTemplateUser[] =>
+  [...new Map(users.map((u) => [u.id, u])).values()].sort((a, b) => a.name.localeCompare(b.name, "es"));
 
 /**
- * Las ~80 plantillas llegan de una sola vez; la búsqueda, el filtro por
- * etiqueta (T-917) y la paginación son locales.
+ * Las ~100 plantillas llegan de una sola vez; la búsqueda, los filtros, el
+ * orden y la paginación son locales.
  */
 export const useChatbotTemplates = (enabled: boolean) => {
   const [templates, setTemplates] = useState<ChatbotTemplate[]>([]);
@@ -34,7 +54,8 @@ export const useChatbotTemplates = (enabled: boolean) => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
-  const [tagFilter, setTagFilter] = useState<TagFilter>("");
+  const [filters, setFilters] = useState<ChatbotTemplateFilters>(EMPTY_TEMPLATE_FILTERS);
+  const [order, setOrder] = useState<ChatbotTemplateOrder>("name");
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
 
@@ -59,16 +80,24 @@ export const useChatbotTemplates = (enabled: boolean) => {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const tag = tags.find((g) => String(g.id) === tagFilter);
-    return templates.filter((t) => {
-      if (tagFilter === "none" && t.topic != null) return false;
+    const { createdBy } = filters;
+    const tag = tags.find((g) => String(g.id) === filters.tag);
+    const matches = templates.filter((t) => {
+      if (filters.tag === "none" && t.topic != null) return false;
       if (tag && !(tag.is_jev && t.topic === tag.code) && !t.tags.some((n) => n.toLowerCase() === tag.name.toLowerCase())) {
         return false;
       }
+      if (createdBy.length > 0 && !createdBy.includes(t.createdBy?.id ?? SYSTEM_CREATOR)) return false;
       if (!q) return true;
       return t.name.toLowerCase().includes(q) || toFriendlyText(t.content).toLowerCase().includes(q);
     });
-  }, [templates, tags, search, tagFilter]);
+    return sortTemplates(matches, order);
+  }, [templates, tags, search, filters, order]);
+
+  const creators = useMemo(
+    () => uniqueUsers(templates.flatMap((t) => (t.createdBy ? [t.createdBy] : []))),
+    [templates]
+  );
 
   /** Plantillas sin etiqueta principal (filas viejas): solo para ofrecer el filtro si hay. */
   const withoutTopic = useMemo(() => templates.filter((t) => t.topic == null).length, [templates]);
@@ -80,8 +109,13 @@ export const useChatbotTemplates = (enabled: boolean) => {
     setPage(1);
   };
 
-  const onTagFilterChange = (value: TagFilter) => {
-    setTagFilter(value);
+  const onFiltersChange = (value: ChatbotTemplateFilters) => {
+    setFilters(value);
+    setPage(1);
+  };
+
+  const onOrderChange = (value: ChatbotTemplateOrder) => {
+    setOrder(value);
     setPage(1);
   };
 
@@ -169,8 +203,11 @@ export const useChatbotTemplates = (enabled: boolean) => {
     search,
     onSearchChange,
     tags,
-    tagFilter,
-    onTagFilterChange,
+    creators,
+    filters,
+    onFiltersChange,
+    order,
+    onOrderChange,
     withoutTopic,
     pagination: { p_page: page, p_size: size, total: filtered.length },
     onPageChange: setPage,

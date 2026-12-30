@@ -18,6 +18,17 @@ export type ChatbotTemplateTopic =
   | "otro";
 
 
+/** T-1278: quien creó la plantilla (sale de la auditoría). */
+export interface ChatbotTemplateUserApi {
+  id: string;
+  name: string | null;
+}
+
+export interface ChatbotTemplateUser {
+  id: string;
+  name: string;
+}
+
 export interface ChatbotTemplateApi {
   id: number;
   name: string;
@@ -34,6 +45,8 @@ export interface ChatbotTemplateApi {
   /** T-921: en observación = el bot no la manda; Jev anota en sombra cuándo la habría elegido. */
   en_observacion?: boolean;
   created_at?: string;
+  /** T-1278: quién la creó desde el ERP; null = vino con el bot. */
+  created_by?: ChatbotTemplateUserApi | null;
   /** Etiquetas extra (nombres); la principal es `topic`. */
   tags: string[];
   placeholders: string[];
@@ -104,13 +117,15 @@ export interface ChatbotTemplate {
   /** T-922: Jev puede mandarla sin pasar por el modelo. */
   saleSola: boolean;
   createdAt: string | null;
+  /** T-1278: quién la creó; null = vino con el bot. */
+  createdBy: ChatbotTemplateUser | null;
   /** Datos que el bot sabe rellenar en esta plantilla. */
   placeholders: string[];
   /** Datos que el texto no puede perder. */
   requiredPlaceholders: string[];
   updatedAt: string;
   updatedByName: string | null;
-  /** true si alguien la editó desde el ERP (la semilla no tiene autor). */
+  /** true si alguien la editó desde el ERP. Crearla no cuenta como edición. */
   edited: boolean;
 }
 
@@ -147,3 +162,21 @@ export interface TemplateTestApi {
   resultados: Array<{ ejemplo: string; hoy: TemplateTestChoice; con_borrador: TemplateTestChoice }>;
   parecidas: Array<{ nombre: string; similitud: number }>;
 }
+
+/** Valor de «Creado por» para las plantillas que vinieron con el bot (sin usuario). */
+export const SYSTEM_CREATOR = "system";
+
+/** Lo que se elige en el pop-up de filtros (la búsqueda y el orden van aparte). */
+export interface ChatbotTemplateFilters {
+  /**
+   * T-917: el id de una etiqueta, "none" (sin etiqueta principal) o "" (todas).
+   * Una plantilla entra si la etiqueta es su principal o una de sus extra.
+   */
+  tag: string;
+  /** Ids de usuario o SYSTEM_CREATOR. Vacío = todos. */
+  createdBy: string[];
+}
+
+export const EMPTY_TEMPLATE_FILTERS: ChatbotTemplateFilters = { tag: "", createdBy: [] };
+
+export type ChatbotTemplateOrder = "name" | "created-desc" | "created-asc" | "edited-desc" | "edited-asc";
