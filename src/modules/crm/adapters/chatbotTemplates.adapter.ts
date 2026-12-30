@@ -1,5 +1,17 @@
-import type { ChatbotTemplate, ChatbotTemplateApi, TemplateTestApi, TemplateTestResult } from "../types/chatbotTemplates.types";
+import type {
+  ChatbotTemplate,
+  ChatbotTemplateApi,
+  ChatbotTemplateUser,
+  ChatbotTemplateUserApi,
+  TemplateTestApi,
+  TemplateTestResult,
+} from "../types/chatbotTemplates.types";
 import { variableExample, variableKeyForLabel, variableLabel } from "./chatbotTemplateVariables";
+
+const toTemplateUser = (u: ChatbotTemplateUserApi): ChatbotTemplateUser => ({
+  id: u.id,
+  name: u.name ?? "Usuario sin nombre",
+});
 
 export const toChatbotTemplate = (t: ChatbotTemplateApi): ChatbotTemplate => ({
   id: t.id,
@@ -13,11 +25,13 @@ export const toChatbotTemplate = (t: ChatbotTemplateApi): ChatbotTemplate => ({
   rol: t.rol ?? null,
   saleSola: t.sale_sola !== false,
   createdAt: t.created_at ?? null,
+  createdBy: t.created_by ? toTemplateUser(t.created_by) : null,
   placeholders: t.placeholders ?? [],
   requiredPlaceholders: t.required_placeholders ?? [],
   updatedAt: t.updated_at,
   updatedByName: t.updated_by_name,
-  edited: t.updated_by_name != null,
+  // El autor también se guarda al crear: solo es una edición si se guardó después.
+  edited: t.updated_by_name != null && t.updated_at !== t.created_at,
 });
 
 /** Mismo patrón que fillTemplate del bot: {clave}, {clave?} y {clave|texto}. */

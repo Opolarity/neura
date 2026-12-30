@@ -42,7 +42,8 @@ export default function ChatbotTemplatesTable({
             <TableHead className="w-[260px]">Plantilla</TableHead>
             <TableHead className="w-[220px]">Etiquetas</TableHead>
             <TableHead>Texto</TableHead>
-            <TableHead className="w-[200px]">Última edición</TableHead>
+            <TableHead className="w-[180px]">Creado</TableHead>
+            <TableHead className="w-[180px]">Última edición</TableHead>
             <TableHead className="w-[110px]">Acciones</TableHead>
           </TableRow>
         </TableHeader>
@@ -53,12 +54,13 @@ export default function ChatbotTemplatesTable({
               <SkeletonCell variant="badge" />
               <SkeletonCell lines={2} className="w-64" />
               <SkeletonCell lines={2} />
+              <SkeletonCell lines={2} />
               <SkeletonCell variant="actions" count={2} />
             </TableSkeletonRows>
           ) : rows.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">
-                {searching ? "Ninguna plantilla coincide con la búsqueda o la etiqueta." : "No hay plantillas cargadas."}
+              <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                {searching ? "Ninguna plantilla coincide con la búsqueda o los filtros." : "No hay plantillas cargadas."}
               </TableCell>
             </TableRow>
           ) : (
@@ -93,13 +95,19 @@ export default function ChatbotTemplatesTable({
                   <p className="line-clamp-2 whitespace-pre-line text-sm">{toFriendlyText(t.content)}</p>
                 </TableCell>
                 <TableCell className="text-sm">
+                  <div className="flex flex-col">
+                    {t.createdAt && <span className="whitespace-nowrap">{formatDateTime(t.createdAt)}</span>}
+                    <span className="text-xs text-muted-foreground">{t.createdBy?.name ?? "Sistema"}</span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-sm">
                   {t.edited ? (
                     <div className="flex flex-col">
-                      <span>{formatDateTime(t.updatedAt)}</span>
+                      <span className="whitespace-nowrap">{formatDateTime(t.updatedAt)}</span>
                       <span className="text-xs text-muted-foreground">{t.updatedByName}</span>
                     </div>
                   ) : (
-                    <Badge variant="pending">Original</Badge>
+                    <span className="text-muted-foreground">Sin ediciones</span>
                   )}
                 </TableCell>
                 <TableCell>

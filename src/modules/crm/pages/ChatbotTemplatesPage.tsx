@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ListFilter } from "lucide-react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/modules/auth";
 import PaginationBar from "@/shared/components/pagination-bar/PaginationBar";
 import { TooltipIconButton } from "@/shared/components/tooltip-icon-button/TooltipIconButton";
@@ -10,14 +11,14 @@ import ChatbotTemplateFormDialog from "../components/chatbot-templates/ChatbotTe
 import ChatbotTemplateDeleteDialog from "../components/chatbot-templates/ChatbotTemplateDeleteDialog";
 import ChatbotTemplatesFilterModal from "../components/chatbot-templates/ChatbotTemplatesFilterModal";
 import { useChatbotTemplates } from "../hooks/useChatbotTemplates";
-import type { ChatbotTemplate } from "../types/chatbotTemplates.types";
+import type { ChatbotTemplate, ChatbotTemplateOrder } from "../types/chatbotTemplates.types";
 import { SearchInput } from "@/shared/components/search-input";
 
 /**
  * T-902. Los textos fijos del chatbot de WhatsApp. En las del sistema solo se
  * edita el texto: los nombres los usa el código del bot. T-917: etiquetas (una
  * principal y extras), filtro por etiqueta en el pop-up de siempre y plantillas nuevas creadas
- * desde acá. T-922: se elimina cualquiera que no esté bloqueada; si el bot la
+ * desde acá. T-1278: filtro por creador y orden por fechas. T-922: se elimina cualquiera que no esté bloqueada; si el bot la
  * usaba para algo (rol), ese mensaje lo redacta él. Solo admin (lo exigen también los SP).
  */
 export default function ChatbotTemplatesPage() {
@@ -29,8 +30,11 @@ export default function ChatbotTemplatesPage() {
     search,
     onSearchChange,
     tags,
-    tagFilter,
-    onTagFilterChange,
+    creators,
+    filters,
+    onFiltersChange,
+    order,
+    onOrderChange,
     withoutTopic,
     pagination,
     onPageChange,
@@ -43,6 +47,8 @@ export default function ChatbotTemplatesPage() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<ChatbotTemplate | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+
+  const hasActiveFilters = !!filters.tag || filters.createdBy.length > 0;
 
   if (!isAdmin) {
     return (
@@ -72,10 +78,22 @@ export default function ChatbotTemplatesPage() {
             />
             <TooltipIconButton
               onClick={() => setFilterOpen(true)}
-              variant={tagFilter ? "default" : "outline"}
+              variant={hasActiveFilters ? "default" : "outline"}
               icon={<ListFilter className="w-4 h-4" />}
               label="Filtrar"
             />
+            <Select value={order} onValueChange={(value) => onOrderChange(value as ChatbotTemplateOrder)}>
+              <SelectTrigger className="w-auto" aria-label="Ordenar por">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Nombre (A-Z)</SelectItem>
+                <SelectItem value="created-desc">Creación más reciente</SelectItem>
+                <SelectItem value="created-asc">Creación más antigua</SelectItem>
+                <SelectItem value="edited-desc">Edición más reciente</SelectItem>
+                <SelectItem value="edited-asc">Edición más antigua</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </CardHeader>
         <CardContent className="p-0 flex-1 min-h-0 overflow-hidden">
@@ -83,7 +101,7 @@ export default function ChatbotTemplatesPage() {
             rows={rows}
             loading={loading}
             pageSize={pagination.p_size}
-            searching={!!search.trim() || !!tagFilter}
+            searching={!!search.trim() || hasActiveFilters}
             onEdit={setEditing}
             onDelete={setDeleting}
           />
@@ -110,11 +128,12 @@ export default function ChatbotTemplatesPage() {
       <ChatbotTemplatesFilterModal
         tags={tags}
         withoutTopic={withoutTopic}
-        tagFilter={tagFilter}
+        creators={creators}
+        filters={filters}
         isOpen={filterOpen}
         onClose={() => setFilterOpen(false)}
-        onApply={(tag) => {
-          onTagFilterChange(tag);
+        onApply={(next) => {
+          onFiltersChange(next);
           setFilterOpen(false);
         }}
       />
